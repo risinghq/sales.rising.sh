@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { jsonObject, pathParam } from "../lib/http.ts";
+import { jsonObject, pathParam, type JsonBody } from "../lib/http.ts";
 import { ProductService } from "../domains/catalog/index.ts";
 import {
   parseVariantFields,
@@ -55,7 +55,7 @@ catalog.post("/products", requireCatalogWrite, async (c) => {
   const user = c.get("user");
   const tenantId = activeTenantId(c);
   const { name, category, description, status, brand, model, specs_json } =
-    await c.req.json();
+    await c.req.json<JsonBody>();
 
   if (!name || !category) {
     return c.json({ error: "Name and category required" }, 400);
@@ -92,7 +92,7 @@ catalog.patch("/products/:id", requireCatalogWrite, async (c) => {
   const id = pathParam(c, "id");
   const user = c.get("user");
   const tenantId = activeTenantId(c);
-  const updates = await c.req.json();
+  const updates = await c.req.json<JsonBody>();
   if (
     updates.status !== undefined &&
     !PRODUCT_STATUSES.includes(updates.status)

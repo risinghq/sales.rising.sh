@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { pathParam } from "../lib/http.ts";
+import { pathParam, type JsonBody } from "../lib/http.ts";
 import type { Context } from "hono";
 import { WhatsAppService } from "../adapters/whatsapp/index.ts";
 import { ChannelAccountService } from "../domains/channels/accounts.ts";
@@ -143,7 +143,7 @@ simulator.get("/status", async (c) =>
 
 // Send message in simulator
 simulator.post("/message", async (c) => {
-  const { phoneNumber, message, referral } = await c.req.json();
+  const { phoneNumber, message, referral } = await c.req.json<JsonBody>();
 
   if (!phoneNumber || !message) {
     return c.json({ error: "phoneNumber and message required" }, 400);
@@ -260,7 +260,7 @@ simulator.delete("/conversations/:phone", async (c) => {
 
 // Load conversation into simulator (for replay/debugging)
 simulator.post("/load", async (c) => {
-  const { sourcePhone, sourceChannel } = await c.req.json();
+  const { sourcePhone, sourceChannel } = await c.req.json<JsonBody>();
 
   if (!sourcePhone) {
     return c.json({ error: "sourcePhone required" }, 400);

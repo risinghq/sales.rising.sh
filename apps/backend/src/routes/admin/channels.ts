@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { pathParam } from "../../lib/http.ts";
+import { pathParam, type JsonBody } from "../../lib/http.ts";
 import { ChannelAccountService } from "../../domains/channels/accounts.ts";
 import { isEncryptionAvailable } from "../../platform/crypto/secrets.ts";
 import { logAction } from "../../platform/audit/logger.ts";
@@ -76,7 +76,7 @@ channels.get("/", async (c) => {
 channels.post("/", requirePlatformOperator, async (c) => {
   const user = c.get("user");
   const tenantId = activeTenantId(c);
-  const body = await c.req.json();
+  const body = await c.req.json<JsonBody>();
 
   const { phoneNumberId, wabaId, displayPhoneNumber, label } = body;
   const accessToken: string | undefined = body.accessToken;
@@ -151,7 +151,7 @@ channels.patch("/:id", async (c) => {
     return c.json({ error: "Channel account not found" }, 404);
   }
 
-  const body = await c.req.json();
+  const body = await c.req.json<JsonBody>();
   const changed: string[] = [];
 
   // Every field is validated before the first write, so a refused PATCH leaves

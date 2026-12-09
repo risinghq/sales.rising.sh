@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { pathParam } from "../lib/http.ts";
+import { pathParam, type JsonBody } from "../lib/http.ts";
 import type { Context } from "hono";
 import {
   CONVERSATION_STATUSES,
@@ -116,7 +116,7 @@ conversations.post("/:phone/message", async (c) => {
   if ("error" in found) return found.error;
   const conv = found.conversation;
 
-  const { content } = await c.req.json();
+  const { content } = await c.req.json<JsonBody>();
   const user = c.get("user");
 
   const result = await ConversationWrite.sendManualMessage(

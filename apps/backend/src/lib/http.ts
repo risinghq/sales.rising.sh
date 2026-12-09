@@ -15,6 +15,13 @@ export function pathParam(c: Context, name: string): string {
   return value;
 }
 
+/**
+ * A request body whose fields the route and its service check. Hono 5 types
+ * `c.req.json()` as `unknown`; a route that reads fields before it validates
+ * them names this type, which keeps the `any` that Hono 4 returned.
+ */
+export type JsonBody = Record<string, any>;
+
 export const MAX_LIMIT = 500;
 
 const PLAIN_INTEGER = /^\d+$/;

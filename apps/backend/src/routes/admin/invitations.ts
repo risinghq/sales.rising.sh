@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { publicOrigin } from "../../config.ts";
 import { InvitationService } from "../../domains/invitations/index.ts";
-import { pathParam } from "../../lib/http.ts";
+import { pathParam, type JsonBody } from "../../lib/http.ts";
 import { activeTenantId, requireTenantScope } from "../../middleware/auth.ts";
 
 /**
@@ -19,7 +19,7 @@ invitations.get("/", async (c) =>
 );
 
 invitations.post("/", async (c) => {
-  const { email, role } = await c.req.json();
+  const { email, role } = await c.req.json<JsonBody>();
   const result = await InvitationService.create(
     activeTenantId(c),
     { email, role },

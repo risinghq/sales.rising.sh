@@ -1,6 +1,7 @@
 import { isBusinessKind, type BusinessKind } from "@vendeya/types";
 import { Hono } from "hono";
 import { TenantService } from "../../domains/tenants/index.ts";
+import type { JsonBody } from "../../lib/http.ts";
 import { logAction } from "../../platform/audit/logger.ts";
 import { activeTenantId, requireTenantScope } from "../../middleware/auth.ts";
 
@@ -11,7 +12,7 @@ business.use("/*", requireTenantScope);
 /** The open business's name and what it sells, set by its admin. */
 business.patch("/", async (c) => {
   const tenantId = activeTenantId(c);
-  const body = await c.req.json().catch(() => null);
+  const body = await c.req.json<JsonBody>().catch(() => null);
   if (!body || typeof body !== "object") {
     return c.json({ error: "Request body must be a JSON object" }, 400);
   }

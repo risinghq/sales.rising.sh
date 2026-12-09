@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { platformHistory } from "../domains/history/index.ts";
 import { reportSummary } from "../domains/reports/summary.ts";
-import { queryLimit, queryOffset } from "../lib/http.ts";
+import { queryLimit, queryOffset, type JsonBody } from "../lib/http.ts";
 import {
   SystemSettings,
   isTenantSecretSettingKey,
@@ -35,7 +35,7 @@ platform.get("/settings", async (c) => c.json(await SystemSettings.getAll()));
 
 platform.post("/settings", async (c) => {
   const user = c.get("user");
-  const settings = await c.req.json();
+  const settings = await c.req.json<JsonBody>();
 
   const updates: Record<string, string> = {};
   const rejected: string[] = [];

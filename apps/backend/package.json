@@ -22,7 +22,7 @@
     "@vendeya/intelligence": "workspace:*",
     "@vendeya/types": "workspace:*",
     "@vendeya/utils": "workspace:*",
-    "hono": "^4.13.19",
+    "hono": "^5.0.0",
     "kysely": "^0.29.9",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
