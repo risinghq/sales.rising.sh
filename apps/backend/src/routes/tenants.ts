@@ -1,6 +1,6 @@
 import { newId } from "@vendeya/utils";
 import { Hono } from "hono";
-import { pathParam } from "../lib/http.ts";
+import { pathParam, type JsonBody } from "../lib/http.ts";
 import {
   MembershipService,
   TenantService,
@@ -55,7 +55,7 @@ tenants.get("/", async (c) => {
 
 tenants.post("/", requirePlatformOperator, async (c) => {
   const scope = c.get("scope");
-  const checked = TenantService.checkName((await c.req.json()).name);
+  const checked = TenantService.checkName((await c.req.json<JsonBody>()).name);
   if ("problem" in checked) return c.json({ error: checked.problem }, 400);
 
   const id = newId();
@@ -76,7 +76,7 @@ tenants.post("/", requirePlatformOperator, async (c) => {
 tenants.post("/:id/members", requirePlatformOperator, async (c) => {
   const scope = c.get("scope");
   const tenantId = pathParam(c, "id");
-  const { userId, email, role } = await c.req.json();
+  const { userId, email, role } = await c.req.json<JsonBody>();
   const address = normalizeEmail(email);
 
   if ((!userId && !address) || !isTenantRole(role)) {

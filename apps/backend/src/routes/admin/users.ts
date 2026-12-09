@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { pathParam } from "../../lib/http.ts";
+import { pathParam, type JsonBody } from "../../lib/http.ts";
 import { hashPassword } from "../../platform/auth/password.ts";
 import { auditStatement, logAction } from "../../platform/audit/logger.ts";
 import {
@@ -170,7 +170,7 @@ users.patch("/:id/status", async (c) => {
  */
 users.post("/:id/password", async (c) => {
   const userId = pathParam(c, "id");
-  const { newPassword } = await c.req.json();
+  const { newPassword } = await c.req.json<JsonBody>();
   const admin = c.get("user");
   const scope = c.get("scope");
   const tenantId = activeTenantId(c);
@@ -230,7 +230,7 @@ async function operatorMembershipRefusal(
 // Update a member's role inside the active tenant
 users.patch("/:id/role", async (c) => {
   const userId = pathParam(c, "id");
-  const { role } = await c.req.json();
+  const { role } = await c.req.json<JsonBody>();
   const admin = c.get("user");
   const scope = c.get("scope");
   const tenantId = activeTenantId(c);

@@ -12,6 +12,7 @@ import {
   revokeApiToken,
 } from "../platform/auth/api-tokens.ts";
 import { logAction } from "../platform/audit/logger.ts";
+import type { JsonBody } from "../lib/http.ts";
 import { loginRateLimiter } from "../middleware/security.ts";
 import { verifyPassword } from "../platform/auth/password.ts";
 import { MembershipService } from "../domains/tenants/index.ts";
@@ -95,7 +96,7 @@ async function startSession(c: Context, userId: string, tenantId?: string) {
 }
 
 auth.post("/login", loginRateLimiter, async (c) => {
-  const { email, password } = await c.req.json();
+  const { email, password } = await c.req.json<JsonBody>();
   const address = normalizeEmail(email);
 
   const user = address
@@ -130,7 +131,7 @@ auth.post("/login", loginRateLimiter, async (c) => {
 
 /** A new business and its first admin, logged in at once. */
 auth.post("/signup", loginRateLimiter, async (c) => {
-  const body = await c.req.json();
+  const body = await c.req.json<JsonBody>();
   const result = await AccountService.signUp({
     email: body.email,
     password: body.password,
@@ -152,7 +153,7 @@ auth.get("/invitations/:token", loginRateLimiter, async (c) => {
 
 /** Accepts an invitation and logs in as the invited account. */
 auth.post("/invitations/:token/accept", loginRateLimiter, async (c) => {
-  const body = await c.req.json();
+  const body = await c.req.json<JsonBody>();
   const result = await InvitationService.accept(c.req.param("token"), {
     name: body.name,
     password: body.password,
@@ -194,7 +195,7 @@ auth.get("/me", requireAuth, async (c) => {
 });
 
 auth.patch("/me", requireAuth, async (c) => {
-  const body = await c.req.json();
+  const body = await c.req.json<JsonBody>();
   const result = await AccountService.updateProfile(c.get("user").id, {
     name: body.name,
     phoneNumber: body.phoneNumber,
@@ -204,7 +205,7 @@ auth.patch("/me", requireAuth, async (c) => {
 });
 
 auth.post("/me/password", requireAuth, requireBrowserSession, async (c) => {
-  const body = await c.req.json();
+  const body = await c.req.json<JsonBody>();
   const result = await AccountService.changePassword(
     c.get("user").id,
     c.get("session").id,
@@ -223,7 +224,7 @@ auth.get("/tokens", requireAuth, async (c) => {
  * plain token is in this response and nowhere else.
  */
 auth.post("/tokens", requireAuth, requireBrowserSession, async (c) => {
-  const body = await c.req.json().catch(() => ({}));
+  const body = await c.req.json<JsonBody>().catch((): JsonBody => ({}));
   const checked = checkTokenRequest({ name: body.name, days: body.days });
   if ("problem" in checked) return c.json({ error: checked.problem }, 400);
 
@@ -263,7 +264,7 @@ auth.delete("/tokens/:id", requireAuth, async (c) => {
 auth.patch("/availability", requireAuth, requireTenantScope, async (c) => {
   const user = c.get("user");
   const tenantId = activeTenantId(c);
-  const { isAvailable } = await c.req.json();
+  const { isAvailable } = await c.req.json<JsonBody>();
 
   if (typeof isAvailable !== "boolean") {
     return c.json({ error: "isAvailable must be boolean" }, 400);

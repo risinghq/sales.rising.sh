@@ -16,7 +16,7 @@ import {
 } from "../../domains/settings/openai.ts";
 import { tenantSetupStatus } from "../../domains/tenants/setup.ts";
 import { clearFnbState } from "../../adapters/providers/fnb-client.ts";
-import { queryLimit } from "../../lib/http.ts";
+import { queryLimit, type JsonBody } from "../../lib/http.ts";
 import { activeTenantId, requireTenantScope } from "../../middleware/auth.ts";
 import { db, tenantScope } from "../../db/index.ts";
 
@@ -125,7 +125,7 @@ system.get("/settings", async (c) => {
 system.post("/settings", async (c) => {
   const user = c.get("user");
   const tenantId = activeTenantId(c);
-  const settings = await c.req.json();
+  const settings = await c.req.json<JsonBody>();
 
   const updates: Record<string, string> = {};
   const rejected: string[] = [];
