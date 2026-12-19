@@ -22,14 +22,14 @@
     "@vendeya/intelligence": "workspace:*",
     "@vendeya/types": "workspace:*",
     "@vendeya/utils": "workspace:*",
-    "hono": "^5.0.0",
+    "hono": "^5.0.2",
     "kysely": "^0.29.9",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.10.2",
+    "@cloudflare/vitest-plugin": "^1.11.3",
     "@vendeya/tsconfig": "workspace:*",
     "vitest": "^5.1.2",
-    "wrangler": "^4.170.0"
+    "wrangler": "^4.173.1"
   }
 }
