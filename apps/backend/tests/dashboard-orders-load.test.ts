@@ -25,10 +25,7 @@ import orderRoutes from "../src/routes/orders.ts";
 import { importFrontend } from "./helpers/frontend.ts";
 
 const { load } = await importFrontend<{
-  load: (event: {
-    url: URL;
-    fetch: typeof fetch;
-  }) => Promise<{
+  load: (event: { url: URL; fetch: typeof fetch }) => Promise<{
     orders: Array<{ id: string }>;
     total: number;
     counts: Record<string, number> | null;
