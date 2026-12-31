@@ -9,6 +9,7 @@ import Icon from "#lib/components/ui/icon.svelte";
 import {
   sampleAnswer,
   type SampleQuestion,
+  type SampleRow,
 } from "#lib/marketing/sample-answer.js";
 import type { ShopType } from "#lib/marketing/shop-types.js";
 import { centsInput } from "#lib/utils/money.js";
@@ -39,6 +40,18 @@ const rows = $derived(
 const answer = $derived(
   sampleAnswer(asked, rows, hasPromotion ? shop.promotion : null),
 );
+/** Brings the chat to the product being edited, so every change shows. */
+function askAbout(row: SampleRow) {
+  if (answer.text.includes(row.name)) return;
+  asked = shop.questions.find(
+    ({ wants }) => "rowId" in wants && wants.rowId === row.id,
+  ) ?? {
+    text: `¿Tienen ${row.name.charAt(0).toLowerCase()}${row.name.slice(1)}?`,
+    wants: { rowId: row.id, units: 1 },
+    insteadId: shop.rows.find(({ id }) => id !== row.id)!.id,
+  };
+}
+
 const promoted = $derived(
   shop.rows.find(({ productId }) => productId === shop.promotion.productId)!,
 );
@@ -49,7 +62,7 @@ const promoted = $derived(
 	<section aria-label="Lo que ve tu cliente">
 		<div class="questions">
 			{#each shop.questions as question (question.text)}
-				<Button size="sm" aria-pressed={question === asked} onclick={() => { asked = question; }}>
+				<Button size="sm" aria-pressed={question === asked} variant={question === asked ? "primary" : "secondary"} onclick={() => { asked = question; }}>
 					{question.text}
 				</Button>
 			{/each}
@@ -74,9 +87,9 @@ const promoted = $derived(
 				<li>
 					<span class="name">{row.name}</span>
 					<label>
-						S/ <Input aria-label="Precio de {row.name} en soles" inputmode="decimal" autocomplete="off" bind:value={edits[i]!.price} />
+						S/ <Input aria-label="Precio de {row.name} en soles" inputmode="decimal" autocomplete="off" bind:value={() => edits[i]!.price, (price) => { edits[i]!.price = price; askAbout(row); }} />
 					</label>
-					<NumberField aria-label="Stock de {row.name}" bind:value={edits[i]!.stock} min={0} max={99} />
+					<NumberField aria-label="Stock de {row.name}" bind:value={() => edits[i]!.stock, (stock) => { edits[i]!.stock = stock; askAbout(row); }} min={0} max={99} />
 				</li>
 			{/each}
 		</ul>
@@ -116,7 +129,7 @@ const promoted = $derived(
 		overflow: hidden;
 		border-radius: var(--radius-card);
 		background: #efeae2;
-		box-shadow: var(--shadow-3);
+		box-shadow: var(--shadow-1);
 	}
 
 	.effect {
@@ -135,7 +148,7 @@ const promoted = $derived(
 		padding: var(--space-4);
 		border-radius: var(--radius-card);
 		background: var(--surface-raised);
-		box-shadow: var(--shadow-3);
+		box-shadow: var(--shadow-1);
 	}
 
 	.hint,
@@ -182,6 +195,25 @@ const promoted = $derived(
 		align-items: center;
 		gap: var(--space-2);
 		max-width: 8rem;
+	}
+
+	/* Leaves room for a price in thousands. */
+	@media (max-width: 22rem) {
+		.catalog {
+			padding: var(--space-3);
+		}
+
+		li {
+			column-gap: var(--space-2);
+		}
+
+		label {
+			gap: var(--space-1);
+
+			& :global(input) {
+				padding-inline: var(--space-2);
+			}
+		}
 	}
 
 	@media (min-width: 40rem) {

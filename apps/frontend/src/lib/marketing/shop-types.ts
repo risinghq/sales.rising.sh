@@ -232,7 +232,7 @@ export const SHOP_TYPES: ShopType[] = [
   {
     slug: "electronica",
     name: "electrónica y electrodomésticos",
-    title: "Vende celulares y electrodomésticos sin cotizar a mano",
+    title: "Vende celulares y televisores sin cotizar a mano",
     lead: "Modelo, capacidad y color cambian el precio. El asistente da el correcto, dice si hay stock y envía el link de pago.",
     shopName: "Punto Digital",
     rows: [
