@@ -422,6 +422,15 @@ describe("an order", () => {
         200,
       );
       expect(both.map((s) => s.order_id)).toEqual([later.id, shipped.id]);
+
+      const waitingLongest = await json<ShipmentSummary[]>(
+        await admin(
+          "GET",
+          "/api/orders/shipments?status=pending,confirmed&sort=oldest&limit=1",
+        ),
+        200,
+      );
+      expect(waitingLongest.map((s) => s.order_id)).toEqual([shipped.id]);
     });
 
     it("refuses a missing or unknown status with 400", async () => {

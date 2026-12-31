@@ -176,13 +176,14 @@ export const OrderReads = {
   },
 
   /**
-   * Shipments of orders in `statuses`, newest order first. A pickup order has
-   * no shipment, so it is not listed. `agentId` narrows to a sales agent's
-   * orders.
+   * Shipments of orders in `statuses`: `oldest` order first, for work that
+   * waits, or `latest` delivery first. A pickup order has no shipment, so it is
+   * not listed. `agentId` narrows to a sales agent's orders.
    */
   shipments: async (
     tenantId: string,
     statuses: readonly OrderStatus[],
+    sort: "oldest" | "latest",
     limit: number,
     agentId: string | null = null,
   ): Promise<ShipmentSummary[]> => {
@@ -216,7 +217,10 @@ export const OrderReads = {
         paidCents(eb).as("paid_cents"),
       ])
       .where("o.status", "in", [...statuses])
-      .orderBy("o.id", "desc")
+      .$if(sort === "latest", (query) =>
+        query.orderBy("s.delivered_at", "desc"),
+      )
+      .orderBy("o.id", sort === "oldest" ? "asc" : "desc")
       .limit(limit)
       .execute();
     return rows.map(withPaymentState) as ShipmentSummary[];

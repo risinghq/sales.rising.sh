@@ -4,23 +4,27 @@ import type { PageServerLoad } from "./$types";
 
 const OPEN: OrderStatus[] = ["pending", "confirmed", "packed", "shipped"];
 
+/** More than a team works through at once; the oldest come first. */
+const MOST_OPEN = 200;
+
 /** Delivered shipments are history; the page shows only the latest. */
 const RECENT_DELIVERED = 20;
 
 export const load: PageServerLoad = async ({ fetch }) => {
-  const shipments = (statuses: OrderStatus[], limit: number) => {
-    const query = new URLSearchParams({
-      status: statuses.join(","),
-      limit: String(limit),
-    });
-
-    return readApi<ShipmentSummary[]>(fetch, `/api/orders/shipments?${query}`);
-  };
+  const shipments = (query: Record<string, string>) =>
+    readApi<ShipmentSummary[]>(
+      fetch,
+      `/api/orders/shipments?${new URLSearchParams(query)}`,
+    );
 
   const [open, delivered] = await Promise.all([
-    shipments(OPEN, 200),
-    shipments(["delivered"], RECENT_DELIVERED),
+    shipments({
+      status: OPEN.join(","),
+      sort: "oldest",
+      limit: String(MOST_OPEN),
+    }),
+    shipments({ status: "delivered", limit: String(RECENT_DELIVERED) }),
   ]);
 
-  return { open, delivered };
+  return { open, delivered, isCut: open.length === MOST_OPEN };
 };

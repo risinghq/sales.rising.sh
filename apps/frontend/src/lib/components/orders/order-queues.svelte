@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { OrderQueue } from "@vendeya/types";
+import QueueTabs from "#lib/components/shared/queue-tabs.svelte";
 import { businessPath } from "#lib/state/business.svelte.js";
 
 type Props = {
@@ -10,67 +11,25 @@ type Props = {
 
 let { current, counts }: Props = $props();
 
-const queues: { queue: OrderQueue | null; label: string }[] = [
-  { queue: null, label: "Todos" },
+const queues: { queue: OrderQueue; label: string }[] = [
   { queue: "confirm", label: "Por confirmar" },
   { queue: "dispatch", label: "Por despachar" },
   { queue: "collect", label: "Por cobrar" },
 ];
 
-/** The row of queues is wider than a phone, so the open one may start hidden. */
-function bringIntoView(tab: HTMLElement) {
-  tab.scrollIntoView({ block: "nearest", inline: "center" });
-}
+const tabs = $derived([
+  {
+    label: "Todos",
+    href: businessPath("/orders"),
+    isCurrent: current === null,
+  },
+  ...queues.map(({ queue, label }) => ({
+    label,
+    href: businessPath(`/orders?queue=${queue}`),
+    isCurrent: queue === current,
+    count: counts?.[queue],
+  })),
+]);
 </script>
 
-<nav aria-label="Pedidos por hacer">
-	{#each queues as { queue, label } (label)}
-		<a
-			href={businessPath(queue ? `/orders?queue=${queue}` : "/orders")}
-			aria-current={queue === current ? "page" : undefined}
-			{@attach queue === current && bringIntoView}
-		>
-			{label}
-			{#if queue && counts}<span class="count">{counts[queue]}</span>{/if}
-		</a>
-	{/each}
-</nav>
-
-<style>
-	nav {
-		display: flex;
-		gap: var(--space-1);
-		margin-block-end: var(--space-4);
-		overflow-x: auto;
-		scrollbar-width: none;
-	}
-
-	a {
-		display: inline-flex;
-		flex: none;
-		align-items: center;
-		gap: var(--space-2);
-		min-height: var(--control);
-		padding-inline: var(--space-3);
-		border-radius: var(--radius-md);
-		color: var(--fg-muted);
-		font-size: var(--text-sm);
-		text-decoration: none;
-
-		&:hover {
-			color: var(--fg);
-		}
-
-		&[aria-current] {
-			background: var(--surface-active);
-			color: var(--fg);
-			font-weight: var(--weight-medium);
-		}
-	}
-
-	.count {
-		color: var(--fg-subtle);
-		font-variant-numeric: tabular-nums;
-		font-weight: var(--weight-regular);
-	}
-</style>
+<QueueTabs label="Pedidos por hacer" {tabs} />

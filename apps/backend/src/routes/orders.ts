@@ -135,6 +135,7 @@ app.get("/shipments", async (c) => {
   const shipments = await OrderReads.shipments(
     activeTenantId(c),
     statuses as OrderStatus[],
+    c.req.query("sort") === "oldest" ? "oldest" : "latest",
     queryLimit(c, 100),
     agentOf(c),
   );
