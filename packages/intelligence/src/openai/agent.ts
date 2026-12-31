@@ -31,6 +31,18 @@ function toOpenAI(message: AgentMessage): Params["messages"][number] {
       }),
     };
   }
+  if (message.role === "user" && message.images?.length) {
+    return {
+      role: "user",
+      content: [
+        { type: "text", text: message.content },
+        ...message.images.map((url) => ({
+          type: "image_url" as const,
+          image_url: { url },
+        })),
+      ],
+    };
+  }
   return { role: message.role, content: message.content };
 }
 

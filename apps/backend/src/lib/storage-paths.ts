@@ -5,7 +5,8 @@
  * `<tenant>/images/<id>.jpg` is a catalog image. It is the only kind served
  * without a session, at `/media/<key>`, because Meta fetches the link of an
  * outgoing image with no credentials. Every other prefix is private and is
- * reachable only through /api/assets/:id, which checks tenant scope first.
+ * reachable only through a route that checks tenant scope first: a customer's
+ * attachment through its conversation, anything else through /api/assets/:id.
  */
 
 const CATALOG_IMAGE_KEY =
@@ -42,7 +43,7 @@ export function mediaPath(catalogKey: string): string {
  */
 export function privateStorageKey(
   tenantId: string,
-  kind: "contracts" | "recordings",
+  kind: "contracts" | "recordings" | "attachments",
   ...segments: string[]
 ): string {
   return [safeSegment(tenantId), kind, ...segments.map(safeSegment)].join("/");

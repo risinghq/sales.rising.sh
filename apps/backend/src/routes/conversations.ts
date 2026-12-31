@@ -7,6 +7,8 @@ import {
   type ConversationRefusal,
   type ConversationStatus,
 } from "@vendeya/types";
+import { ensureStored, findAttachment } from "../domains/attachments/index.ts";
+import { attachmentResponse } from "../domains/attachments/serving.ts";
 import * as ConversationRead from "../domains/conversations/read.ts";
 import { ConversationBusyError } from "../conversation/locks.ts";
 import { refOf } from "../conversation/store.ts";
@@ -92,6 +94,21 @@ conversations.get("/:phone", async (c) => {
   return c.json(
     await ConversationRead.getConversationDetail(found.conversation),
   );
+});
+
+/** The file a customer attached, for whoever may read the conversation. */
+conversations.get("/:phone/attachments/:id", async (c) => {
+  const found = await resolve(c);
+  if ("error" in found) return found.error;
+
+  const ref = refOf(found.conversation);
+  const attachment = await findAttachment(ref, pathParam(c, "id"));
+  if (!attachment) return c.json({ error: "Attachment not found" }, 404);
+
+  const stored = await ensureStored(ref, attachment);
+  const response =
+    stored && (await attachmentResponse(stored, c.req.header("range")));
+  return response ?? c.json({ error: "The file is not available" }, 502);
 });
 
 conversations.post("/:phone/takeover", async (c) => {

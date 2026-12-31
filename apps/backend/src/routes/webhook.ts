@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { ChannelAccount, ConversationRef } from "@vendeya/types";
 import { ChannelAccountService } from "../domains/channels/accounts.ts";
 import { handleInbound, wakeAll } from "../conversation/inbound.ts";
+import { storeAttachmentOf } from "../domains/attachments/index.ts";
 import { lockKey } from "../conversation/locks.ts";
 import { TemplateService } from "../domains/campaigns/templates.ts";
 import { db, withoutTenantScope } from "../db/index.ts";
@@ -352,7 +353,14 @@ webhook.post("/", limitWebhookBody, async (c) => {
       try {
         const handled = await handleInbound(target.account, message);
         results.push({ phoneNumberId, status: handled.status });
-        if (handled.queued) queued.set(lockKey(handled.queued), handled.queued);
+        if (handled.queued) {
+          queued.set(lockKey(handled.queued), handled.queued);
+          if (handled.withFile) {
+            c.executionCtx.waitUntil(
+              storeAttachmentOf(handled.queued, handled.withFile),
+            );
+          }
+        }
       } catch (error) {
         failed = true;
         logger.error(

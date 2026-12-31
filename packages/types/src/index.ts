@@ -1,4 +1,4 @@
-import type { StoredMessageType } from "./whatsapp.ts";
+import type { MessageAttachment, StoredMessageType } from "./whatsapp.ts";
 
 export type UserRole = "admin" | "developer" | "supervisor" | "sales_agent";
 
@@ -230,6 +230,7 @@ export type ConversationMessage = {
   status: string;
   product_id: string | null;
   created_at: number;
+  attachment?: MessageAttachment;
 };
 
 export type User = {
@@ -320,6 +321,9 @@ export type CreditCheck =
 // WhatsApp message types
 export type {
   AdReferral,
+  AttachmentKind,
+  IncomingAttachment,
+  MessageAttachment,
   StoredMessageType,
   InboundMessageType,
   QuotedMessageContext,

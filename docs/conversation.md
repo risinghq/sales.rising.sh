@@ -23,24 +23,36 @@ Instagram DMs arrive at `/api/webhook/instagram` and join the same intake
 [`routes/webhook.ts`](../apps/backend/src/routes/webhook.ts) handles each
 message in the batch on its own and reports a status for it in the 200 body:
 
-| Status                                 | Meaning                                                                  |
-| -------------------------------------- | ------------------------------------------------------------------------ |
-| `received`                             | Stored in `message_inbox` for the conversation's object.                 |
-| `duplicate`                            | Its Meta message id is already queued. Nothing is done.                  |
-| `non_text_ignored`                     | Image, audio, video, document or unknown type. No reply, nothing stored. |
-| `ignored_system_message`               | No sender.                                                               |
-| `unroutable_no_phone_number_id`        | The change carries no `metadata.phone_number_id`. Dropped.               |
-| `unknown_channel_account`              | No channel account has that id. Dropped.                                 |
-| `channel_account_pending`, `_disabled` | The number is not active. Dropped.                                       |
-| `tenant_not_active`                    | The business is suspended. Dropped.                                      |
-| `no_message`                           | The change carried no message, such as a delivery status. Ignored.       |
+| Status                                 | Meaning                                                            |
+| -------------------------------------- | ------------------------------------------------------------------ |
+| `received`                             | Stored in `message_inbox` for the conversation's object.           |
+| `duplicate`                            | Its Meta message id is already queued. Nothing is done.            |
+| `unsupported_ignored`                  | A reaction, sticker or contact card. No reply, nothing stored.     |
+| `ignored_system_message`               | No sender.                                                         |
+| `unroutable_no_phone_number_id`        | The change carries no `metadata.phone_number_id`. Dropped.         |
+| `unknown_channel_account`              | No channel account has that id. Dropped.                           |
+| `channel_account_pending`, `_disabled` | The number is not active. Dropped.                                 |
+| `tenant_not_active`                    | The business is suspended. Dropped.                                |
+| `no_message`                           | The change carried no message, such as a delivery status. Ignored. |
 
 A dropped message is gone: Meta got a 200 and does not redeliver it. A message
 that throws while being stored makes the whole batch answer 500, so Meta
 redelivers it, and the message id check skips the ones already stored.
 
-Before storing a text message, the webhook creates the conversation if needed
-and writes the inbound `messages` row. The dashboard shows it from there.
+Before storing a message, the webhook creates the conversation if needed and
+writes the inbound `messages` row. The dashboard shows it from there.
+
+A photo, voice note, video or document is stored as its kind in brackets, with
+the caption after it: `[Foto] ¿la tienen en rojo?`. One batch writes the message
+and its `message_attachments` row, and the webhook copies the file from Meta
+after it has answered. A copy that fails is tried again when a turn needs the
+file or a person opens it. Meta keeps a file for 7 days.
+
+At the start of a turn, each new voice note is transcribed with the business's
+OpenAI key, and its words join the message. The model also gets the newest three
+photos of the recent history as pictures. It reads videos and documents only by
+their label. A turn whose file or transcription failed still answers.
+([`domains/attachments`](../apps/backend/src/domains/attachments/index.ts))
 
 A message that arrives from a click-to-WhatsApp ad carries Meta's `referral`
 object. The parser reads it into `IncomingMessage.referral`, and the webhook

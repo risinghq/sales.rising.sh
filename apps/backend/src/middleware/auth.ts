@@ -27,6 +27,15 @@ function bearerToken(c: Context): string | null {
 }
 
 /**
+ * The business a request names. The address of a file an `<img>` or `<audio>`
+ * loads cannot carry a header, so a read may name it in the query.
+ */
+function requestedBusiness(c: Context): string | null {
+  const inQuery = c.req.method === "GET" ? c.req.query("business") : undefined;
+  return c.req.header(TENANT_HEADER) || inQuery || null;
+}
+
+/**
  * Admits a browser session from the `session` cookie or an API token from an
  * `Authorization: Bearer` header. A request that sends a bearer header is
  * judged by it alone, so a program never borrows a cookie.
@@ -42,7 +51,7 @@ export async function requireAuth(c: Context, next: Next) {
   const { session, user, scope, fresh, forbidden } = await validateSessionToken(
     token,
     bearer ? "token" : "browser",
-    c.req.header(TENANT_HEADER) || null,
+    requestedBusiness(c),
   );
 
   // Do not distinguish "no such business" from "not yours".

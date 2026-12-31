@@ -1,5 +1,6 @@
 import type {
   AdReferral,
+  IncomingAttachment,
   IncomingMessage,
   InboundMessageType,
   QuotedMessageContext,
@@ -25,9 +26,8 @@ function mapCloudApiType(cloudApiType: string): InboundMessageType {
 }
 
 /**
- * The text a staff member and the assistant read for a message. Media is not
- * downloaded, so an attachment is named in brackets with its caption: the
- * assistant cannot see it and has to say so.
+ * The words that stand for a message in the history. An attachment is named in
+ * brackets with its caption, and its file is kept apart.
  */
 function bodyOf(webhookMessage: any, type: InboundMessageType): string {
   const captioned = (label: string, caption?: string) =>
@@ -82,6 +82,35 @@ function referralOf(webhookMessage: any): AdReferral | undefined {
   };
 }
 
+/** The file a message carries, or undefined when it carries none. */
+function attachmentOf(
+  webhookMessage: any,
+  type: InboundMessageType,
+): IncomingAttachment | undefined {
+  if (
+    type !== "image" &&
+    type !== "audio" &&
+    type !== "video" &&
+    type !== "document"
+  ) {
+    return undefined;
+  }
+  const media = webhookMessage[type];
+  if (!media?.id) return undefined;
+
+  // Meta writes a voice note as "audio/ogg; codecs=opus".
+  const contentType = String(media.mime_type ?? "")
+    .split(";")[0]!
+    .trim()
+    .toLowerCase();
+  return {
+    kind: type,
+    providerMediaId: String(media.id),
+    contentType: contentType || null,
+    fileName: typeof media.filename === "string" ? media.filename : null,
+  };
+}
+
 export function parseIncomingMessage(webhookMessage: any): IncomingMessage {
   let quotedContext: QuotedMessageContext | undefined;
 
@@ -103,6 +132,7 @@ export function parseIncomingMessage(webhookMessage: any): IncomingMessage {
     timestamp:
       (webhookMessage.timestamp || Math.floor(Date.now() / 1000)) * 1000,
     quotedContext,
+    attachment: attachmentOf(webhookMessage, type),
     referral: referralOf(webhookMessage),
   };
 }

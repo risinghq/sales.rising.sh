@@ -26,6 +26,21 @@ const HOSTS: Record<string, GraphSend["host"]> = {
   [TEST_BINDINGS.INSTAGRAM_GRAPH_BASE_URL]: "instagram",
 };
 
+/** The two reads that fetch a file: its id gives a link, the link the bytes. */
+function mediaReply(
+  url: URL,
+  media: ReadonlyMap<string, Uint8Array<ArrayBuffer>>,
+): Response {
+  const mediaId = url.pathname.split("/").at(-1) ?? "";
+  const bytes = media.get(mediaId);
+  if (!bytes) return new Response(null, { status: 404 });
+  if (url.pathname.startsWith("/files/")) return new Response(bytes);
+  return Response.json({
+    url: `${url.origin}/files/${mediaId}`,
+    file_size: bytes.length,
+  });
+}
+
 /**
  * Stands in for Meta's Graph API, on the WhatsApp and the Instagram hosts.
  * Every `fetch` to either is recorded and answered with `reply`, which accepts
@@ -37,6 +52,7 @@ const HOSTS: Record<string, GraphSend["host"]> = {
  */
 export function fakeGraph() {
   const sends: GraphSend[] = [];
+  const media = new Map<string, Uint8Array<ArrayBuffer>>();
   let reply: Reply = accepted;
 
   const spy = vi
@@ -46,6 +62,7 @@ export function fakeGraph() {
       const url = new URL(request.url);
       const host = HOSTS[url.origin];
       if (!host) throw new Error(`Unexpected fetch to ${request.url}`);
+      if (request.method === "GET") return mediaReply(url, media);
 
       const [, , ...rest] = url.pathname.split("/");
       const send: GraphSend = {
@@ -65,6 +82,10 @@ export function fakeGraph() {
     /** Answers every later send with `next`. */
     respondWith(next: Reply) {
       reply = next;
+    },
+    /** Meta holds this file of a customer. It answers 404 for any other id. */
+    holdsMedia(mediaId: string, bytes: Uint8Array<ArrayBuffer>) {
+      media.set(mediaId, bytes);
     },
     /** Messages to a customer, leaving out read receipts and typing. */
     replies(): GraphSend[] {

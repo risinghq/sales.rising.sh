@@ -184,9 +184,12 @@ R2 keys start with the tenant id. They are built only in
 | `<tenant>/images/<id>.jpg` | `/media/<key>`, without a session, cached for a year as immutable |
 | `<tenant>/contracts/...`   | only `/api/assets/:id`, after a tenant scope check                |
 | `<tenant>/recordings/...`  | only `/api/assets/:id`, after a tenant scope check                |
+| `<tenant>/attachments/...` | only its conversation's route, to whoever may read that chat      |
 
-No code writes a private file today. The route and its checks stay for the next
-one, such as a customer's payment receipt.
+An `<img>` or `<audio>` tag cannot send `X-Tenant-Id`, so a `GET` may name the
+business as `?business=` instead. Membership is checked the same way.
+
+No code writes a contract or a recording today.
 
 Catalog images are public because Meta fetches an outgoing image's link with no
 credentials. The image id holds 60 random bits, so a key cannot be guessed. An

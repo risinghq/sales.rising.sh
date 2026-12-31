@@ -1,7 +1,11 @@
 <script lang="ts">
-import type { StoredMessageType } from "@vendeya/types";
+import type {
+  MessageAttachment as Attachment,
+  StoredMessageType,
+} from "@vendeya/types";
 import type { Snippet } from "svelte";
 import { formatClock } from "#lib/utils/formatters.js";
+import MessageAttachment from "./message-attachment.svelte";
 
 type Props = {
   direction: "inbound" | "outbound";
@@ -9,6 +13,9 @@ type Props = {
   content: string;
   status?: string;
   createdAt: number;
+  attachment?: Attachment;
+  /** Where the attachment's file is read. */
+  fileSrc?: string;
   actions?: Snippet;
   currentUserSide?: "inbound" | "outbound";
 };
@@ -19,6 +26,8 @@ let {
   content,
   status,
   createdAt,
+  attachment,
+  fileSrc,
   actions,
   currentUserSide = "outbound",
 }: Props = $props();
@@ -34,7 +43,9 @@ const exception = $derived(status ? EXCEPTIONS[status] : undefined);
 
 <article class={{ own: direction === currentUserSide }}>
 	{#if actions}<div class="actions">{@render actions()}</div>{/if}
-	{#if type === "image"}
+	{#if attachment && fileSrc}
+		<MessageAttachment {attachment} src={fileSrc} {content} />
+	{:else if type === "image"}
 		<img src="/media/{content}" alt="Imagen" />
 	{:else}
 		<p>{content}</p>

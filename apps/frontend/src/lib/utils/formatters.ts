@@ -78,6 +78,14 @@ export function formatPhone(phone: string): string {
   return cleaned;
 }
 
+/** "340 KB", "1.2 MB". */
+export function formatFileSize(bytes: number): string {
+  const kilobytes = bytes / 1024;
+  return kilobytes < 1000
+    ? `${Math.max(1, Math.round(kilobytes))} KB`
+    : `${(kilobytes / 1024).toFixed(1)} MB`;
+}
+
 export function pluralize(
   count: number,
   singular: string,

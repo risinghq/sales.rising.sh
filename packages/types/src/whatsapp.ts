@@ -20,6 +20,26 @@ export type AdReferral = {
   ctwaClid: string | null;
 };
 
+/** What a message can carry as a file. */
+export type AttachmentKind = "image" | "audio" | "video" | "document";
+
+/** A file on a stored message, as the dashboard reads it. */
+export type MessageAttachment = {
+  id: string;
+  kind: AttachmentKind;
+  file_name: string | null;
+  /** Null until the file is copied from Meta. */
+  byte_size: number | null;
+};
+
+/** The file on an incoming message, by the id Meta serves it under. */
+export type IncomingAttachment = {
+  kind: AttachmentKind;
+  providerMediaId: string;
+  contentType: string | null;
+  fileName: string | null;
+};
+
 export type IncomingMessage = {
   id: string;
   from: string;
@@ -27,6 +47,7 @@ export type IncomingMessage = {
   type: InboundMessageType;
   timestamp: number;
   quotedContext?: QuotedMessageContext;
+  attachment?: IncomingAttachment;
   /** Set when the message arrived from a click-to-WhatsApp ad. */
   referral?: AdReferral;
 };
