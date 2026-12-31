@@ -3,24 +3,28 @@ import {
   ASSISTANT_TEXT_LIMIT,
   type AssistantModel,
   type AssistantSettings,
+  type AssistantVersions,
   type StockLocation,
 } from "@vendeya/types";
-import { Button } from "@risinghq/ui/svelte/button";
+import { Button, LinkButton } from "@risinghq/ui/svelte/button";
 import { TextareaField } from "@risinghq/ui/svelte/field";
 import { Select } from "@risinghq/ui/svelte/select";
 import { toast } from "@risinghq/ui/svelte/toast";
 import { untrack } from "svelte";
 import { invalidateAll } from "$app/navigation";
-import { fetchApi } from "#lib/utils/api.js";
+import ConfirmDialog from "#lib/components/shared/confirm-dialog.svelte";
+import { auth } from "#lib/state/auth.svelte.js";
+import { businessPath } from "#lib/state/business.svelte.js";
+import { ApiError, fetchApi } from "#lib/utils/api.js";
 import { formatDateTime } from "#lib/utils/formatters.js";
 
 type Props = {
-  settings: AssistantSettings;
+  versions: AssistantVersions;
   locations: StockLocation[];
   canEdit: boolean;
 };
 
-let { settings, locations, canEdit }: Props = $props();
+let { versions, locations, canEdit }: Props = $props();
 
 const TEXTS = [
   {
@@ -57,16 +61,18 @@ const MODELS: { value: AssistantModel; label: string }[] = [
 
 const NO_LOCATION = "none";
 
-let draft = $state(
-  untrack(() => ({
-    instructions: settings.instructions,
-    faq: settings.faq,
-    policies: settings.policies,
-    model: settings.model as string | null,
-    location: (settings.stock_location_id ?? NO_LOCATION) as string | null,
-  })),
-);
-let isSaving = $state(false);
+const fieldsOf = (settings: AssistantSettings) => ({
+  instructions: settings.instructions,
+  faq: settings.faq,
+  policies: settings.policies,
+  model: settings.model as string | null,
+  location: (settings.stock_location_id ?? NO_LOCATION) as string | null,
+});
+
+const newest = () => versions.draft ?? versions.published;
+
+let form = $state(untrack(() => fieldsOf(newest())));
+let busy = $state<"save" | "publish" | null>(null);
 const boxes: Partial<
   Record<(typeof TEXTS)[number]["key"], HTMLTextAreaElement>
 > = {};
@@ -84,39 +90,90 @@ const tooLong = (text: string) =>
     ? `Tiene ${count(text)} caracteres y caben ${ASSISTANT_TEXT_LIMIT.toLocaleString("es-PE")}. Acórtalo.`
     : undefined;
 
-async function save(event: SubmitEvent) {
-  event.preventDefault();
-  if (isSaving) return;
+/** Focuses the first text over the limit and answers whether there is one. */
+function refuseTooLong(): boolean {
+  const refused = TEXTS.find(({ key }) => tooLong(form[key]));
+  if (refused) boxes[refused.key]?.focus();
+  return Boolean(refused);
+}
 
-  const refused = TEXTS.find(({ key }) => tooLong(draft[key]));
-  if (refused) {
-    boxes[refused.key]?.focus();
-    return;
-  }
+function saveDraft() {
+  const { location, ...fields } = form;
+  return fetchApi<AssistantVersions>("/api/assistant/draft", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...fields,
+      stock_location_id: location === NO_LOCATION ? null : location,
+    }),
+  });
+}
 
-  const { location, ...fields } = draft;
+async function save() {
+  if (busy || refuseTooLong()) return;
 
-  isSaving = true;
+  busy = "save";
   try {
-    await fetchApi("/api/assistant/settings", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...fields,
-        stock_location_id: location === NO_LOCATION ? null : location,
-      }),
-    });
+    const { draft } = await saveDraft();
     await invalidateAll();
-    toast.success("Asistente guardado");
+    toast.success(draft ? "Borrador guardado" : "Es igual a lo publicado");
   } catch {
     toast.error("No se pudo guardar. Intenta de nuevo.");
   } finally {
-    isSaving = false;
+    busy = null;
   }
+}
+
+async function publish(event: SubmitEvent) {
+  event.preventDefault();
+  if (busy || refuseTooLong()) return;
+
+  busy = "publish";
+  try {
+    const { draft } = await saveDraft();
+    if (draft) await publishDraft(draft);
+    await invalidateAll();
+    toast.success("Publicado. Tus clientes ya reciben esta versión.");
+  } catch (error) {
+    await explainRefusal(error);
+  } finally {
+    busy = null;
+  }
+}
+
+const publishDraft = ({ updated_at }: AssistantSettings) =>
+  fetchApi("/api/assistant/publish", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ saved_at: updated_at }),
+  });
+
+async function explainRefusal(error: unknown) {
+  if (!(error instanceof ApiError && error.status === 409)) {
+    toast.error("No se pudo publicar. Intenta de nuevo.");
+    return;
+  }
+
+  await invalidateAll();
+  form = fieldsOf(newest());
+  toast.error("Otra persona cambió el borrador. Revísalo y publica de nuevo.");
+}
+
+async function discard(): Promise<boolean> {
+  try {
+    await fetchApi("/api/assistant/draft", { method: "DELETE" });
+  } catch {
+    toast.error("No se pudo descartar. Intenta de nuevo.");
+    return false;
+  }
+
+  await invalidateAll();
+  form = fieldsOf(newest());
+  return true;
 }
 </script>
 
-<form onsubmit={save} novalidate>
+<form onsubmit={publish} novalidate>
 	{#each TEXTS as { key, label, description, placeholder } (key)}
 		<TextareaField
 			{label}
@@ -127,8 +184,8 @@ async function save(event: SubmitEvent) {
 			ref={(box: HTMLTextAreaElement) => {
 				boxes[key] = box;
 			}}
-			bind:value={draft[key]}
-			error={tooLong(draft[key])}
+			bind:value={form[key]}
+			error={tooLong(form[key])}
 		/>
 	{/each}
 
@@ -137,17 +194,17 @@ async function save(event: SubmitEvent) {
 			label="Modelo"
 			description="Con cuál responde el asistente."
 			options={MODELS}
-			bind:value={draft.model}
+			bind:value={form.model}
 			disabled={!canEdit}
 		/>
 		{#if locations.length > 1}
 			<Select
 				label="Vende desde"
-				description={draft.location === NO_LOCATION
+				description={form.location === NO_LOCATION
 					? "Mientras no elijas una, el asistente no toma pedidos: los pasa al equipo."
 					: "De aquí sale el stock que ofrece."}
 				options={locationOptions}
-				bind:value={draft.location}
+				bind:value={form.location}
 				disabled={!canEdit}
 			/>
 		{/if}
@@ -155,10 +212,28 @@ async function save(event: SubmitEvent) {
 
 	<footer>
 		{#if canEdit}
-			<Button type="submit" variant="primary" pending={isSaving}>Guardar</Button>
+			<div class="actions">
+				<Button type="submit" variant="primary" pending={busy === "publish"}>Publicar</Button>
+				<Button onclick={save} pending={busy === "save"}>Guardar borrador</Button>
+				{#if versions.draft}
+					{#if auth.canAccessSimulator}
+						<LinkButton href={businessPath("/asistente/probar")}>Probar borrador</LinkButton>
+					{/if}
+					<ConfirmDialog
+						action="Descartar borrador"
+						title="¿Descartar el borrador?"
+						description="Se pierden sus cambios. Tus clientes siguen con la versión publicada."
+						onconfirm={discard}
+					/>
+				{/if}
+			</div>
 		{/if}
-		{#if settings.updated_at}
-			<p>Guardado el {formatDateTime(settings.updated_at)}</p>
+		{#if versions.draft?.updated_at}
+			<p>
+				Tus clientes aún no reciben este borrador, guardado el {formatDateTime(versions.draft.updated_at)}
+			</p>
+		{:else if versions.published.updated_at}
+			<p>Publicado el {formatDateTime(versions.published.updated_at)}</p>
 		{/if}
 	</footer>
 </form>
@@ -178,10 +253,14 @@ async function save(event: SubmitEvent) {
 	}
 
 	footer {
+		display: grid;
+		gap: var(--space-3);
+	}
+
+	.actions {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-3) var(--space-4);
+		gap: var(--space-2);
 	}
 
 	p {

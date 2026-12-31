@@ -491,6 +491,7 @@ describe("a TAYPI pay link", () => {
         phone: "51987654321",
         channel: "whatsapp",
         simulated: false,
+        stockLocationId: null,
       };
     });
 

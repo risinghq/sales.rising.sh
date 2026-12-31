@@ -3,8 +3,9 @@ import {
   ASSISTANT_TEXT_LIMIT,
   type AssistantModel,
   type AssistantSettings,
+  type AssistantVersions,
 } from "@vendeya/types";
-import { db } from "../../db/index.ts";
+import { batch, db } from "../../db/index.ts";
 import { StockService } from "../stock/index.ts";
 
 type Fields = Omit<AssistantSettings, "updated_at">;
@@ -64,34 +65,119 @@ export class UnknownLocationError extends Error {
   }
 }
 
+/** The draft is gone, or someone saved it again since it was read. */
+export class DraftChangedError extends Error {
+  constructor() {
+    super("the draft changed since you read it");
+  }
+}
+
+const COLUMNS = [
+  "instructions",
+  "faq",
+  "policies",
+  "model",
+  "stock_location_id",
+] as const;
+
+async function read(
+  table: "assistant_settings" | "assistant_drafts",
+  tenantId: string,
+): Promise<AssistantSettings | null> {
+  const row = await db
+    .selectFrom(table)
+    .select([...COLUMNS, "updated_at"])
+    .where("tenant_id", "=", tenantId)
+    .executeTakeFirst();
+  if (!row) return null;
+
+  // A model dropped from the list falls back to the default.
+  return {
+    ...row,
+    model: isModel(row.model) ? row.model : ASSISTANT_MODELS[0],
+  };
+}
+
+const draftOf = (tenantId: string) =>
+  db.deleteFrom("assistant_drafts").where("tenant_id", "=", tenantId);
+
+/** The fields where the two differ. */
+export function changedFields(
+  before: AssistantSettings,
+  after: AssistantSettings,
+): (keyof Fields)[] {
+  return COLUMNS.filter((column) => before[column] !== after[column]);
+}
+
+/**
+ * Copies the draft over what customers get and drops it, both only while the
+ * draft is still the one saved at `savedAt`.
+ */
+function publishStatements(
+  tenantId: string,
+  savedAt: number,
+  userId: string | null,
+) {
+  const copy = db
+    .insertInto("assistant_settings")
+    .columns(["tenant_id", ...COLUMNS, "updated_by", "updated_at"])
+    .expression((eb) =>
+      eb
+        .selectFrom("assistant_drafts")
+        .select([
+          "tenant_id",
+          ...COLUMNS,
+          eb.val(userId).as("updated_by"),
+          eb.val(Date.now()).as("updated_at"),
+        ])
+        .where("tenant_id", "=", tenantId)
+        .where("updated_at", "=", savedAt),
+    )
+    .onConflict((oc) =>
+      oc.column("tenant_id").doUpdateSet((eb) => ({
+        instructions: eb.ref("excluded.instructions"),
+        faq: eb.ref("excluded.faq"),
+        policies: eb.ref("excluded.policies"),
+        model: eb.ref("excluded.model"),
+        stock_location_id: eb.ref("excluded.stock_location_id"),
+        updated_by: eb.ref("excluded.updated_by"),
+        updated_at: eb.ref("excluded.updated_at"),
+      })),
+    );
+
+  return [copy, draftOf(tenantId).where("updated_at", "=", savedAt)];
+}
+
 export const AssistantSettingsService = {
-  get: async (tenantId: string): Promise<AssistantSettings> => {
-    const row = await db
-      .selectFrom("assistant_settings")
-      .select([
-        "instructions",
-        "faq",
-        "policies",
-        "model",
-        "stock_location_id",
-        "updated_at",
-      ])
-      .where("tenant_id", "=", tenantId)
-      .executeTakeFirst();
-    if (!row) return defaultAssistantSettings();
-    // A model dropped from the list falls back to the default.
-    return {
-      ...row,
-      model: isModel(row.model) ? row.model : ASSISTANT_MODELS[0],
-    };
+  versions: async (tenantId: string): Promise<AssistantVersions> => {
+    const [published, draft] = await Promise.all([
+      read("assistant_settings", tenantId),
+      read("assistant_drafts", tenantId),
+    ]);
+    return { published: published ?? defaultAssistantSettings(), draft };
   },
 
-  /** Saves the fields given over the stored ones. Throws `UnknownLocationError`. */
-  update: async (
+  /** What answers a turn: a simulated one tries the draft. */
+  forTurn: async (
+    tenantId: string,
+    simulated: boolean,
+  ): Promise<AssistantSettings> => {
+    const { published, draft } =
+      await AssistantSettingsService.versions(tenantId);
+    return simulated && draft ? draft : published;
+  },
+
+  /**
+   * Saves the fields given over the draft, or over what is published when
+   * there is none. A draft that ends up equal to it is dropped.
+   *
+   * @throws UnknownLocationError
+   */
+  saveDraft: async (
     tenantId: string,
     fields: Partial<Fields>,
     userId: string | null,
-  ): Promise<AssistantSettings> => {
+  ): Promise<AssistantVersions> => {
     if (fields.stock_location_id) {
       const location = await StockService.getLocation(
         tenantId,
@@ -99,24 +185,40 @@ export const AssistantSettingsService = {
       );
       if (!location) throw new UnknownLocationError();
     }
-    const next = {
-      ...(await AssistantSettingsService.get(tenantId)),
-      ...fields,
-    };
-    const values = {
-      instructions: next.instructions,
-      faq: next.faq,
-      policies: next.policies,
-      model: next.model,
-      stock_location_id: next.stock_location_id,
-      updated_by: userId,
-      updated_at: Date.now(),
-    };
+
+    const { published, draft } =
+      await AssistantSettingsService.versions(tenantId);
+    const next = { ...(draft ?? published), ...fields };
+    if (changedFields(published, next).length === 0) {
+      return AssistantSettingsService.discardDraft(tenantId);
+    }
+
+    const values = { ...next, updated_by: userId, updated_at: Date.now() };
     await db
-      .insertInto("assistant_settings")
+      .insertInto("assistant_drafts")
       .values({ tenant_id: tenantId, ...values })
       .onConflict((oc) => oc.column("tenant_id").doUpdateSet(values))
       .execute();
-    return AssistantSettingsService.get(tenantId);
+    return AssistantSettingsService.versions(tenantId);
+  },
+
+  discardDraft: async (tenantId: string): Promise<AssistantVersions> => {
+    await draftOf(tenantId).execute();
+    return AssistantSettingsService.versions(tenantId);
+  },
+
+  /**
+   * Gives customers the draft saved at `savedAt`.
+   *
+   * @throws DraftChangedError
+   */
+  publish: async (
+    tenantId: string,
+    savedAt: number,
+    userId: string | null,
+  ): Promise<AssistantVersions> => {
+    const [copied] = await batch(publishStatements(tenantId, savedAt, userId));
+    if (!copied?.meta.changes) throw new DraftChangedError();
+    return AssistantSettingsService.versions(tenantId);
   },
 };

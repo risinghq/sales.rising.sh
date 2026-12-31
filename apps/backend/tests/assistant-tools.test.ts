@@ -10,7 +10,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import type { ProductVariant } from "@vendeya/types";
 
 import { db } from "./helpers/db.ts";
-import { AssistantSettingsService } from "../src/domains/assistant/settings.ts";
 import {
   runTool,
   toolsFor,
@@ -94,6 +93,7 @@ describe("the assistant's tools", () => {
       phone: PHONE,
       channel: "whatsapp",
       simulated: false,
+      stockLocationId: null,
     };
     polo = await addVariant(
       ctx.tenantId,
@@ -382,11 +382,7 @@ describe("the assistant's tools", () => {
         error: expect.stringContaining("hand the order off"),
       });
 
-      await AssistantSettingsService.update(
-        ctx.tenantId,
-        { stock_location_id: second!.id },
-        null,
-      );
+      ctx.stockLocationId = second!.id;
       const { result } = await call(
         "create_order",
         order({ lines: [{ variant_id: polo.id, quantity: 1 }] }),

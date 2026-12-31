@@ -10,5 +10,5 @@ let { data }: { data: PageData } = $props();
 
 <Page title="Asistente">
 	<AssistantTabs />
-	<SettingsForm settings={data.settings} locations={data.locations} canEdit={auth.canEditCatalog} />
+	<SettingsForm versions={data.versions} locations={data.locations} canEdit={auth.canEditCatalog} />
 </Page>

@@ -21,9 +21,11 @@ type Props = {
   conversation: Conversation;
   messages: ConversationMessage[];
   hasKey: boolean;
+  /** An unpublished draft is what answers here. */
+  hasDraft: boolean;
 };
 
-let { conversation, messages, hasKey }: Props = $props();
+let { conversation, messages, hasKey, hasDraft }: Props = $props();
 
 let text = $state("");
 /** The customer's message the text will take the place of. */
@@ -162,6 +164,9 @@ async function send() {
 				{#if isFromAd}
 					<Input aria-label="Titular del anuncio" placeholder="Titular del anuncio" bind:value={headline} />
 				{/if}
+				{#if hasDraft}
+					<p>Responde tu <a href={businessPath("/asistente")}>borrador</a></p>
+				{/if}
 			</div>
 		{/if}
 	</MessageInput>
@@ -194,5 +199,15 @@ async function send() {
 	p {
 		flex: 1;
 		color: var(--fg-muted);
+	}
+
+	a {
+		text-decoration: underline;
+		text-decoration-color: var(--border-strong);
+		text-underline-offset: 0.2em;
+	}
+
+	a:hover {
+		text-decoration-color: currentColor;
 	}
 </style>

@@ -120,7 +120,7 @@ async function remove({ phone_number }: Conversation): Promise<boolean> {
 
 			{#if opened}
 				{#key `${opened.conversation.phone_number} ${restarts}`}
-					<SimulationChat {...opened} hasKey={data.hasKey} />
+					<SimulationChat {...opened} hasKey={data.hasKey} hasDraft={data.hasDraft} />
 				{/key}
 			{:else}
 				<p>Elige una simulación o crea otra.</p>

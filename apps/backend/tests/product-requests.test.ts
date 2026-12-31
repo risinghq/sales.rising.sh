@@ -75,6 +75,7 @@ describe("what customers could not buy", () => {
           phone,
           channel: "whatsapp",
           simulated,
+          stockLocationId: null,
         },
         "note_missing_product",
         { wanted, variant_id: variantId },

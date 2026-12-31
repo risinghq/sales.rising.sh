@@ -9,6 +9,7 @@ import type { DomainEvent } from "@vendeya/types";
 
 import { db, getAll, getOne } from "./helpers/db.ts";
 import { MAX_TOOL_CALLS } from "../src/domains/assistant/agent.ts";
+import { AssistantSettingsService } from "../src/domains/assistant/settings.ts";
 import { ProductService } from "../src/domains/catalog/products.ts";
 import { VariantService } from "../src/domains/catalog/variants.ts";
 import { OPENAI_API_KEY_SETTING } from "../src/domains/settings/openai.ts";
@@ -122,6 +123,26 @@ describe("a turn", () => {
       "Tenemos la Cocina 4 hornillas a S/ 1,200.",
     ]);
     expect(await inbox()).toEqual(["processed"]);
+  });
+
+  it("follows what the business published, not its draft", async () => {
+    const { tenantId } = tenant;
+    const { draft } = await AssistantSettingsService.saveDraft(
+      tenantId,
+      { instructions: "Ofrece la garantía." },
+      null,
+    );
+    await customerWrites(tenant, CUSTOMER, "hola");
+    await AssistantSettingsService.publish(tenantId, draft!.updated_at!, null);
+    await customerWrites(tenant, CUSTOMER, "¿siguen ahí?");
+
+    const systemTexts = model.requests.map(
+      ({ messages }) => messages[0]!.content,
+    );
+    expect(systemTexts).toEqual([
+      expect.not.stringContaining("Ofrece la garantía."),
+      expect.stringContaining("Ofrece la garantía."),
+    ]);
   });
 
   it("records each model call in llm_calls", async () => {

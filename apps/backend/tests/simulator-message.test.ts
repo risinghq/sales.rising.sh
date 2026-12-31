@@ -16,6 +16,7 @@ import {
 } from "../src/platform/auth/session.ts";
 import { MessageStore } from "../src/adapters/whatsapp/message-store.ts";
 import { handOff } from "../src/conversation/store.ts";
+import { AssistantSettingsService } from "../src/domains/assistant/settings.ts";
 import simulatorRoutes from "../src/routes/simulator.ts";
 import { type FakeModel, fakeModel, withOpenAiKey } from "./helpers/model.ts";
 import {
@@ -110,6 +111,21 @@ describe("a simulated message", () => {
       { direction: "inbound", content: "mmm lo voy a pensar" },
       { direction: "outbound", content: "Claro, aquí estaré." },
     ]);
+  });
+
+  it("tries the draft of the assistant's settings", async () => {
+    await withOpenAiKey(tenantId);
+    await AssistantSettingsService.saveDraft(
+      tenantId,
+      { instructions: "Ofrece la garantía." },
+      null,
+    );
+
+    await send();
+
+    expect(model.requests[0]!.messages[0]!.content).toContain(
+      "Ofrece la garantía.",
+    );
   });
 
   it("answers failed with the reason when the model fails", async () => {

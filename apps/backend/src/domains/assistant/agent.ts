@@ -183,7 +183,7 @@ export async function runAgent(input: {
   const { ref, simulated, complete, quoted } = input;
   const [settings, tenant, customer, history, calidda, account] =
     await Promise.all([
-      AssistantSettingsService.get(ref.tenantId),
+      AssistantSettingsService.forTurn(ref.tenantId, simulated),
       TenantService.getById(ref.tenantId),
       CustomerService.getByPhone(ref.tenantId, ref.phoneNumber),
       loadHistory(ref),
@@ -222,6 +222,7 @@ export async function runAgent(input: {
     phone: ref.phoneNumber,
     channel,
     simulated,
+    stockLocationId: settings.stock_location_id,
   };
 
   const effects: ToolEffect[] = [];

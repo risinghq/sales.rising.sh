@@ -15,6 +15,17 @@ export interface AssetsTable {
   created_at: Generated<number>;
 }
 
+export interface AssistantDraftsTable {
+  tenant_id: string;
+  instructions: string;
+  faq: string;
+  policies: string;
+  model: string;
+  stock_location_id: string | null;
+  updated_by: string | null;
+  updated_at: number;
+}
+
 export interface AssistantSettingsTable {
   tenant_id: string;
   instructions: Generated<string>;
@@ -574,6 +585,7 @@ export interface UsersTable {
 
 export interface Database {
   assets: AssetsTable;
+  assistant_drafts: AssistantDraftsTable;
   assistant_settings: AssistantSettingsTable;
   audit_log: AuditLogTable;
   campaign_recipients: CampaignRecipientsTable;
@@ -625,6 +637,7 @@ export interface Database {
 /** Tables with a tenant_id column. db/tenant-scope.ts requires a predicate on each. */
 export const TENANT_TABLES: ReadonlySet<string> = new Set([
   "assets",
+  "assistant_drafts",
   "assistant_settings",
   "audit_log",
   "campaign_recipients",

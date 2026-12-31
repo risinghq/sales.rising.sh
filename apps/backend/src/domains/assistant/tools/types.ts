@@ -13,6 +13,8 @@ export type ToolContext = {
   channel: "whatsapp" | "instagram";
   /** A simulated conversation reads real data and writes none. */
   simulated: boolean;
+  /** The stock location the business set for the assistant, if any. */
+  stockLocationId: string | null;
 };
 
 /**

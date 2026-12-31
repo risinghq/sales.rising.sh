@@ -70,10 +70,11 @@ type Priced = {
  * business does not sell.
  */
 async function price(
-  tenantId: string,
+  ctx: ToolContext,
   lineArgs: LineArg[],
   zoneId: string | null,
 ): Promise<Priced> {
+  const { tenantId } = ctx;
   const ids = lineArgs.map((l) => l.variantId);
   const variants = await db
     .selectFrom("product_variants as v")
@@ -88,7 +89,7 @@ async function price(
     .where("v.is_active", "=", 1)
     .where("p.status", "=", "active")
     .execute();
-  const location = await assistantLocation(tenantId);
+  const location = await assistantLocation(ctx);
   const stock = await StockService.levels(tenantId, location, [
     ...new Set(variants.map((v) => v.product_id)),
   ]);
@@ -156,11 +157,7 @@ const quote: Tool = {
   run: async (ctx, args) =>
     answer(
       summary(
-        await price(
-          ctx.tenantId,
-          parseLines(args),
-          optionalText(args, "zone_id"),
-        ),
+        await price(ctx, parseLines(args), optionalText(args, "zone_id")),
       ),
     ),
 };
@@ -337,7 +334,7 @@ const createOrder: Tool = {
         "zone_id needs an address; pass null for a pickup",
       );
     }
-    const location = await assistantLocation(ctx.tenantId);
+    const location = await assistantLocation(ctx);
     if (!location) {
       return answer({
         error:
@@ -345,7 +342,7 @@ const createOrder: Tool = {
           "one for the assistant: hand the order off to staff",
       });
     }
-    const priced = await price(ctx.tenantId, parseLines(args), zoneId);
+    const priced = await price(ctx, parseLines(args), zoneId);
     const viaTaypi = methodId === TAYPI_ASSISTANT_METHOD.id;
     if (viaTaypi && !(await taypiKeys(ctx.tenantId))) {
       throw new ToolArgumentError("payment method not found");
