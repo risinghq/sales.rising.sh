@@ -1,8 +1,9 @@
 import * as XLSX from "xlsx";
-import type {
-  ConversationStatus,
-  OrderStatus,
-  PaymentState,
+import {
+  type ConversationStatus,
+  handoverText,
+  type OrderStatus,
+  type PaymentState,
 } from "@vendeya/types";
 import { limaDateString } from "../../db/query.ts";
 import { OrderReads } from "../orders/index.ts";
@@ -101,7 +102,7 @@ export const ReportService = {
       "Último mensaje": limaTime(conv.last_message_at),
       Atiende: CONVERSATION_STATUS_LABELS[conv.status as ConversationStatus],
       Agente: conv.agent_name ?? "",
-      "Motivo de derivación": conv.handover_reason ?? "",
+      "Motivo de derivación": handoverText(conv.handover_reason ?? ""),
     }));
 
     return workbookOf(

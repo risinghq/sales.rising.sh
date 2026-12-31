@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { Conversation, Order } from "@vendeya/types";
+import { type Conversation, handoverText, type Order } from "@vendeya/types";
 import { businessPath } from "#lib/state/business.svelte.js";
 import { waitsForPerson } from "#lib/utils/conversation.js";
 import { formatPhone } from "#lib/utils/formatters.js";
@@ -9,17 +9,16 @@ type Props = { conversation: Conversation; order: Order | null };
 
 let { conversation, order }: Props = $props();
 
-const reason = $derived(
-  waitsForPerson(conversation) ? conversation.handover_reason : null,
-);
+const reason = $derived(conversation.handover_reason);
+const isWaiting = $derived(waitsForPerson(conversation));
 const ad = $derived(conversation.ad_headline ?? conversation.ad_source_id);
 </script>
 
 <dl>
 	{#if reason}
-		<div class="reason">
-			<dt>Pide una persona</dt>
-			<dd>{reason}</dd>
+		<div class:waiting={isWaiting}>
+			<dt>Por qué necesita a una persona</dt>
+			<dd>{handoverText(reason)}</dd>
 		</div>
 	{/if}
 	<div>
@@ -56,7 +55,7 @@ const ad = $derived(conversation.ad_headline ?? conversation.ad_source_id);
 		font-size: var(--text-xs);
 	}
 
-	.reason dd {
+	.waiting dd {
 		color: var(--danger);
 	}
 

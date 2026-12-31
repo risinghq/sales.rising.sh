@@ -1,11 +1,15 @@
-import type { Conversation, ConversationRef } from "@vendeya/types";
+import {
+  type Conversation,
+  type ConversationRef,
+  IDLE_HOLD_HOURS,
+} from "@vendeya/types";
 import { db } from "../db/index.ts";
 
 /** A conversation row, without the customer name the API joins in. */
 export type StoredConversation = Omit<Conversation, "customer_name">;
 
 /** A hold nobody has written in for this long goes back to the assistant. */
-const IDLE_HOLD_MS = 3 * 60 * 60 * 1000;
+const IDLE_HOLD_MS = IDLE_HOLD_HOURS * 60 * 60 * 1000;
 
 /** Narrows a conversations query to the one conversation `ref` names. */
 export function byRef<Q extends { where: (...args: any[]) => Q }>(
@@ -83,12 +87,15 @@ export function restartStatements(ref: ConversationRef, isSimulation: boolean) {
   ];
 }
 
-/** Staff take the conversation over, for a caller's batch. */
-export function handOffUpdate(ref: ConversationRef, reason: string) {
+/**
+ * The assistant stops answering, for a caller's batch. Without a reason, as
+ * when staff step in themselves, the conversation keeps the one it has.
+ */
+export function handOffUpdate(ref: ConversationRef, reason?: string) {
   return byRef(
     db.updateTable("conversations").set({
       status: "human_takeover",
-      handover_reason: reason,
+      ...(reason && { handover_reason: reason }),
       last_activity_at: Date.now(),
     }),
     ref,
@@ -97,7 +104,7 @@ export function handOffUpdate(ref: ConversationRef, reason: string) {
 
 export async function handOff(
   ref: ConversationRef,
-  reason: string,
+  reason?: string,
 ): Promise<void> {
   await handOffUpdate(ref, reason).execute();
 }

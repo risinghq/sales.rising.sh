@@ -334,13 +334,14 @@ describe("handing a conversation to a person when a reply cannot be delivered", 
       });
     });
 
-    it("keeps the reason of a person's takeover, and still sends one alert", async () => {
+    it("keeps the reason through a person's takeover, and still sends one alert", async () => {
       answer = unreachable;
       const failed = await queue("primero");
       await failWithoutHandoff(failed);
+      await handOff(ref, "asked_for_a_person");
       await takeoverConversation(ref, agent);
       const before = await conversationOf(ref);
-      expect(before.handover_reason).toBe("Manual takeover by agent");
+      expect(before.handover_reason).toBe("asked_for_a_person");
 
       await sweepAt();
 

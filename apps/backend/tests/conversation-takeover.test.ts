@@ -51,7 +51,6 @@ import {
 
 const CUSTOMER = "51900555001";
 const HOUR = 60 * 60 * 1000;
-const TAKEOVER_REASON = "Manual takeover by agent";
 const BOT_REASON = "asked_for_a_person";
 
 describe("a person takes over a conversation", () => {
@@ -248,7 +247,7 @@ describe("a person takes over a conversation", () => {
 
       const after = await conversation();
       expect(after.status).toBe("human_takeover");
-      expect(after.handoverReason).toBe(TAKEOVER_REASON);
+      expect(after.handoverReason).toBeNull();
     });
 
     it("waits for a bot turn in flight and leaves the conversation held", async () => {
@@ -275,7 +274,7 @@ describe("a person takes over a conversation", () => {
 
       const after = await conversation();
       expect(after.status).toBe("human_takeover");
-      expect(after.handoverReason).toBe(TAKEOVER_REASON);
+      expect(after.handoverReason).toBeNull();
     });
 
     it("refreshes the activity time, and so does an agent's reply", async () => {
@@ -522,7 +521,7 @@ describe("a person takes over a conversation", () => {
     it("refuses a release and changes nothing", async () => {
       await insert({
         status: "human_takeover",
-        handoverReason: TAKEOVER_REASON,
+        handoverReason: BOT_REASON,
       });
       const before = await rawRow();
 

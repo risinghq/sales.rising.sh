@@ -383,9 +383,14 @@ The conversation goes to a person when:
 - a reply cannot be delivered (`reply_undeliverable`),
 - a turn fails twice (`turn_failed`).
 
+People never read a code. `handoverText` in
+[`packages/types`](../packages/types/src/handover.ts) holds the Spanish text of
+each one, for the inbox, the alerts and the activity report.
+
 Handing off sets `conversations.status` to `human_takeover` and
-`handover_reason` to the reason, and emits `escalation_triggered`. The assistant
-tells the customer someone will write soon. The other reasons send nothing.
+`handover_reason` to the reason, a code or the assistant's own words, and emits
+`escalation_triggered`. The assistant tells the customer someone will write
+soon. The other reasons send nothing.
 
 The alert goes to the conversation's assigned agent if it has one, else to the
 tenant's sales target, the `whatsapp_group_sales` tenant setting. A tenant
@@ -429,12 +434,12 @@ An agent also becomes assigned by taking the conversation over (below).
 An agent takes a conversation from the dashboard:
 
 - **Takeover** (`POST /api/conversations/:phone/takeover`) sets the conversation
-  to `human_takeover` with reason "Manual takeover by agent" and cancels the
-  replies the bot still owed. A turn already running may still send what it had
-  ready. It also assigns the conversation to the person who takes it and accepts
-  a pending assignment (it clears `assignment_notified_at`). A conversation
-  already assigned to someone else is refused with 409, and the same person may
-  repeat the takeover.
+  to `human_takeover`, keeps the reason it was handed over for, if any, and
+  cancels the replies the bot still owed. A turn already running may still send
+  what it had ready. It also assigns the conversation to the person who takes it
+  and accepts a pending assignment (it clears `assignment_notified_at`). A
+  conversation already assigned to someone else is refused with 409, and the
+  same person may repeat the takeover.
 - **Manual message** (`POST /api/conversations/:phone/message`) sends once and
   moves `last_activity_at`. It works whether or not a person holds the
   conversation.

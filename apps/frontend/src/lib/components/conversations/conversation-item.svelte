@@ -1,5 +1,9 @@
 <script lang="ts">
-import type { Conversation, ConversationListItem } from "@vendeya/types";
+import {
+  type Conversation,
+  type ConversationListItem,
+  handoverText,
+} from "@vendeya/types";
 import { previewOf, waitsForPerson } from "#lib/utils/conversation.js";
 import { formatPhone, formatRecent } from "#lib/utils/formatters.js";
 
@@ -20,7 +24,7 @@ const isWaiting = $derived(waitsForPerson(conversation));
 	<time datetime={new Date(conversation.last_activity_at).toISOString()}>{formatRecent(conversation.last_activity_at)}</time>
 	{#if preview}<span class="preview">{preview}</span>{/if}
 	{#if isWaiting}
-		<span class="waiting">{conversation.handover_reason ?? "Espera a una persona"}</span>
+		<span class="waiting">{handoverText(conversation.handover_reason ?? "Espera a una persona")}</span>
 	{/if}
 </a>
 

@@ -331,6 +331,7 @@ export type {
 } from "./whatsapp.ts";
 
 export * from "./events.ts";
+export * from "./handover.ts";
 export * from "./campaigns.ts";
 export * from "./template-body.ts";
 export * from "./instagram.ts";

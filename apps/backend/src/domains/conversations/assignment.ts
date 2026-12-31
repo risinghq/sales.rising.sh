@@ -21,8 +21,6 @@ const ACCEPT_WINDOW_MS = 5 * 60 * 1000;
  */
 const MAX_REASSIGNS_PER_SWEEP = 1_000;
 
-const ASSIGNED_REASON = "agent_assigned";
-
 /**
  * Round-robin over the agents of one tenant. The caller holds the conversation
  * lock. The conversation ends up escalated, so the bot stays silent, and
@@ -37,10 +35,8 @@ export async function assignNextAgentHeld(
 
   // Whoever gives up a conversation, or a turn that escalates it, is asking for
   // a person. That holds when no agent is free, so the bot must stay silent
-  // either way. A held conversation keeps its own reason.
-  if (conversation.status !== "human_takeover") {
-    await handOff(ref, conversation.handover_reason ?? ASSIGNED_REASON);
-  }
+  // either way.
+  if (conversation.status !== "human_takeover") await handOff(ref);
 
   // Agents are found through membership, so a sales agent in tenant A is never
   // handed tenant B's client. Availability is read from the membership too, so
