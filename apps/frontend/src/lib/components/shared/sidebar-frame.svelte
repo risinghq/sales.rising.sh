@@ -51,7 +51,7 @@ const role = $derived(
 		<SidebarSection title={section.title ?? undefined}>
 			{#each section.items as item (item.href)}
 				<SidebarLink href={item.href} current={isCurrent(item, page.url.pathname)}>
-					{#snippet icon()}<Icon name={item.icon} class="" />{/snippet}
+					{#snippet icon()}<Icon name={item.icon} />{/snippet}
 					{item.label}
 				</SidebarLink>
 			{/each}
@@ -77,7 +77,7 @@ const role = $derived(
 			rel="noopener noreferrer"
 			title="WhatsApp {SUPPORT.phoneDisplay} · {SUPPORT.email}"
 		>
-			<Icon name="help" class="" />
+			<Icon name="help" />
 			Ayuda
 		</a>
 
@@ -97,6 +97,13 @@ const role = $derived(
 <style>
 	.scope {
 		margin-block-end: var(--space-4);
+
+		& > :global(p) {
+			overflow: hidden;
+			padding-inline: var(--space-2);
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
 	}
 
 	.row,

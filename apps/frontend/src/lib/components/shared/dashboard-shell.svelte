@@ -51,7 +51,7 @@ afterNavigate(({ from, to, type }) => {
 		<TabBar>
 			{#each tabs as tab (tab.href)}
 				<TabBarLink href={tab.href} current={isCurrent(tab, page.url.pathname)}>
-					{#snippet icon()}<Icon name={tab.icon} class="" />{/snippet}
+					{#snippet icon()}<Icon name={tab.icon} />{/snippet}
 					{tab.label}
 				</TabBarLink>
 			{/each}

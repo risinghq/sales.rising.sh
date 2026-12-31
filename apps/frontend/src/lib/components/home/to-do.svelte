@@ -46,7 +46,7 @@ const rows = $derived([
 					{#if detail && count > 0}<small>{detail}</small>{/if}
 				</span>
 				<span class="count">{count}</span>
-				<Icon name="arrow" class="size-4 text-fg-subtle" />
+				<Icon name="arrow" />
 			</a>
 		</li>
 	{/each}
@@ -80,6 +80,10 @@ const rows = $derived([
 		&[data-empty] {
 			color: var(--fg-muted);
 		}
+	}
+
+	a > :global(svg) {
+		color: var(--fg-subtle);
 	}
 
 	.label {

@@ -38,7 +38,7 @@ let {
 <Topbar>
 	{#if back}
 		<a class="back" href={back.href}>
-			<Icon name="arrow" class="size-4 rotate-180" />
+			<Icon name="back" />
 			<span>{back.label}</span>
 		</a>
 	{/if}

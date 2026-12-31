@@ -79,7 +79,7 @@ const next = $derived(steps.find(({ isDone }) => !isDone));
 		{#each steps as step, index (step.href)}
 			<li data-done={step.isDone || undefined} aria-current={step === next ? "step" : undefined}>
 				<span class="mark" aria-hidden="true">
-					{#if step.isDone}<Icon name="check" class="size-3" />{:else}{index + 1}{/if}
+					{#if step.isDone}<Icon name="check" />{:else}{index + 1}{/if}
 				</span>
 
 				{#if step === next}
@@ -90,7 +90,7 @@ const next = $derived(steps.find(({ isDone }) => !isDone));
 				{:else}
 					<a href={businessPath(step.href)}>
 						{step.label}
-						{#if step.isDone}<span class="sr-only">, listo</span>{/if}
+						{#if step.isDone}<span class="ui-visually-hidden">, listo</span>{/if}
 					</a>
 				{/if}
 			</li>
@@ -135,6 +135,11 @@ const next = $derived(steps.find(({ isDone }) => !isDone));
 		color: var(--fg-muted);
 		font-size: var(--text-xs);
 		font-variant-numeric: tabular-nums;
+	}
+
+	.mark > :global(svg) {
+		width: 0.75rem;
+		height: 0.75rem;
 	}
 
 	[aria-current] .mark {

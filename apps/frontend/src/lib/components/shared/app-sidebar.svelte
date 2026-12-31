@@ -75,7 +75,7 @@ const tenantName = $derived(auth.tenants.find((t) => t.id === tenantId)?.name);
 					goto(samePageIn(id, page.url.pathname), { invalidateAll: true })}
 			/>
 		{:else if tenantName}
-			<p class="truncate px-2 text-base text-fg">{tenantName}</p>
+			<p>{tenantName}</p>
 		{/if}
 	{/snippet}
 </SidebarFrame>

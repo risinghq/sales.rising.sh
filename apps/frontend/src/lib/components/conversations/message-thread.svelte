@@ -35,7 +35,7 @@ const days = $derived(messageDays(messages));
 			{#each messages as message (message.id)}
 				{#snippet edit()}
 					<button type="button" aria-label="Editar mensaje" onclick={() => onedit?.(message)}>
-						<Icon name="pencil" class="size-4" />
+						<Icon name="pencil" />
 					</button>
 				{/snippet}
 				<MessageBubble

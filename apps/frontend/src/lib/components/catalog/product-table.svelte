@@ -62,7 +62,7 @@ function matches(product: Product, query: string) {
 	rowKey={(product) => product.id}
 	rowHref={(product) => businessPath(`/catalog/inventory/${product.id}`)}
 	search={matches}
-	searchPlaceholder="Buscar por nombre, categoría o marca"
+	searchPlaceholder="Buscar nombre o categoría"
 	filters={statusFilter}
 	pageSize={25}
 	stack
@@ -83,7 +83,7 @@ function matches(product: Product, query: string) {
 		{#if cover_url}
 			<img src={cover_url} alt="" loading="lazy" />
 		{:else}
-			<span class="no-photo"><Icon name="box" class="" /></span>
+			<span class="no-photo"><Icon name="box" /></span>
 		{/if}
 		{name}
 	</span>

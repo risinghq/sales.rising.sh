@@ -203,9 +203,8 @@ Conventions the pages follow:
   `S/ {formatPrice(x)}`. A variant's price and cost arrive in cents: show them
   with `formatCents` and read typed amounts with `parseCents`, both in
   [`lib/utils/money.ts`](../apps/frontend/src/lib/utils/money.ts).
-- Styling is Tailwind v4 utility classes on the tokens of the kit, which
-  [`lib/styles/brand.css`](../apps/frontend/src/lib/styles/brand.css) tints.
-  [docs/design.md](./design.md) owns the visual rules.
+- A component holds its own styles in its `<style>` block and writes the tokens
+  of the kit. [docs/design.md](./design.md) owns the visual rules.
 - Controls come from `@risinghq/ui/svelte`. The pieces that several pages share
   are in
   [`lib/components/shared/`](../apps/frontend/src/lib/components/shared/).
@@ -310,21 +309,24 @@ confirmed. A shipment is optional: an order with a delivery zone carries the
 zone's fee and an address; an order without one is a pickup. Who may do what is
 in [Tenancy](./tenancy.md).
 
-| Endpoint                                                        | Does                                                     |
-| --------------------------------------------------------------- | -------------------------------------------------------- |
-| `GET /api/orders[?status=&startDate=&endDate=]`                 | Summaries with customer, total, paid and payment state   |
-| `GET /api/orders/metrics`                                       | Count per status, outstanding and delivered cents        |
-| `GET /api/orders/:id`                                           | Customer, lines, payments, shipment                      |
-| `POST /api/orders`                                              | Create from a customer id or `{phone, name}`, with lines |
-| `POST /api/orders/:id/transition`                               | Move to `{status}`                                       |
-| `POST /api/orders/:id/payments`                                 | Record a payment                                         |
-| `POST /api/orders/:id/payments/:paymentId/confirm`              | Confirm it; `/reject` rejects it                         |
-| `PATCH /api/orders/:id/shipment`                                | Change the address, carrier or tracking                  |
-| `/api/customers`, `/api/delivery-zones`, `/api/payment-methods` | List, create, update and delete                          |
+| Endpoint                                                                      | Does                                                     |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `GET /api/orders[?queue=&status=&search=&startDate=&endDate=&limit=&offset=]` | One page of summaries, and the `total` that match        |
+| `GET /api/orders/shipments?status=`                                           | Shipments of the orders in those statuses                |
+| `GET /api/orders/metrics`                                                     | Count per status, outstanding and delivered cents        |
+| `GET /api/orders/:id`                                                         | Customer, lines, payments, shipment                      |
+| `POST /api/orders`                                                            | Create from a customer id or `{phone, name}`, with lines |
+| `POST /api/orders/:id/transition`                                             | Move to `{status}`                                       |
+| `POST /api/orders/:id/payments`                                               | Record a payment                                         |
+| `POST /api/orders/:id/payments/:paymentId/confirm`                            | Confirm it; `/reject` rejects it                         |
+| `PATCH /api/orders/:id/shipment`                                              | Change the address, carrier or tracking                  |
+| `/api/customers[?search=&limit=&offset=]`                                     | One page and its `total`; create, update and delete      |
+| `/api/delivery-zones`, `/api/payment-methods`                                 | List, create, update and delete                          |
 
-The Pedidos page lists orders with these filters. One order's page shows its
-lines, shipment and payments, and offers the next moves the caller's role
-allows.
+The Pedidos page sorts orders into queues by what they wait for (`queue`): to
+confirm, to dispatch or to collect. It also searches them. Reportes exports them
+by date. One order's page shows its lines, shipment and payments, and offers the
+next moves the caller's role allows.
 
 ### Product photos
 

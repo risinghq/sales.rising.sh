@@ -118,6 +118,9 @@ and gets 403. The operator's powers live on the account, but a tenant admin
 could still lock VendeYa staff out of that one tenant. An ordinary member is a
 tenant matter, even one with other memberships.
 
+Nobody changes their own access. An admin who tries to demote, deactivate or
+remove themselves gets 403, so a tenant always keeps the admin who acted.
+
 Operators are made only from the command line:
 
 ```sh

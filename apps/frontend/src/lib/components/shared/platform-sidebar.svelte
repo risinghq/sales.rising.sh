@@ -20,6 +20,6 @@ const sections = $derived.by((): NavSection[] => {
 
 <SidebarFrame home="/dashboard/negocios" {sections}>
 	{#snippet scope()}
-		<p class="px-2 text-base text-fg">Plataforma</p>
+		<p>Plataforma</p>
 	{/snippet}
 </SidebarFrame>

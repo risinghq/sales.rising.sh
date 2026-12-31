@@ -26,7 +26,7 @@ const reached = $derived(stages.indexOf(status));
 			aria-current={index === reached ? "step" : undefined}
 		>
 			<span class="mark">
-				{#if index < reached || status === "delivered"}<Icon name="check" class="size-3" />{/if}
+				{#if index < reached || status === "delivered"}<Icon name="check" />{/if}
 			</span>
 			<span class="name">{orderStatusLabel(stage)}</span>
 		</li>
@@ -73,6 +73,11 @@ const reached = $derived(stages.indexOf(status));
 		place-items: center;
 		border: 1px solid var(--border-strong);
 		border-radius: 50%;
+	}
+
+	.mark > :global(svg) {
+		width: 0.75rem;
+		height: 0.75rem;
 	}
 
 	[data-reached] .mark {
