@@ -1,6 +1,8 @@
 <script lang="ts">
 import { Phone } from "@risinghq/ui/svelte/phone";
 import Icon from "#lib/components/ui/icon.svelte";
+import ChatBubble from "./chat-bubble.svelte";
+import ChatScreen from "./chat-screen.svelte";
 
 const VOICE_BARS = [5, 9, 14, 8, 12, 16, 10, 6, 13, 15, 9, 11, 7, 12, 8, 5];
 
@@ -21,43 +23,34 @@ const events = [
 <figure data-bare>
 	<div class="phone">
 		<Phone time="8:49">
-			<div class="chat">
-				<header>
-					<span class="avatar" aria-hidden="true">A</span>
-					<span><strong>Tienda Aurora</strong><small>Cuenta de empresa</small></span>
-				</header>
-
-				<ol>
-					<li class="customer">
-						<span class="ui-visually-hidden">Clienta:</span>
-						<img src="/landing/polo.svg" alt="Foto de un polo rojo" width="96" height="96" />
-						¿Tienen este en M?
-					</li>
-					<li style="--step: 1">
-						<span class="ui-visually-hidden">Asistente:</span>
-						¡Hola, Rosa! Sí, es el Polo piqué rojo. En talla M cuesta S/&nbsp;89.90 y
-						hay stock. ¿Te lo envío?
-					</li>
-					<li class="customer voice" style="--step: 2">
-						<span class="ui-visually-hidden">Clienta, en una nota de voz: Sí, a Jirón Unión 1210, Cercado.</span>
-						<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" /></svg>
-						<span class="bars" aria-hidden="true">
+			<ChatScreen shop="Tienda Aurora">
+				<ChatBubble from="customer">
+					<img src="/landing/polo.svg" alt="Foto de un polo rojo" width="96" height="96" />
+					¿Tienen este en M?
+				</ChatBubble>
+				<ChatBubble from="assistant" step={1}>
+					¡Hola, Rosa! Sí, es el Polo piqué rojo. En talla M cuesta S/&nbsp;89.90 y
+					hay stock. ¿Te lo envío?
+				</ChatBubble>
+				<ChatBubble from="customer" step={2}>
+					<span class="ui-visually-hidden">Nota de voz: Sí, a Jirón Unión 1210, Cercado.</span>
+					<span class="voice" aria-hidden="true">
+						<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><path d="M4 2.5v11l9-5.5z" /></svg>
+						<span class="bars">
 							{#each VOICE_BARS as height, index (index)}<i style:height="{height}px"></i>{/each}
 						</span>
-						<span aria-hidden="true">0:04</span>
-					</li>
-					<li style="--step: 3">
-						<span class="ui-visually-hidden">Asistente:</span>
-						¡Listo! Tu pedido es el #1011. Son S/&nbsp;97.90 con el envío. Paga aquí
-						con Yape, Plin o tarjeta:
-						<span class="link">pay.taypi.pe/c/kR82mP</span>
-					</li>
-					<li style="--step: 4">
-						<span class="ui-visually-hidden">Asistente:</span>
-						¡Gracias! Recibimos tu pago de S/&nbsp;97.90. El pedido #1011 está pagado.
-					</li>
-				</ol>
-			</div>
+						<span>0:04</span>
+					</span>
+				</ChatBubble>
+				<ChatBubble from="assistant" step={3}>
+					¡Listo! Tu pedido es el #1011. Son S/&nbsp;97.90 con el envío. Paga aquí
+					con Yape, Plin o tarjeta:
+					<span class="link">pay.taypi.pe/c/kR82mP</span>
+				</ChatBubble>
+				<ChatBubble from="assistant" step={4}>
+					¡Gracias! Recibimos tu pago de S/&nbsp;97.90. El pedido #1011 está pagado.
+				</ChatBubble>
+			</ChatScreen>
 		</Phone>
 	</div>
 
@@ -67,7 +60,7 @@ const events = [
 		<p class="detail">Rosa Huamán · Polo piqué rojo, talla M</p>
 		<ul>
 			{#each events as event (event.step)}
-				<li style="--step: {event.step}"><Icon name="check" />{event.text}</li>
+				<li style:--step={event.step}><Icon name="check" />{event.text}</li>
 			{/each}
 		</ul>
 	</div>
@@ -91,75 +84,6 @@ const events = [
 		--phone-bg: #efeae2;
 
 		color-scheme: light;
-	}
-
-	.chat {
-		display: flex;
-		flex-direction: column;
-		min-height: 100%;
-		color: #17211c;
-		font-size: 0.8125rem;
-		line-height: 1.35;
-	}
-
-	header {
-		display: flex;
-		align-items: center;
-		gap: 0.625rem;
-		padding: calc(var(--phone-top) + 0.25rem) 1rem 0.625rem;
-		background: #fff;
-
-		& > span:last-child {
-			display: grid;
-		}
-
-		& small {
-			color: #5b6660;
-			font-size: 0.6875rem;
-		}
-	}
-
-	.avatar {
-		display: grid;
-		place-items: center;
-		width: 2rem;
-		height: 2rem;
-		border-radius: 50%;
-		background: #0b7a75;
-		color: #fff;
-		font-weight: 600;
-	}
-
-	ol,
-	ul {
-		display: flex;
-		flex-direction: column;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	ol {
-		gap: 0.4375rem;
-		padding: 0.75rem 0.625rem;
-
-		& li {
-			align-self: flex-start;
-			max-width: 86%;
-			padding: 0.4375rem 0.625rem;
-			border-radius: 0.75rem;
-			border-end-start-radius: 0.1875rem;
-			background: #fff;
-			box-shadow: 0 1px 1px rgb(20 30 25 / 10%);
-		}
-
-		/* The phone is the customer's, so their own messages sit at the end. */
-		& .customer {
-			align-self: flex-end;
-			border-end-start-radius: 0.75rem;
-			border-end-end-radius: 0.1875rem;
-			background: #d9fdd3;
-		}
 	}
 
 	img {
@@ -230,10 +154,15 @@ const events = [
 	}
 
 	ul {
+		display: flex;
+		flex-direction: column;
 		gap: var(--space-3);
+		margin: 0;
 		margin-block-start: var(--space-4);
+		padding: 0;
 		padding-block-start: var(--space-4);
 		border-block-start: 1px solid var(--border);
+		list-style: none;
 
 		& li {
 			display: flex;
@@ -265,15 +194,11 @@ const events = [
 		}
 	}
 
+	/* The panel follows each message a quarter of a second later. */
 	@media (prefers-reduced-motion: no-preference) {
-		[style*="--step"],
+		.shop li,
 		.paid {
 			animation: arrive 320ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-			animation-delay: calc(var(--step) * 1000ms);
-		}
-
-		.shop [style*="--step"],
-		.paid {
 			animation-delay: calc(var(--step) * 1000ms + 250ms);
 		}
 	}

@@ -8,9 +8,10 @@ import {
 import { LinkButton } from "@risinghq/ui/svelte/button";
 import { Copy, Heading, Pair, Section } from "@risinghq/ui/svelte/section";
 import Contact from "#lib/components/marketing/contact.svelte";
+import PageHead from "#lib/components/marketing/page-head.svelte";
 import SaleDemo from "#lib/components/marketing/sale-demo.svelte";
+import ShopLinks from "#lib/components/marketing/shop-links.svelte";
 import Site from "#lib/components/marketing/site.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
 import type { PageData } from "./$types";
 
 let { data }: { data: PageData } = $props();
@@ -39,23 +40,11 @@ const included = [
 ];
 </script>
 
-<PageTitle title="Vende por WhatsApp con un asistente" />
-<svelte:head>
-	<meta
-		name="description"
-		content="VendeYa atiende el WhatsApp de tu tienda: responde con el precio y el stock reales de tu catálogo, toma pedidos y cobra con link de pago. 14 días gratis."
-	/>
-	<meta property="og:title" content="VendeYa — Vende por WhatsApp con un asistente" />
-	<meta
-		property="og:description"
-		content="Un asistente responde a tus clientes con el precio y el stock reales de tu catálogo, toma el pedido y cobra con un link de pago."
-	/>
-	<meta property="og:type" content="website" />
-	<meta property="og:url" content="https://sales.rising.sh/" />
-	<meta property="og:image" content="https://sales.rising.sh/landing/og.png" />
-	<meta property="og:locale" content="es_PE" />
-	<meta name="twitter:card" content="summary_large_image" />
-</svelte:head>
+<PageHead
+	title="Vende por WhatsApp con un asistente"
+	description="VendeYa atiende el WhatsApp de tu tienda: responde con el precio y el stock reales de tu catálogo, toma pedidos y cobra con link de pago. 14 días gratis."
+	path="/"
+/>
 
 {#snippet picture(name: string, alt: string)}
 	<img src="/landing/{name}.webp" {alt} width="1600" height="1000" decoding="async" />
@@ -144,6 +133,8 @@ const included = [
 					ese caso hay una evaluación crediticia Cálidda opcional que el asistente
 					corre dentro de la conversación.
 				</p>
+				<p>Prueba un ejemplo con una tienda como la tuya:</p>
+				<ShopLinks />
 			</Copy>
 			<div>
 				<Heading level={3}>También incluye</Heading>
