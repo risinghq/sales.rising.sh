@@ -22,26 +22,31 @@ let { title, text, wide = false, children }: Props = $props();
 	li {
 		display: flex;
 		flex-direction: column;
-		padding: var(--space-6);
 		background: var(--surface-raised);
+		padding: var(--space-2) var(--space-2) var(--space-6);
 	}
 
 	.piece {
 		display: grid;
 		flex: 1;
 		align-content: center;
-		min-height: 11rem;
-		margin-block-end: var(--space-6);
+		min-height: 14rem;
+		margin-block-end: var(--space-5);
+		padding: var(--space-5);
+		border-radius: var(--radius-md);
+		background: var(--shell-ground);
 		font-size: var(--text-sm);
 	}
 
 	h3 {
+		padding-inline: var(--space-4);
 		font-size: var(--text-lg);
-		font-weight: 600;
+		font-weight: 500;
 		line-height: 1.3;
 	}
 
 	p {
+		padding-inline: var(--space-4);
 		max-width: 46ch;
 		margin-block-start: var(--space-2);
 		color: var(--fg-muted);

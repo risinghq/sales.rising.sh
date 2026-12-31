@@ -5,15 +5,16 @@ This page owns the visual rules of the dashboard and the public pages.
 
 Controls, tables, dialogs, the page frame and the marketing blocks come from the
 kit, [`@risinghq/ui`](https://ui.rising.sh). VendeYa sets only what makes them
-its own: the colours and lettering of a painted market sign on the public pages,
-and a quiet, dense work surface in the dashboard. There, colour belongs to
-icons, faces, pictures and the state of a thing.
+its own. It is a tool people run a business on, so it looks like one: white and
+light grey surfaces, near-black text and buttons, thin lines and small corners.
+Colour belongs to faces, pictures and the state of a thing. Cobalt marks a link,
+the focus and a selection, and nothing else.
 
 ## Where a style lives
 
 | File                                                                  | Holds                                                                  |
 | --------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| [`lib/styles/brand.css`](../apps/frontend/src/lib/styles/brand.css)   | VendeYa's values for the kit's tokens: accent, fonts, the page's sheet |
+| [`lib/styles/brand.css`](../apps/frontend/src/lib/styles/brand.css)   | VendeYa's values for the kit's tokens: accent, fonts, the page's frame |
 | [`lib/styles/global.css`](../apps/frontend/src/lib/styles/global.css) | The kit's theme, the fonts and the reset of plain elements             |
 | The `<style>` block of a component                                    | That component's own layout                                            |
 
@@ -39,7 +40,8 @@ Write the kit's tokens, never a raw colour or size. The ones used most:
 | `--fg`, `--fg-muted`                          | Primary text; labels and metadata                       |
 | `--fg-subtle`                                 | Icons and separators. Too faint for text a reader needs |
 | `--border`, `--border-strong`                 | Dividers; control outlines                              |
-| `--accent`, `--accent-soft`, `--accent-fill`  | The primary action, the active state and links          |
+| `--primary`                                   | The main action's button: ink, not the accent           |
+| `--accent`, `--accent-soft`, `--accent-fill`  | Links, the focus and a selection                        |
 | `--danger`, `--danger-soft`                   | An error or a destructive action                        |
 | `--space-1` to `--space-24`                   | Gaps and padding                                        |
 | `--radius-sm`, `--radius-md`, `--radius-card` | Controls, panels and cards                              |
@@ -50,11 +52,12 @@ gives the larger ones.
 
 ### Type
 
-Bricolage Grotesque is for the logo, the titles of the public pages and a large
-number. Inter is for everything a person reads or works in. Geist Mono is for
-identifiers a person copies or compares: ids, emails, phone numbers and JSON.
-Money, counts and dates are sans with `tabular-nums`, and money aligns to the
-end of its column. Text is sentence case. Do not uppercase labels.
+Geist is for everything, the logo included. A title is large and medium in
+weight, never heavy; only a large one has tight letter spacing, since small
+words run together with it. Geist Mono is for identifiers a person copies or
+compares: ids, emails, phone numbers and JSON. Money, counts and dates are sans
+with `tabular-nums`, and money aligns to the end of its column. Text is sentence
+case. Do not uppercase labels.
 
 ## Layout
 
@@ -87,23 +90,19 @@ Sign-up, login, invitations and payment links use
 
 The help guides (`/ayuda`) are data in
 [`lib/help/guides.ts`](../apps/frontend/src/lib/help/guides.ts); see
-[Dashboard](./dashboard.md#the-help-guides). The public pages look like a shop
-front. They render inside
-[`Site`](../apps/frontend/src/lib/components/marketing/site.svelte), which hangs
-the awning under the header. The rest of the look comes from a few parts in
+[Dashboard](./dashboard.md#the-help-guides). The public pages render inside
+[`Site`](../apps/frontend/src/lib/components/marketing/site.svelte), and the
+product is their only decoration. They are built from a few parts in
 [`lib/components/marketing/`](../apps/frontend/src/lib/components/marketing/):
 
 | Part         | Use                                                                     |
 | ------------ | ----------------------------------------------------------------------- |
-| `Brush`      | A stroke of paint under the words that matter. One per page             |
-| `PriceSign`  | A painted price card that links to the page of a type of shop           |
+| `SaleDemo`   | A sale as the customer and the shop see it: a phone over the dashboard  |
+| `ShopList`   | A ruled list that links to the page of each type of shop                |
 | `Abilities`  | What the assistant does, each shown with a piece of the product         |
 | `PanelTour`  | Pictures of the dashboard, from `static/landing/`                       |
 | `PlanPrices` | The plans in one line. Names and prices come from `lib/marketing/plans` |
-| `Closing`    | The last invitation, on dark teal under the awning                      |
-
-`VendeYa Sign` is Bricolage Grotesque cut to one heavy, narrow style. It is for
-large titles and prices. Titles the size of text stay in Inter.
+| `Closing`    | The last invitation, on ink                                             |
 
 Show the product instead of describing it, and never invent a customer, a count
 or a quote. When the dashboard changes, take its pictures again with a sample
@@ -122,9 +121,9 @@ Look in the kit first, then in
 | ---------------------------------- | ------------------------------------------------------------- |
 | `QueueTabs`                        | The work queues above a list, with their counts               |
 | `ViewPanel`                        | A view of a `list` page that is not a table                   |
-| `NavIcon`                          | A page's icon in its own colour, in the menu and on the page  |
+| `NavIcon`                          | A page's icon, the same in the menu and on the page           |
 | `OrderStatus`                      | The state of an order: a shape and a word, never colour alone |
-| `Brand`                            | The logo, drawn for the ground it stands on                   |
+| `Brand`                            | The logo: the check mark in its tile, and the name            |
 | `Record`, `RecordSection`, `Facts` | The page of one order, customer or member                     |
 | `ListDetail`                       | A list beside the item that is open; one at a time on a phone |
 | `SettingRows`, `SettingRow`        | Settings: what it is on the left, the control on the right    |

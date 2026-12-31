@@ -22,7 +22,7 @@ const size = $derived(sizes[name]);
 		margin: var(--space-5) 0 0;
 		padding: clamp(var(--space-3), 3vw, var(--space-6));
 		border-radius: var(--radius-lg);
-		background: light-dark(#f1e9dc, #2a211a);
+		background: var(--shell-ground);
 	}
 
 	a {

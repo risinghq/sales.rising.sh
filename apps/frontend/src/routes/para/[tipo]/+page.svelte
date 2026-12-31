@@ -10,7 +10,7 @@ import {
 } from "@risinghq/ui/svelte/section";
 import Closing from "#lib/components/marketing/closing.svelte";
 import PageHead from "#lib/components/marketing/page-head.svelte";
-import ShopSigns from "#lib/components/marketing/shop-signs.svelte";
+import ShopList from "#lib/components/marketing/shop-list.svelte";
 import Site from "#lib/components/marketing/site.svelte";
 import StartLinks from "#lib/components/marketing/start-links.svelte";
 import TryCatalog from "#lib/components/marketing/try-catalog.svelte";
@@ -53,7 +53,7 @@ const shop = $derived(data.shop);
 		<Copy style="margin-block-end: var(--space-10)">
 			<Heading level={2}>¿Vendes otra cosa?</Heading>
 		</Copy>
-		<ShopSigns except={shop.slug} />
+		<ShopList except={shop.slug} />
 	</Section>
 
 	<Closing title="Pruébalo con tu propio catálogo" />

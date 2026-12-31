@@ -66,8 +66,9 @@ const asked = [
 		title="Ofrece tus promociones"
 		text="Un pack, un 3x2 o un porcentaje con sus fechas. El pedido lo descuenta y nadie inventa otro descuento."
 	>
-		<div class="offer">
-			<span class="sign">2 x S/&nbsp;160</span>
+		<div class="card stack">
+			<span class="between"><small>Polo piqué, pack</small><Status tone="success">Activa</Status></span>
+			<span class="amount">2 x S/&nbsp;160</span>
 			<small>Antes S/&nbsp;179.80, hasta el domingo</small>
 		</div>
 	</Ability>
@@ -105,7 +106,7 @@ const asked = [
 		padding: 0;
 		overflow: hidden;
 		border: 1px solid var(--border);
-		border-radius: 1rem;
+		border-radius: var(--radius-lg);
 		background: var(--border);
 		list-style: none;
 	}
@@ -146,9 +147,9 @@ const asked = [
 		align-items: center;
 		gap: var(--space-3);
 		padding: var(--space-3) var(--space-4);
-		border-radius: 0.75rem;
-		background: var(--surface);
-		box-shadow: var(--shadow-2);
+		border-radius: var(--radius-md);
+		background: var(--surface-raised);
+		box-shadow: var(--shadow-1);
 
 		& > span:nth-child(2) {
 			flex: 1;
@@ -181,8 +182,7 @@ const asked = [
 		& > img {
 			width: 8rem;
 			border-radius: 0.75rem;
-			rotate: -3deg;
-			box-shadow: var(--shadow-2);
+			box-shadow: var(--shadow-1);
 		}
 
 		& .card {
@@ -201,39 +201,20 @@ const asked = [
 		border-block-start: 2px dashed var(--border-strong);
 	}
 
-	.amount,
-	.sign {
-		font-family: var(--font-display);
-		font-weight: 800;
-		line-height: 1;
-	}
-
 	.amount {
-		font-size: 2.75rem;
-	}
-
-	.offer {
-		display: grid;
-		justify-items: center;
-		gap: var(--space-3);
-		text-align: center;
-	}
-
-	.sign {
-		padding: 0.75rem 1.25rem 0.875rem;
-		border-radius: 0.375rem;
-		background: #ffc83d;
-		color: #231c17;
-		font-size: 2.75rem;
-		rotate: -2deg;
+		font-size: 2rem;
+		font-variant-numeric: tabular-nums;
+		font-weight: 500;
+		letter-spacing: -0.04em;
+		line-height: 1.1;
 	}
 
 	ol {
 		margin: 0;
 		padding: 0;
-		border-radius: 0.75rem;
-		background: var(--surface);
-		box-shadow: var(--shadow-2);
+		border-radius: var(--radius-md);
+		background: var(--surface-raised);
+		box-shadow: var(--shadow-1);
 		list-style: none;
 
 		& li {
@@ -263,8 +244,8 @@ const asked = [
 		width: 2rem;
 		height: 2rem;
 		border-radius: 0.5rem;
-		background: #ffe1cc;
-		color: #8a3a06;
+		background: var(--surface-hover);
+		color: var(--fg-muted);
 	}
 
 	@media (max-width: 30rem) {

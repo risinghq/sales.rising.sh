@@ -14,24 +14,21 @@
 @layer rising-brand {
   :root,
   [data-context] {
-    --accent-hue: 195;
-    --font-sans: "Inter Variable", system-ui, sans-serif;
+    --font-sans: "Geist Variable", system-ui, sans-serif;
     --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+    --heading-weight: 500;
 
-    --primary: light-dark(hsl(180 100% 24%), hsl(180 100% 25.7%));
-    --primary-hover: light-dark(hsl(180 100% 20%), hsl(180 100% 29%));
-    --on-primary: #fff;
+    /* Grey without a tint. Buttons are ink; cobalt marks links, focus and
+       what is selected, so it never reads as a state of an order. */
+    --tint: 0;
+    --accent-hue: 265;
+    --accent: light-dark(#2247d8, #93a9ff);
+    --accent-fill: light-dark(#2247d8, #4c6bf0);
+    --focus: light-dark(#2247d8, #7f98ff);
+    --radius-scale: 0.75;
 
-    /* Warm paper and ink, so photos of products look at home on them. */
-    --hue: 75;
-    --tint: 1;
-
-    /* The logo: a market awning over a speech bubble. */
-    --brand-awning: light-dark(#f2711c, #ff8a2b);
-    --brand-bubble: light-dark(#0a6b66, #3cc0b4);
-
-    /* The page is a sheet on a tinted ground, which holds the sidebar. */
-    --shell-ground: light-dark(#f6f2ea, #17130f);
+    /* The page is a white sheet on a grey ground, which holds the sidebar. */
+    --shell-ground: light-dark(#f4f4f5, #0e0e10);
     --shell-rule: transparent;
     --shell-main-shadow: 0 0 0 1px var(--border);
     --eyebrow-font: var(--font-sans);
@@ -39,27 +36,22 @@
     --eyebrow-tracking: 0;
   }
 
-  /* The public pages are painted: big narrow letters on warm paper. */
-  :root:has([data-context="site"]),
   [data-context="site"] {
-    --surface: light-dark(#fbf7f0, #17120f);
-    --surface-raised: light-dark(#fff, #211a15);
-    --font-display: "VendeYa Sign", "Arial Narrow", var(--font-sans);
-    --display-weight: 800;
-    --display-tracking: -0.005em;
-    --heading-display-size: clamp(3.25rem, 8.2vw, 6rem);
-    --heading-display-leading: 0.92;
-    --heading-display-measure: 12ch;
-    --heading-section-size: clamp(2.5rem, 5.4vw, 4rem);
-    --heading-section-leading: 0.95;
-    --heading-section-measure: 20ch;
+    --display-weight: 500;
+    --display-tracking: -0.045em;
+    --heading-display-size: clamp(2.5rem, 6.2vw, 5rem);
+    --heading-display-leading: 1.04;
+    --heading-display-measure: 17ch;
+    --heading-section-size: clamp(2rem, 4.2vw, 3.25rem);
+    --heading-section-leading: 1.08;
+    --heading-section-measure: 22ch;
   }
 
   @media (min-width: 48rem) {
     :root,
     [data-context] {
       --shell-inset: var(--space-2);
-      --radius-shell: 0.625rem;
+      --radius-shell: 0.5rem;
     }
   }
 }
