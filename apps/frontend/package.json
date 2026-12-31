@@ -25,7 +25,7 @@
     "@fontsource-variable/geist-mono": "^6.0.2",
     "@fontsource-variable/inter": "^6.0.2",
     "@risinghq/ui": "0.0.69",
-    "@sveltejs/adapter-cloudflare": "8.0.2",
+    "@sveltejs/adapter-cloudflare": "10.1.0",
     "@sveltejs/kit": "^3.7.1",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@vendeya/tsconfig": "workspace:*",
