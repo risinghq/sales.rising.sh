@@ -1,8 +1,0 @@
-/* Bricolage Grotesque cut to the one style the public pages paint with: weight
-   800, width 75, Latin. Its licence is in lib/fonts/sign-license.txt. */
-@font-face {
-  font-family: "VendeYa Sign";
-  font-weight: 800;
-  font-display: swap;
-  src: url("../fonts/sign.woff2") format("woff2");
-}
