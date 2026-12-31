@@ -195,6 +195,39 @@ describe("limit and offset on the list routes", () => {
     });
   });
 
+  describe("assistant calls status", () => {
+    const callsOf = async (query: string) => {
+      const response = await get("/api/assistant/calls", query);
+      return {
+        code: response.status,
+        body: (await response.json()) as {
+          calls: { status: string }[];
+          total: number;
+        },
+      };
+    };
+
+    it("counts every matching call, not only the page", async () => {
+      await seedLlmCalls(tenant, 3, "success");
+      await seedLlmCalls(tenant, 2, "error");
+
+      const all = await callsOf("limit=1");
+      expect(all.body.calls).toHaveLength(1);
+      expect(all.body.total).toBe(5);
+
+      const failed = await callsOf("status=error");
+      expect(failed.body.calls.map((call) => call.status)).toEqual([
+        "error",
+        "error",
+      ]);
+      expect(failed.body.total).toBe(2);
+    });
+
+    it("refuses a status that does not exist", async () => {
+      expect((await callsOf("status=broken")).code).toBe(400);
+    });
+  });
+
   describe("orders offset", () => {
     const orders = ROUTES[0]!;
 

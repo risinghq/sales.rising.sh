@@ -177,24 +177,4 @@ conversations.post("/:phone/decline-assignment", async (c) => {
   }
 });
 
-conversations.get("/:phone/replay", async (c) => {
-  const user = c.get("user");
-
-  if (user.role !== "admin" && user.role !== "developer") {
-    return c.json({ error: "Forbidden" }, 403);
-  }
-
-  const found = await resolve(c);
-  if ("error" in found) return found.error;
-  const conv = found.conversation;
-
-  const replayData = await ConversationRead.getReplayData(conv, user.id);
-
-  if (!replayData) {
-    return c.json({ error: "Conversation not found" }, 404);
-  }
-
-  return c.json(replayData);
-});
-
 export default conversations;

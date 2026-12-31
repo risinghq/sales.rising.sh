@@ -5,6 +5,7 @@ import { LinkButton } from "@risinghq/ui/svelte/button";
 import { SegmentedControl } from "@risinghq/ui/svelte/choice";
 import { EmptyState } from "@risinghq/ui/svelte/elements";
 import { Input } from "@risinghq/ui/svelte/field";
+import ListDetail from "#lib/components/shared/list-detail.svelte";
 import { businessPath } from "#lib/state/business.svelte.js";
 import { refreshWhileVisible } from "#lib/state/refresh.svelte.js";
 import { fetchApi } from "#lib/utils/api.js";
@@ -68,8 +69,8 @@ refreshWhileVisible(async () => {
 		</EmptyState>
 	</div>
 {:else}
-	<div class="inbox" data-open={selected ? "" : undefined}>
-		<nav aria-label="Conversaciones">
+	<ListDetail label="Conversaciones" isOpen={Boolean(selected)} {children}>
+		{#snippet list()}
 			<div class="filters">
 				<Input type="search" aria-label="Buscar conversación" placeholder="Buscar por nombre o teléfono" bind:value={query} />
 				<SegmentedControl aria-label="Mostrar" options={queues} bind:value={queue} />
@@ -89,10 +90,8 @@ refreshWhileVisible(async () => {
 					<p>Aquí están las {LIST_LIMIT} conversaciones más recientes.</p>
 				{/if}
 			</div>
-		</nav>
-
-		<div class="open">{@render children()}</div>
-	</div>
+		{/snippet}
+	</ListDetail>
 {/if}
 
 <style>
@@ -101,21 +100,6 @@ refreshWhileVisible(async () => {
 		flex: 1;
 		place-items: center;
 		padding: var(--space-6);
-	}
-
-	.inbox {
-		display: grid;
-		flex: 1;
-		grid-template-columns: 18rem minmax(0, 1fr);
-		grid-template-rows: minmax(0, 1fr);
-		min-height: 0;
-	}
-
-	nav {
-		display: flex;
-		flex-direction: column;
-		min-height: 0;
-		border-inline-end: 1px solid var(--border);
 	}
 
 	.filters {
@@ -135,28 +119,5 @@ refreshWhileVisible(async () => {
 		color: var(--fg-muted);
 		font-size: var(--text-sm);
 		text-align: center;
-	}
-
-	.open {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-		min-height: 0;
-	}
-
-	/* A phone shows the list or one conversation, never both. */
-	@media (max-width: 47.99rem) {
-		.inbox {
-			grid-template-columns: minmax(0, 1fr);
-
-			&[data-open] nav,
-			&:not([data-open]) .open {
-				display: none;
-			}
-		}
-
-		nav {
-			border-inline-end: 0;
-		}
 	}
 </style>

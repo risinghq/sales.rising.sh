@@ -156,10 +156,10 @@ The login answers the business it opens, the seeded admin's only one, as
 The server chooses the new conversation's phone number and returns it in
 `phone_number`. It takes one past the highest simulated number (`519` and eight
 digits) on the tenant's simulator channel, starting at `51900000001`. It skips
-`51999999999`, which the replay of a real conversation uses. The simulator
-channel is apart from the business's WhatsApp numbers, so a simulated number
-never meets a real customer's thread. A deleted conversation never frees a
-number another simulation holds.
+`51999999999`, which the copy of a real conversation uses. The simulator channel
+is apart from the business's WhatsApp numbers, so a simulated number never meets
+a real customer's thread. A deleted conversation never frees a number another
+simulation holds.
 
 Without an OpenAI key, the simulator answers 409 with `{"code":"no_openai_key"}`
 and the page asks for the key. Each tenant brings its own key: the admin enters

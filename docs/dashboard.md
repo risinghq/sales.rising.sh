@@ -73,11 +73,14 @@ These pages check the role on the server:
   `supervisor`.
 - `[tenantId]/asistente/probar/+page.server.ts` and
   `[tenantId]/asistente/registro/+page.server.ts` allow `admin`, `developer`.
+  Everyone else sees Asistente without its tabs.
 - [`(platform)/+layout.server.ts`](<../apps/frontend/src/routes/dashboard/(platform)/+layout.server.ts>)
   allows platform operators only, and sends anyone else to `/dashboard`.
 
-Other pages have no role guard. When the backend refuses their load with 403,
-the load returns empty data.
+Other pages have no role guard. A load reads the API through `readApi`
+([`lib/server/read-api.ts`](../apps/frontend/src/lib/server/read-api.ts)): a 404
+opens the not-found page, and any other refusal opens the error page. A load
+never turns a failure into an empty list.
 
 ## The business in the URL
 

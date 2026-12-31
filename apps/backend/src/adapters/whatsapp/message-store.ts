@@ -128,12 +128,27 @@ export const MessageStore = {
     return row?.at == null ? null : Number(row.at);
   },
 
-  async clear(ref: ConversationRef): Promise<void> {
-    await db
+  /** Drops one message and every later one, for a caller's batch. */
+  removeFromStatement(ref: ConversationRef, id: string) {
+    const first = db
+      .selectFrom("messages")
+      .select(["created_at", sql`rowid`.as("row")])
+      .where("tenant_id", "=", ref.tenantId)
+      .where("id", "=", id);
+
+    return db
       .deleteFrom("messages")
       .where("tenant_id", "=", ref.tenantId)
       .where("channel_account_id", "=", ref.channelAccountId)
       .where("phone_number", "=", ref.phoneNumber)
+      .where(sql<boolean>`(created_at, rowid) >= ${first}`);
+  },
+
+  async remove(ref: ConversationRef, id: string): Promise<void> {
+    await db
+      .deleteFrom("messages")
+      .where("tenant_id", "=", ref.tenantId)
+      .where("id", "=", id)
       .execute();
   },
 };

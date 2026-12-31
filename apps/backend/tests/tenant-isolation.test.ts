@@ -25,10 +25,7 @@ import {
   ensureConversation,
   findConversation,
 } from "../src/conversation/store.ts";
-import {
-  getRecentLLMCalls,
-  trackLLMCall,
-} from "../src/intelligence/tracker.ts";
+import { listLLMCalls, trackLLMCall } from "../src/intelligence/tracker.ts";
 import { assignNextAgentHeld } from "../src/domains/conversations/assignment.ts";
 import { MembershipService } from "../src/domains/tenants/index.ts";
 import { seedProducts } from "../src/db/seeds/products.ts";
@@ -227,23 +224,19 @@ describe("tenant isolation", () => {
 
       // trackLLMCall writes on a detached promise. Drain the microtask queue.
       return Promise.resolve().then(async () => {
-        const alphaCalls = (await getRecentLLMCalls(
-          alpha.tenantId,
-          50,
-        )) as Array<{
-          tenant_id: string;
-        }>;
-        const betaCalls = (await getRecentLLMCalls(
-          beta.tenantId,
-          50,
-        )) as Array<{
-          tenant_id: string;
-        }>;
+        const alphaCalls = await listLLMCalls(alpha.tenantId, {
+          limit: 50,
+          offset: 0,
+        });
+        const betaCalls = await listLLMCalls(beta.tenantId, {
+          limit: 50,
+          offset: 0,
+        });
 
-        expect(alphaCalls).toHaveLength(1);
-        expect(betaCalls).toHaveLength(1);
-        expect(alphaCalls[0]!.tenant_id).toBe(alpha.tenantId);
-        expect(betaCalls[0]!.tenant_id).toBe(beta.tenantId);
+        expect(alphaCalls.total).toBe(1);
+        expect(betaCalls.total).toBe(1);
+        expect(alphaCalls.calls[0]!.tenant_id).toBe(alpha.tenantId);
+        expect(betaCalls.calls[0]!.tenant_id).toBe(beta.tenantId);
       });
     });
   });

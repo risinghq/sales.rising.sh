@@ -72,6 +72,17 @@ export async function createConversation(
   return (created as StoredConversation | undefined) ?? null;
 }
 
+/**
+ * The conversation started over, for a caller's batch: its messages, status and
+ * ad go with the old row.
+ */
+export function restartStatements(ref: ConversationRef, isSimulation: boolean) {
+  return [
+    byRef(db.deleteFrom("conversations"), ref),
+    createConversationQuery(ref, isSimulation),
+  ];
+}
+
 /** Staff take the conversation over, for a caller's batch. */
 export function handOffUpdate(ref: ConversationRef, reason: string) {
   return byRef(
@@ -125,7 +136,8 @@ export async function releaseIfIdle(ref: ConversationRef): Promise<boolean> {
   return Number(result.numUpdatedRows) > 0;
 }
 
-function releaseQuery(ref: ConversationRef) {
+/** The release, for a caller's batch. */
+export function releaseQuery(ref: ConversationRef) {
   // SQLite evaluates every SET expression against the row before the update,
   // so the CASE tests the status the conversation had.
   return byRef(

@@ -72,6 +72,26 @@ async function send() {
   isSending = false;
 }
 
+/** Copies the conversation to the simulator, to see what the assistant would say. */
+async function tryIt() {
+  try {
+    const { simulatorPhone } = await fetchApi<{ simulatorPhone: string }>(
+      "/api/simulator/load",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sourcePhone: conversation.phone_number,
+          sourceChannel: conversation.channel_account_id,
+        }),
+      },
+    );
+    await goto(businessPath(`/asistente/probar?chat=${simulatorPhone}`));
+  } catch {
+    toast.error("No se pudo copiar la conversación. Intenta de nuevo.");
+  }
+}
+
 async function decline() {
   if (await declineAssignment(context))
     await goto(businessPath("/conversations"));
@@ -84,6 +104,9 @@ async function decline() {
 	width="fill"
 >
 	{#snippet actions()}
+		{#if auth.canAccessSimulator}
+			<Button size="sm" variant="ghost" onclick={tryIt}>Probar en simulador</Button>
+		{/if}
 		{#if isHeld && !isOffered}
 			<Button size="sm" onclick={() => releaseConversation(context)}>Devolver al asistente</Button>
 		{/if}

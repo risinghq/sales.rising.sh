@@ -401,10 +401,6 @@ export const WhatsAppService = {
     return await MessageStore.getHistory(ref, limit);
   },
 
-  async clearMessageHistory(ref: ConversationRef): Promise<void> {
-    await MessageStore.clear(ref);
-  },
-
   async findProductByQuotedMessage(
     ref: ConversationRef,
     whatsappMessageId: string,

@@ -154,20 +154,20 @@ type SimulatedMessage = {
   content: string;
 };
 
-/** The thread trimmed to what a reader acts on: the phase and the messages. */
+/** The thread trimmed to what a reader acts on: who answers it and the messages. */
 async function simulatedThread(
   ctx: CommandContext,
   phone: string,
-): Promise<{ phase: unknown; messages: SimulatedMessage[] }> {
+): Promise<{ status: string; messages: SimulatedMessage[] }> {
   const thread = (await ctx.call(
     "GET",
     `/api/simulator/conversation/${encodeURIComponent(phone)}`,
   )) as {
-    conversation: { phase: unknown };
+    conversation: { status: string };
     messages: SimulatedMessage[];
   };
   return {
-    phase: thread.conversation.phase,
+    status: thread.conversation.status,
     messages: thread.messages.map(({ direction, type, content }) => ({
       direction,
       type,
@@ -685,7 +685,7 @@ export const COMMANDS: Command[] = [
         (m) => m.direction === "inbound",
       );
       return {
-        phase: thread.phase,
+        status: thread.status,
         replies: thread.messages.slice(lastInbound + 1),
       };
     },
@@ -693,7 +693,7 @@ export const COMMANDS: Command[] = [
   {
     words: "simulate show",
     usage: "simulate show <phone>",
-    summary: "A simulated conversation's phase and messages.",
+    summary: "A simulated conversation's status and messages.",
     run: (ctx) => {
       noMoreArgs(ctx, 1);
       return simulatedThread(ctx, need(ctx.args[0], "phone"));

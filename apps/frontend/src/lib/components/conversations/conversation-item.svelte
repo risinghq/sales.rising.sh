@@ -6,34 +6,26 @@ import { formatPhone, formatRecent } from "#lib/utils/formatters.js";
 type Props = {
   conversation: Conversation & Partial<ConversationListItem>;
   isSelected?: boolean;
-  /** A row is a link in the inbox and a button in the simulator. */
-  href?: string;
-  onclick?: () => void;
+  href: string;
 };
 
-let { conversation, isSelected = false, href, onclick }: Props = $props();
+let { conversation, isSelected = false, href }: Props = $props();
 
+const preview = $derived(previewOf(conversation));
 const isWaiting = $derived(waitsForPerson(conversation));
 </script>
 
-{#snippet body()}
+<a {href} aria-current={isSelected ? "page" : undefined}>
 	<span class="name">{conversation.customer_name || formatPhone(conversation.phone_number)}</span>
 	<time datetime={new Date(conversation.last_activity_at).toISOString()}>{formatRecent(conversation.last_activity_at)}</time>
-	<span class="preview">{previewOf(conversation)}</span>
+	{#if preview}<span class="preview">{preview}</span>{/if}
 	{#if isWaiting}
 		<span class="waiting">{conversation.handover_reason ?? "Espera a una persona"}</span>
 	{/if}
-{/snippet}
-
-{#if href}
-	<a {href} aria-current={isSelected ? "page" : undefined}>{@render body()}</a>
-{:else}
-	<button type="button" {onclick} aria-pressed={isSelected}>{@render body()}</button>
-{/if}
+</a>
 
 <style>
-	a,
-	button {
+	a {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
 		gap: var(--space-1) var(--space-3);
@@ -49,7 +41,7 @@ const isWaiting = $derived(waitsForPerson(conversation));
 			background: var(--surface-hover);
 		}
 
-		&:is([aria-current="page"], [aria-pressed="true"]) {
+		&[aria-current="page"] {
 			background: var(--surface-active);
 		}
 

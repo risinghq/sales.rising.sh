@@ -3,7 +3,6 @@
 @import "@fontsource-variable/geist-mono";
 @import "./brand.css";
 @import "./roles.css";
-@plugin "@tailwindcss/forms";
 
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -276,6 +276,9 @@ export type AssistantCall = {
   operation: string;
   model: string;
   phone_number: string;
+  channel_account_id: string;
+  /** Asked from the simulator, so the inbox does not hold the conversation. */
+  is_simulation: 0 | 1;
   /** The business's customer with this phone, if there is one. */
   customer_name: string | null;
   status: "success" | "error";
@@ -309,19 +312,6 @@ export type CreditCheck =
     }
   | { status: "not_eligible" }
   | { status: "system_outage" };
-
-export type ReplayMetadata = {
-  conversationId: string;
-  customerName: string | null;
-  messageCount: number;
-  timestamp: string;
-};
-
-export type ReplayData = {
-  conversation: Conversation;
-  messages: ConversationMessage[];
-  metadata: ReplayMetadata;
-};
 
 // WhatsApp message types
 export type {

@@ -2,14 +2,11 @@ import type {
   Conversation,
   ConversationListItem,
   ConversationStatus,
-  ReplayData,
-  ReplayMetadata,
 } from "@vendeya/types";
 import { sql } from "kysely";
 import { WhatsAppService } from "../../adapters/whatsapp/index.ts";
 import { refOf } from "../../conversation/store.ts";
 import { db, tenantScope } from "../../db/index.ts";
-import { logAction } from "../../platform/audit/logger.ts";
 import {
   assignedAgentScope,
   type AuthScope,
@@ -133,33 +130,5 @@ export async function getConversationDetail(conv: Conversation) {
   return {
     conversation: conv,
     messages: messages.reverse(),
-  };
-}
-
-export async function getReplayData(
-  conv: Conversation,
-  userId: string,
-): Promise<ReplayData | null> {
-  const ref = refOf(conv);
-  const messages = await WhatsAppService.getMessageHistory(ref, 1000);
-
-  const metadata: ReplayMetadata = {
-    conversationId: conv.phone_number,
-    customerName: conv.customer_name,
-    messageCount: messages.length,
-    timestamp: new Date().toISOString(),
-  };
-
-  await logAction(
-    { userId, tenantId: conv.tenant_id },
-    "export_replay",
-    "conversation",
-    conv.phone_number,
-  );
-
-  return {
-    conversation: conv,
-    messages: messages.reverse(),
-    metadata,
   };
 }

@@ -2,13 +2,15 @@ import { Hono } from "hono";
 import { pathParam, type JsonBody } from "../lib/http.ts";
 import type { Context } from "hono";
 import { WhatsAppService } from "../adapters/whatsapp/index.ts";
+import { MessageStore } from "../adapters/whatsapp/message-store.ts";
 import { ChannelAccountService } from "../domains/channels/accounts.ts";
 import { hasOpenAiApiKey } from "../domains/settings/openai.ts";
 import {
   createConversation,
   ensureConversation,
   findConversation,
-  release,
+  releaseQuery,
+  restartStatements,
 } from "../conversation/store.ts";
 import { conversationStub, unlocked } from "../conversation/stub.ts";
 import { recordAd } from "../domains/ads/index.ts";
@@ -20,7 +22,8 @@ import {
 import type { Conversation, ConversationRef } from "@vendeya/types";
 import { sql } from "kysely";
 import { createLogger } from "../lib/logger.ts";
-import { db } from "../db/index.ts";
+import { batch, db } from "../db/index.ts";
+import { auditStatement } from "../platform/audit/logger.ts";
 
 const logger = createLogger("simulator");
 
@@ -141,9 +144,33 @@ simulator.get("/status", async (c) =>
   c.json({ hasOpenAiKey: await hasOpenAiApiKey(activeTenantId(c)) }),
 );
 
-// Send message in simulator
+/**
+ * Takes the conversation back to just before one of the customer's messages,
+ * with the assistant answering again. False when the message is not there.
+ */
+async function rewind(ref: ConversationRef, messageId: string) {
+  const message = await db
+    .selectFrom("messages")
+    .select("id")
+    .where("tenant_id", "=", ref.tenantId)
+    .where("channel_account_id", "=", ref.channelAccountId)
+    .where("phone_number", "=", ref.phoneNumber)
+    .where("id", "=", messageId)
+    .where("direction", "=", "inbound")
+    .executeTakeFirst();
+  if (!message) return false;
+
+  await batch([
+    MessageStore.removeFromStatement(ref, messageId),
+    releaseQuery(ref),
+  ]);
+  return true;
+}
+
+// Send a message as the customer, or send one again with another text.
 simulator.post("/message", async (c) => {
-  const { phoneNumber, message, referral } = await c.req.json<JsonBody>();
+  const { phoneNumber, message, referral, replaces } =
+    await c.req.json<JsonBody>();
 
   if (!phoneNumber || !message) {
     return c.json({ error: "phoneNumber and message required" }, 400);
@@ -165,6 +192,9 @@ simulator.post("/message", async (c) => {
   const ref = await simulatorRef(c, phoneNumber);
 
   await ensureConversation(ref, true);
+  if (replaces !== undefined && !(await rewind(ref, String(replaces)))) {
+    return c.json({ error: "No customer message to replace" }, 404);
+  }
 
   // A simulated ad click records the ad like a real referral, so the
   // attribution flow can be shown without Meta.
@@ -180,7 +210,13 @@ simulator.post("/message", async (c) => {
     );
   }
 
-  await WhatsAppService.logMessage(ref, "inbound", "text", message, "received");
+  const messageId = await MessageStore.log(
+    ref,
+    "inbound",
+    "text",
+    message,
+    "received",
+  );
 
   // The turn runs in the conversation's object and the answer waits for it.
   try {
@@ -194,8 +230,10 @@ simulator.post("/message", async (c) => {
       }),
     );
   } catch (error) {
-    // The simulator has no queue to retry the turn or hand it off, so the
-    // caller is told that no reply was recorded.
+    // The simulator has no queue to retry the turn or hand it off. The message
+    // goes, so the caller can send it again without the assistant reading it
+    // twice.
+    await MessageStore.remove(ref, messageId);
     logger.error({ error, ref }, "Simulated turn failed");
     return c.json(
       {
@@ -213,7 +251,9 @@ simulator.post("/message", async (c) => {
 simulator.get("/conversation/:phone", async (c) => {
   const ref = await simulatorRef(c, pathParam(c, "phone"));
 
-  const conv = await ensureConversation(ref, true);
+  const conv = await findConversation(ref);
+  if (!conv) return c.json({ error: "Conversation not found" }, 404);
+
   const messages = await WhatsAppService.getMessageHistory(ref, 100);
 
   return c.json({
@@ -226,8 +266,10 @@ simulator.get("/conversation/:phone", async (c) => {
 simulator.post("/reset/:phone", async (c) => {
   const ref = await simulatorRef(c, pathParam(c, "phone"));
 
-  await release(ref);
-  await WhatsAppService.clearMessageHistory(ref);
+  if (!(await findConversation(ref))) {
+    return c.json({ error: "Conversation not found" }, 404);
+  }
+  await batch(restartStatements(ref, true));
 
   return c.json({ status: "reset" });
 });
@@ -253,10 +295,49 @@ simulator.delete("/conversations/:phone", async (c) => {
     .where("phone_number", "=", ref.phoneNumber)
     .execute();
 
-  await WhatsAppService.clearMessageHistory(ref);
-
   return c.json({ status: "deleted" });
 });
+
+/**
+ * The messages of `source`, copied onto `target` in the order they were
+ * written. The copies are dated now, because the assistant reads only the last
+ * day of a conversation.
+ */
+function copyMessages(source: ConversationRef, target: ConversationRef) {
+  return db
+    .insertInto("messages")
+    .columns([
+      "id",
+      "tenant_id",
+      "channel_account_id",
+      "phone_number",
+      "direction",
+      "type",
+      "content",
+      "status",
+      "product_id",
+    ])
+    .expression(
+      db
+        .selectFrom("messages")
+        .select((eb) => [
+          sql<string>`lower(hex(randomblob(16)))`.as("id"),
+          "tenant_id",
+          eb.val(target.channelAccountId).as("channel_account_id"),
+          eb.val(target.phoneNumber).as("phone_number"),
+          "direction",
+          "type",
+          "content",
+          "status",
+          "product_id",
+        ])
+        .where("tenant_id", "=", source.tenantId)
+        .where("messages.channel_account_id", "=", source.channelAccountId)
+        .where("messages.phone_number", "=", source.phoneNumber)
+        .orderBy("created_at")
+        .orderBy(sql`rowid`),
+    );
+}
 
 // Load conversation into simulator (for replay/debugging)
 simulator.post("/load", async (c) => {
@@ -277,36 +358,20 @@ simulator.post("/load", async (c) => {
     return c.json({ error: "Source conversation not found" }, 404);
   }
 
-  const sourceMessages = await WhatsAppService.getMessageHistory(
-    sourceRef,
-    1000,
-  );
-
-  // Reset simulator first
-  await release(targetRef);
-  await WhatsAppService.clearMessageHistory(targetRef);
-
   // The replay copies the messages only. The customer stays with the real
   // phone number, so the assistant meets the replay as a new contact.
-  await ensureConversation(targetRef, true);
+  await batch([
+    ...restartStatements(targetRef, true),
+    copyMessages(sourceRef, targetRef),
+    auditStatement(
+      { userId: c.get("user").id, tenantId: targetRef.tenantId },
+      "export_replay",
+      "conversation",
+      sourceRef.phoneNumber,
+    ),
+  ]);
 
-  // Copy messages in chronological order
-  for (const msg of sourceMessages.reverse()) {
-    await WhatsAppService.logMessage(
-      targetRef,
-      msg.direction,
-      msg.type,
-      msg.content,
-      msg.status,
-      msg.product_id ?? undefined,
-    );
-  }
-
-  return c.json({
-    status: "loaded",
-    simulatorPhone: SIMULATOR_PHONE,
-    messageCount: sourceMessages.length,
-  });
+  return c.json({ status: "loaded", simulatorPhone: SIMULATOR_PHONE });
 });
 
 export default simulator;

@@ -168,7 +168,7 @@ describe("vendeya", () => {
           ? { body: { status: "processed" } }
           : {
               body: {
-                conversation: { phase: { phase: "greeting" }, id: "x" },
+                conversation: { status: "active", id: "x" },
                 messages: [
                   {
                     direction: "inbound",
@@ -194,7 +194,7 @@ describe("vendeya", () => {
       body: { phoneNumber: "51900000001", message: "cuánto cuesta" },
     });
     expect(h.out()).toEqual({
-      phase: { phase: "greeting" },
+      status: "active",
       replies: [{ direction: "outbound", type: "text", content: "S/ 800" }],
     });
   });

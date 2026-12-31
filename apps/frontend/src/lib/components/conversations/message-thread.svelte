@@ -1,15 +1,29 @@
 <script lang="ts">
 import type { ConversationMessage } from "@vendeya/types";
+import type { Snippet } from "svelte";
 import { Chat } from "@risinghq/ui/svelte/chat";
+import Icon from "#lib/components/ui/icon.svelte";
 import { messageDays } from "#lib/utils/conversation.js";
 import MessageBubble from "./message-bubble.svelte";
 
 type Props = {
   messages: ConversationMessage[];
   currentUserSide?: "inbound" | "outbound";
+  /** Said while there are no messages. */
+  empty?: string;
+  /** Offers to change a text the customer wrote. */
+  onedit?: (message: ConversationMessage) => void;
+  /** What follows the newest message. */
+  children?: Snippet;
 };
 
-let { messages, currentUserSide = "outbound" }: Props = $props();
+let {
+  messages,
+  currentUserSide = "outbound",
+  empty = "Todavía no hay mensajes.",
+  onedit,
+  children,
+}: Props = $props();
 
 const days = $derived(messageDays(messages));
 </script>
@@ -19,6 +33,11 @@ const days = $derived(messageDays(messages));
 		{#each days as { day, label, messages } (day)}
 			<h2>{label}</h2>
 			{#each messages as message (message.id)}
+				{#snippet edit()}
+					<button type="button" aria-label="Editar mensaje" onclick={() => onedit?.(message)}>
+						<Icon name="pencil" class="size-4" />
+					</button>
+				{/snippet}
 				<MessageBubble
 					direction={message.direction}
 					type={message.type}
@@ -26,11 +45,13 @@ const days = $derived(messageDays(messages));
 					status={message.status}
 					createdAt={message.created_at}
 					{currentUserSide}
+					actions={onedit && message.direction === "inbound" && message.type === "text" ? edit : undefined}
 				/>
 			{/each}
 		{:else}
-			<p>Todavía no hay mensajes.</p>
+			<p>{empty}</p>
 		{/each}
+		{@render children?.()}
 	</Chat>
 </div>
 
@@ -47,6 +68,28 @@ const days = $derived(messageDays(messages));
 			--chat-gap: var(--space-2);
 			margin-block-end: auto;
 			padding: var(--space-4);
+		}
+	}
+
+	button {
+		display: grid;
+		place-items: center;
+		width: var(--control-sm);
+		height: var(--control-sm);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-full);
+		background: var(--surface-raised);
+		color: var(--fg-muted);
+
+		&:hover {
+			color: var(--fg);
+		}
+
+		/* The finger's target is wider than the drawn button. */
+		&::after {
+			position: absolute;
+			inset: calc(-1 * var(--space-2));
+			content: "";
 		}
 	}
 

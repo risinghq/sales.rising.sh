@@ -1,26 +1,30 @@
-import type { PageServerLoad } from "./$types";
+import type { Conversation, ConversationMessage } from "@vendeya/types";
 import { redirect } from "@sveltejs/kit";
+import { readApi } from "#lib/server/read-api.js";
+import type { PageServerLoad } from "./$types";
 
-export const load: PageServerLoad = async ({ locals, params, url }) => {
-  // Check authentication server-side
-  if (!locals.user) {
-    const redirectTo = url.pathname + url.search;
-    redirect(307, `/login?redirectTo=${encodeURIComponent(redirectTo)}`);
+export type Simulation = {
+  conversation: Conversation;
+  messages: ConversationMessage[];
+};
+
+export const load: PageServerLoad = async ({ locals, params, url, fetch }) => {
+  if (locals.user?.role !== "admin" && locals.user?.role !== "developer") {
+    redirect(303, `/dashboard/${params.tenantId}/asistente`);
   }
 
-  // Check role authorization (only admin and developer can use simulator)
-  if (locals.user.role !== "admin" && locals.user.role !== "developer") {
-    redirect(303, `/dashboard/${params.tenantId}`);
-  }
+  const phone = url.searchParams.get("chat");
 
-  const loadPhone = url.searchParams.get("load");
-  // `channel` names the number the conversation being replayed happened on.
-  // A business with one number can leave it off.
-  const loadChannel = url.searchParams.get("channel");
+  const [simulations, status, opened] = await Promise.all([
+    readApi<Conversation[]>(fetch, "/api/simulator/conversations"),
+    readApi<{ hasOpenAiKey: boolean }>(fetch, "/api/simulator/status"),
+    phone
+      ? readApi<Simulation>(
+          fetch,
+          `/api/simulator/conversation/${encodeURIComponent(phone)}`,
+        )
+      : null,
+  ]);
 
-  return {
-    user: locals.user,
-    loadPhone,
-    loadChannel,
-  };
+  return { simulations, hasKey: status.hasOpenAiKey, opened };
 };

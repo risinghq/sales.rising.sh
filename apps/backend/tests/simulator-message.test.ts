@@ -14,6 +14,8 @@ import {
   createSession,
   generateSessionToken,
 } from "../src/platform/auth/session.ts";
+import { MessageStore } from "../src/adapters/whatsapp/message-store.ts";
+import { handOff } from "../src/conversation/store.ts";
 import simulatorRoutes from "../src/routes/simulator.ts";
 import { type FakeModel, fakeModel, withOpenAiKey } from "./helpers/model.ts";
 import {
@@ -56,7 +58,7 @@ describe("a simulated message", () => {
     model.restore();
   });
 
-  function send() {
+  function send(body: Record<string, unknown> = {}) {
     return app.request("/api/simulator/message", {
       method: "POST",
       headers: {
@@ -67,6 +69,7 @@ describe("a simulated message", () => {
       body: JSON.stringify({
         phoneNumber: SIMULATOR_PHONE,
         message: "mmm lo voy a pensar",
+        ...body,
       }),
     });
   }
@@ -120,6 +123,67 @@ describe("a simulated message", () => {
       status: "failed",
       error: "The assistant model did not answer",
     });
+  });
+
+  it("drops the message of a failed turn, so sending it again is not a repeat", async () => {
+    await withOpenAiKey(tenantId);
+    model.fails();
+
+    await send();
+
+    expect(
+      await getAll("SELECT id FROM messages WHERE tenant_id = ?", [tenantId]),
+    ).toEqual([]);
+  });
+
+  it("sends a message again in place of itself and all that followed", async () => {
+    await withOpenAiKey(tenantId);
+    const ref = await simulatorRef(tenantId, SIMULATOR_PHONE);
+    await MessageStore.log(ref, "inbound", "text", "hola");
+    const replaced = await MessageStore.log(ref, "inbound", "text", "un polo");
+    await MessageStore.log(ref, "outbound", "text", "¿Qué talla?");
+    await handOff(ref, "Pidió una persona");
+    model.says("Tenemos dos casacas.");
+
+    const response = await send({ replaces: replaced, message: "una casaca" });
+
+    expect(response.status).toBe(200);
+    expect(
+      (await MessageStore.getHistory(ref)).map(({ content }) => content),
+    ).toEqual(["Tenemos dos casacas.", "una casaca", "hola"]);
+  });
+
+  it("replaces only a message the customer wrote in that simulation", async () => {
+    await withOpenAiKey(tenantId);
+    const ref = await simulatorRef(tenantId, SIMULATOR_PHONE);
+    const elsewhere = await simulatorRef(tenantId, "51900000009");
+    await insertConversation(elsewhere, { isSimulation: true });
+    const reply = await MessageStore.log(ref, "outbound", "text", "Hola");
+    const other = await MessageStore.log(elsewhere, "inbound", "text", "Hola");
+
+    const statuses = [
+      (await send({ replaces: reply })).status,
+      (await send({ replaces: other })).status,
+    ];
+
+    expect(statuses).toEqual([404, 404]);
+    expect(await MessageStore.getHistory(ref)).toHaveLength(1);
+    expect(await MessageStore.getHistory(elsewhere)).toHaveLength(1);
+  });
+
+  it("answers 404 for a simulation that does not exist, and creates none", async () => {
+    const response = await app.request(
+      "/api/simulator/conversation/51900000077",
+      { headers: { Cookie: cookie, "X-Tenant-Id": tenantId } },
+    );
+
+    expect(response.status).toBe(404);
+    expect(
+      await getAll(
+        "SELECT phone_number FROM conversations WHERE tenant_id = ?",
+        [tenantId],
+      ),
+    ).toEqual([{ phone_number: SIMULATOR_PHONE }]);
   });
 
   it("creates a simulation with no WhatsApp number", async () => {
