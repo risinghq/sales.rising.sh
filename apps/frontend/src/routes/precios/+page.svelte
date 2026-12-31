@@ -3,7 +3,6 @@ import { FAQ, Pricing } from "@risinghq/ui/svelte/blocks";
 import { LinkButton } from "@risinghq/ui/svelte/button";
 import { Comparison } from "@risinghq/ui/svelte/comparison";
 import { Copy, Heading, Lead, Section } from "@risinghq/ui/svelte/section";
-import Brush from "#lib/components/marketing/brush.svelte";
 import Closing from "#lib/components/marketing/closing.svelte";
 import MessageCosts from "#lib/components/marketing/message-costs.svelte";
 import PageHead from "#lib/components/marketing/page-head.svelte";
@@ -113,7 +112,7 @@ const questions = [
 <Site user={data.user}>
 	<Section>
 		<Copy>
-			<Heading level={1}>Un precio al mes, <Brush>en soles</Brush></Heading>
+			<Heading level={1}>Un precio al mes, en soles</Heading>
 			<Lead>Más IGV. Los primeros 14 días son gratis y no pedimos tarjeta.</Lead>
 		</Copy>
 	</Section>

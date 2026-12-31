@@ -19,10 +19,10 @@ let { doubts }: { doubts: NonNullable<Guide["doubts"]> } = $props();
 
 <style>
 	h2 {
-		font-family: var(--font-display);
-		font-size: 2.25rem;
-		font-weight: 800;
-		line-height: 1;
+		font-size: 1.75rem;
+		font-weight: 500;
+		letter-spacing: -0.03em;
+		line-height: 1.15;
 	}
 
 	dl {

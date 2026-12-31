@@ -4,17 +4,15 @@ import {
   Copy,
   Heading,
   Lead,
-  Pair,
   Section,
 } from "@risinghq/ui/svelte/section";
 import Abilities from "#lib/components/marketing/abilities.svelte";
-import Brush from "#lib/components/marketing/brush.svelte";
 import Closing from "#lib/components/marketing/closing.svelte";
 import PageHead from "#lib/components/marketing/page-head.svelte";
 import PanelTour from "#lib/components/marketing/panel-tour.svelte";
 import PlanPrices from "#lib/components/marketing/plan-prices.svelte";
 import SaleDemo from "#lib/components/marketing/sale-demo.svelte";
-import ShopSigns from "#lib/components/marketing/shop-signs.svelte";
+import ShopList from "#lib/components/marketing/shop-list.svelte";
 import Site from "#lib/components/marketing/site.svelte";
 import StartLinks from "#lib/components/marketing/start-links.svelte";
 import StartSteps from "#lib/components/marketing/start-steps.svelte";
@@ -30,12 +28,10 @@ let { data }: { data: PageData } = $props();
 />
 
 <Site user={data.user}>
-	<Section>
-		<Pair style="--pair-start: 5; --pair-end: 6">
-			<Copy>
-				<Heading level={1}>
-					Vende por WhatsApp sin vivir <Brush>pegado</Brush> al celular
-				</Heading>
+	<div class="hero">
+		<div class="ui-page">
+			<Copy align="center">
+				<Heading level={1}>Vende por WhatsApp sin vivir pegado al celular</Heading>
 				<Lead>
 					Un asistente atiende a tus clientes con el precio y el stock reales de tu
 					catálogo, toma el pedido y cobra con un link de pago. Tú solo entregas.
@@ -44,8 +40,8 @@ let { data }: { data: PageData } = $props();
 				<p>14 días gratis, sin tarjeta.</p>
 			</Copy>
 			<SaleDemo />
-		</Pair>
-	</Section>
+		</div>
+	</div>
 
 	<Section>
 		<Copy style="margin-block-end: var(--space-10)">
@@ -77,7 +73,7 @@ let { data }: { data: PageData } = $props();
 				asistente.
 			</Lead>
 		</Copy>
-		<ShopSigns />
+		<ShopList />
 		<p class="fit">
 			Funciona con productos de precio definido. Si cotizas a medida o atiendes con
 			cita, el asistente responde lo primero y la venta la cierras tú.
@@ -107,6 +103,15 @@ let { data }: { data: PageData } = $props();
 		color: var(--fg-muted);
 	}
 
+	.hero {
+		background: var(--shell-ground);
+
+		& > div {
+			display: grid;
+			gap: var(--space-12);
+			padding-block: clamp(var(--space-12), 8vw, var(--space-24)) var(--space-12);
+		}
+	}
 
 	.fit {
 		max-width: 60ch;

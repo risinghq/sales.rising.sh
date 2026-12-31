@@ -55,7 +55,7 @@ let { shop, children }: Props = $props();
 		width: 2rem;
 		height: 2rem;
 		border-radius: 50%;
-		background: #0b7a75;
+		background: #3b3b40;
 		color: #fff;
 		font-weight: 600;
 	}

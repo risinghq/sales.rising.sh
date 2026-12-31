@@ -1,31 +1,30 @@
 <script lang="ts">
 import { Phone } from "@risinghq/ui/svelte/phone";
-import Icon from "#lib/components/ui/icon.svelte";
 import ChatBubble from "./chat-bubble.svelte";
 import ChatScreen from "./chat-screen.svelte";
 
 const VOICE_BARS = [5, 9, 14, 8, 12, 16, 10, 6, 13, 15, 9, 11, 7, 12, 8, 5];
-
-const events = [
-  { step: 1, text: "Reconoció el polo en la foto" },
-  {
-    step: 2,
-    text: "Entendió la nota de voz: “Sí, a Jirón Unión 1210, Cercado”",
-  },
-  { step: 3, text: "Creó el pedido y envió el link de pago" },
-  { step: 4, text: "Registró el pago de S/ 97.90" },
-];
 </script>
 
-<!-- One sale as the customer lives it on WhatsApp, beside what the shop gets.
-     Every line is something the assistant really sends or does. `--step` is
-     the moment a piece arrives, the same on both sides. -->
+<!-- One sale from both sides: the shop's panel at its real size, and the
+     customer's phone in front of it. Every line is something the assistant
+     really sends. `step` is the moment a message arrives. -->
 <figure data-bare>
+	<div class="panel">
+		<img
+			src="/landing/panel-conversacion.webp"
+			alt="La conversación en el panel de VendeYa: el asistente separa el pedido, envía el link de pago y avisa que recibió el dinero."
+			width="2560"
+			height="1600"
+			fetchpriority="high"
+		/>
+	</div>
+
 	<div class="phone">
 		<Phone time="8:49">
 			<ChatScreen shop="Tienda Aurora">
 				<ChatBubble from="customer">
-					<img src="/landing/polo.svg" alt="Foto de un polo rojo" width="96" height="96" />
+					<img class="photo" src="/landing/polo.svg" alt="Foto de un polo rojo" width="96" height="96" />
 					¿Tienen este en M?
 				</ChatBubble>
 				<ChatBubble from="assistant" step={1}>
@@ -54,28 +53,17 @@ const events = [
 		</Phone>
 	</div>
 
-	<div class="shop">
-		<p class="label">Mientras tanto, en tu panel</p>
-		<p class="order"><strong>Pedido #1011</strong><span class="paid">Pagado</span></p>
-		<p class="detail">Rosa Huamán · Polo piqué rojo, talla M</p>
-		<ul>
-			{#each events as event (event.step)}
-				<li style:--step={event.step}><Icon name="check" />{event.text}</li>
-			{/each}
-		</ul>
-	</div>
-
-	<figcaption>Ejemplo con una tienda de muestra</figcaption>
+	<figcaption>Lo que ve tu cliente y lo que ves tú. Ejemplo con una tienda de muestra.</figcaption>
 </figure>
 
 <style>
 	figure {
-		display: grid;
-		grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
-		gap: var(--space-5) var(--space-6);
-		align-items: center;
-		justify-content: center;
+		position: relative;
 		margin: 0;
+	}
+
+	.panel {
+		display: none;
 	}
 
 	.phone {
@@ -83,10 +71,12 @@ const events = [
 		--phone-ratio: 390 / 800;
 		--phone-bg: #efeae2;
 
+		width: min(100%, 19rem);
+		margin-inline: auto;
 		color-scheme: light;
 	}
 
-	img {
+	.photo {
 		display: block;
 		width: 7.5rem;
 		height: auto;
@@ -119,94 +109,36 @@ const events = [
 		overflow-wrap: anywhere;
 	}
 
-	.shop {
-		padding: var(--space-5);
-		border-radius: var(--radius-card);
-		background: var(--surface-raised);
-		box-shadow: var(--shadow-3);
-		font-size: var(--text-sm);
-	}
-
-	.label,
-	.detail,
 	figcaption {
+		margin-block-start: var(--space-6);
 		color: var(--fg-muted);
-	}
-
-	.order {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-3);
-		margin-block-start: var(--space-3);
-		font-size: var(--text-base);
-	}
-
-	.paid {
-		--step: 4;
-
-		padding: 0.125rem 0.5rem;
-		border-radius: var(--radius-full);
-		background: var(--success-soft);
-		color: var(--success);
 		font-size: var(--text-sm);
-		font-weight: 500;
+		text-align: center;
 	}
 
-	ul {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-3);
-		margin: 0;
-		margin-block-start: var(--space-4);
-		padding: 0;
-		padding-block-start: var(--space-4);
-		border-block-start: 1px solid var(--border);
-		list-style: none;
+	/* The phone covers the panel's right edge, where the chat has its margin. */
+	@media (min-width: 60rem) {
+		.panel {
+			display: block;
+			margin-inline-end: 6rem;
+			overflow: hidden;
+			border-radius: var(--radius-lg);
+			box-shadow:
+				0 0 0 1px var(--border-strong),
+				0 24px 60px -20px rgb(0 0 0 / 18%);
 
-		& li {
-			display: flex;
-			gap: var(--space-2);
+			& img {
+				display: block;
+				width: 100%;
+				height: auto;
+			}
 		}
 
-		& :global(svg) {
-			flex: none;
-			margin-block-start: 0.125rem;
-			color: var(--success);
-		}
-	}
-
-	figcaption {
-		grid-column: 1 / -1;
-		font-size: var(--text-sm);
-	}
-
-	@media (max-width: 40rem) {
-		figure {
-			grid-template-columns: minmax(0, 20rem);
-		}
-	}
-
-	/* Leaves the last message whole on the narrowest phones. */
-	@media (max-width: 22rem) {
-		img {
-			width: 5rem;
-		}
-	}
-
-	/* The panel follows each message a quarter of a second later. */
-	@media (prefers-reduced-motion: no-preference) {
-		.shop li,
-		.paid {
-			animation: arrive 320ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-			animation-delay: calc(var(--step) * 1000ms + 250ms);
-		}
-	}
-
-	@keyframes arrive {
-		from {
-			opacity: 0;
-			transform: translateY(0.5rem);
+		.phone {
+			position: absolute;
+			inset-block-end: 2rem;
+			inset-inline-end: 0;
+			width: 17rem;
 		}
 	}
 </style>

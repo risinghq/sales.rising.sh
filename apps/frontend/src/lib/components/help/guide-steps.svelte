@@ -30,16 +30,20 @@ let { steps }: Pick<Guide, "steps"> = $props();
 
 	li {
 		display: grid;
-		grid-template-columns: 3rem minmax(0, 1fr);
+		grid-template-columns: 2rem minmax(0, 1fr);
 		gap: var(--space-4);
 	}
 
 	span {
-		color: light-dark(#d95a08, #ff8a2b);
-		font-family: var(--font-display);
-		font-size: 4.5rem;
-		font-weight: 800;
-		line-height: 0.75;
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-full);
+		font-size: var(--text-sm);
+		font-variant-numeric: tabular-nums;
+		font-weight: 500;
 	}
 
 	h2 {

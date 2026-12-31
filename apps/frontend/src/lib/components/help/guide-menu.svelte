@@ -55,7 +55,7 @@ let { current }: { current: string } = $props();
 	}
 
 	[aria-current] {
-		background: light-dark(#f1e9dc, #2a211a);
+		background: var(--shell-ground);
 		color: var(--fg);
 	}
 

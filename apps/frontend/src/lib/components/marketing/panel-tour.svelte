@@ -1,34 +1,28 @@
 <script lang="ts">
 const views = [
   {
-    name: "conversacion",
-    height: 1600,
-    alt: "Una conversación en el panel de VendeYa: el asistente separa el pedido, envía el link de pago y avisa que recibió el dinero.",
-    title: "Conversaciones",
-    text: "Fotos, notas de voz y el motivo de cada chat que espera a una persona.",
-  },
-  {
     name: "pedidos",
-    height: 1280,
     alt: "La página Pedidos del panel: cada pedido con su cliente, su estado y su pago.",
     title: "Pedidos",
-    text: "Qué falta confirmar, cobrar y despachar.",
+    text: "Qué falta confirmar, cobrar y despachar, en una sola lista.",
   },
   {
     name: "catalogo",
-    height: 1280,
     alt: "La página Catálogo del panel: cada producto con su foto, su categoría, su marca y su estado.",
     title: "Catálogo",
-    text: "El mismo catálogo alimenta los chats, los pedidos y el stock por almacén.",
+    text: "Cambias un precio o el stock y el asistente responde con el dato nuevo.",
   },
 ];
 </script>
 
+<!-- The panel's pages at their real size, cut by the frame when it is narrower. -->
 <div class="tour">
-	{#each views as { name, height, alt, title, text } (name)}
+	{#each views as { name, alt, title, text } (name)}
 		<figure data-bare>
-			<img src="/landing/panel-{name}.webp" {alt} width="2560" {height} loading="lazy" decoding="async" />
-			<figcaption><strong>{title}</strong> {text}</figcaption>
+			<figcaption><h3>{title}</h3><p>{text}</p></figcaption>
+			<div class="frame">
+				<img src="/landing/panel-{name}.webp" {alt} width="2560" height="1280" loading="lazy" decoding="async" />
+			</div>
 		</figure>
 	{/each}
 </div>
@@ -36,41 +30,53 @@ const views = [
 <style>
 	.tour {
 		display: grid;
-		gap: var(--space-10) var(--space-6);
+		gap: var(--space-6);
 	}
 
 	figure {
+		display: grid;
+		gap: var(--space-8);
 		margin: 0;
+		padding: var(--space-6) 0 0 var(--space-6);
+		overflow: hidden;
+		border-radius: var(--radius-lg);
+		background: var(--shell-ground);
 	}
 
-	img {
-		display: block;
-		width: 100%;
-		height: auto;
-		border-radius: 0.75rem;
-		box-shadow:
-			0 0 0 1px var(--border),
-			0 24px 48px -24px rgb(35 28 23 / 35%);
+	h3 {
+		font-size: var(--text-xl);
+		font-weight: 500;
+		letter-spacing: -0.02em;
 	}
 
-	figcaption {
-		margin-block-start: var(--space-4);
+	p {
+		max-width: 36ch;
+		margin-block-start: var(--space-2);
 		color: var(--fg-muted);
 		text-wrap: pretty;
 	}
 
-	strong {
-		color: var(--fg);
-		font-weight: 600;
+	.frame {
+		height: clamp(18rem, 36vw, 28rem);
+		overflow: hidden;
+		border-start-start-radius: var(--radius-lg);
+		box-shadow:
+			0 0 0 1px var(--border-strong),
+			0 12px 32px rgb(0 0 0 / 8%);
 	}
 
-	@media (min-width: 48rem) {
-		.tour {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
+	img {
+		display: block;
+		width: 70rem;
+		max-width: none;
+		height: auto;
+	}
 
-		figure:first-child {
-			grid-column: 1 / -1;
+	@media (min-width: 60rem) {
+		figure {
+			grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+			gap: var(--space-10);
+			padding: var(--space-10) 0 0 var(--space-10);
 		}
 	}
 </style>

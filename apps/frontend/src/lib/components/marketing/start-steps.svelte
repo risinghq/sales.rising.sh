@@ -19,7 +19,8 @@ const steps = [
 	{#each steps as { title, text }, i (title)}
 		<li>
 			<span aria-hidden="true">{i + 1}</span>
-			<div><h3>{title}</h3><p>{text}</p></div>
+			<h3>{title}</h3>
+			<p>{text}</p>
 		</li>
 	{/each}
 </ol>
@@ -28,31 +29,31 @@ const steps = [
 	ol {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-		gap: var(--space-8) var(--space-10);
+		gap: var(--space-10) var(--space-8);
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 
 	li {
-		display: flex;
-		gap: var(--space-5);
+		padding-block-start: var(--space-4);
+		border-block-start: 1px solid var(--border-strong);
 	}
 
 	span {
-		color: light-dark(#d95a08, #ff8a2b);
-		font-family: var(--font-display);
-		font-size: 6rem;
-		font-weight: 800;
-		line-height: 0.75;
+		color: var(--fg-muted);
+		font-variant-numeric: tabular-nums;
 	}
 
 	h3 {
-		font-size: var(--text-lg);
-		font-weight: 600;
+		margin-block-start: var(--space-8);
+		font-size: var(--text-xl);
+		font-weight: 500;
+		letter-spacing: -0.02em;
 	}
 
 	p {
+		max-width: 44ch;
 		margin-block-start: var(--space-2);
 		color: var(--fg-muted);
 		text-wrap: pretty;
