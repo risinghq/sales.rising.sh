@@ -1,17 +1,13 @@
 import type { ConversationRef, ProductRequest } from "@vendeya/types";
 import { db } from "../../db/index.ts";
+import { searchWords } from "./search.ts";
 
 /** Most rows one reading takes, newest first. */
 const READ_LIMIT = 1000;
 
-/** "Zapatillas  Blancas" and "zapatillas blancas" are one item. */
+/** "Zapatillas  Blancas" and "zapatilla blanca" are one item. */
 function itemKey(wanted: string): string {
-  return wanted
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
+  return searchWords(wanted).join(" ");
 }
 
 export const ProductRequests = {

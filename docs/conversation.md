@@ -225,7 +225,7 @@ so the model cannot state a price or a stock level it did not read:
 
 | Tool                   | Does                                                        |
 | ---------------------- | ----------------------------------------------------------- |
-| `search_products`      | Finds active products by text or category.                  |
+| `search_products`      | Finds active products by words, or the closest ones.        |
 | `get_product`          | Reads a product's variants, prices and stock.               |
 | `send_product_photos`  | Sends a product's photos after the reply.                   |
 | `note_missing_product` | Records what the customer wanted and could not buy.         |
