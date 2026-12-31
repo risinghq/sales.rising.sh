@@ -77,6 +77,28 @@ async function readKey(): Promise<Key> {
   return { key, id: encodeHexLowerCase(digest).slice(0, 16) };
 }
 
+/**
+ * The six digits a number is registered with at WhatsApp. They come from the
+ * key and the number, so a later registration sends the same PIN with nothing
+ * stored.
+ */
+export async function derivePin(phoneNumberId: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    rawKey(),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const digest = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(`whatsapp-pin:${phoneNumberId}`),
+  );
+  const number = new DataView(digest).getUint32(0) % 1_000_000;
+  return String(number).padStart(6, "0");
+}
+
 export async function encryptSecret(
   plaintext: string,
 ): Promise<EncryptedValue> {

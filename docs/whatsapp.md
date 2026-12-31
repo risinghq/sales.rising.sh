@@ -1,8 +1,87 @@
 # Connecting WhatsApp
 
-Each business number is a channel account on a tenant (see
-[Tenancy](./tenancy.md#channel-accounts)). Connecting one takes four values from
-Meta and one registration call:
+A business connects its own WhatsApp number from the panel, in a window Meta
+opens. Each number becomes a channel account on the tenant (see
+[Tenancy](./tenancy.md#channel-accounts)).
+
+## From the panel
+
+You need an admin of the business in VendeYa, and the Facebook account that
+manages the business.
+
+| The number                                | What happens to it                                                                    |
+| ----------------------------------------- | ------------------------------------------------------------------------------------- |
+| Already used in the WhatsApp Business app | stays on the phone with its chats. A reply from the phone hands the conversation over |
+| New, with no WhatsApp account             | lives in VendeYa only. It needs one SMS or call to verify it                          |
+| Used in the personal WhatsApp app         | has to move to the WhatsApp Business app first                                        |
+
+1. Open Administración > Números and choose "Conectar WhatsApp".
+2. Choose "Continuar con Meta" and sign in to Facebook.
+3. Choose the business and the number. For a number on a phone, scan the code
+   Meta shows with the WhatsApp Business app.
+4. Meta returns to Números. One shared number is active at once. When several
+   were shared, activate the ones the assistant should answer on.
+5. Add a card in WhatsApp Manager. Without one, Meta stops delivering replies
+   after the free ones of the month.
+
+When it stops halfway, the panel says why:
+
+| The panel says                     | What to do                                                                        |
+| ---------------------------------- | --------------------------------------------------------------------------------- |
+| El permiso de Meta venció          | start again; the permission lasts five minutes                                    |
+| No elegiste ningún número          | start again and pick a number in the window                                       |
+| Ese número ya está en otro negocio | the number is on another tenant; use another, or release it there                 |
+| El número tiene un PIN propio      | turn off two-step verification in WhatsApp Manager, then press Activar            |
+| Meta no aceptó la conexión         | the backend log "Meta refused to activate a number" has the reason; press Activar |
+
+## How the connection works
+
+The window is Meta's Embedded Signup, opened as a full page rather than with
+Meta's script. The code is
+[`adapters/meta/signup.ts`](../apps/backend/src/adapters/meta/signup.ts), the
+Graph calls, and
+[`domains/channels/signup.ts`](../apps/backend/src/domains/channels/signup.ts),
+what they mean here.
+
+1. `/dashboard/<tenant id>/admin/channels/conectar/meta` asks the backend for
+   the window's address, keeps the tenant and a random state in a cookie for 30
+   minutes, and redirects.
+2. Meta returns to `/conectar/whatsapp`, one address for every tenant. The state
+   has to match the cookie, which is read once.
+3. The backend trades the code for a token, reads which numbers the business
+   shared, and stores each as a `pending` account whose `connection` is
+   `signup`. A number another tenant holds is left alone.
+4. Activating a number points its WhatsApp account at `/api/webhook`, registers
+   the number with the Cloud API unless it is on a phone or already registered,
+   and only then sets it `active`.
+
+The webhook address is set per WhatsApp account (`override_callback_uri`), so
+the Meta app can serve other products too. A number's registration PIN is
+derived from `SECRETS_KEY` and its id, so nothing extra is stored.
+
+### The platform's Meta app
+
+Every business connects through one Meta app, approved for
+`whatsapp_business_messaging` and `whatsapp_business_management`. Set
+`META_APP_ID`, `META_SIGNUP_CONFIG_ID` (a Facebook Login for Business
+configuration of the WhatsApp Embedded Signup kind) and the secret
+`META_APP_SECRET`. In the app's Facebook Login for Business settings, list
+`https://sales.rising.sh/conectar/whatsapp` as a valid OAuth redirect URI, and
+subscribe the `whatsapp_business_account` object to `messages` and
+`smb_message_echoes`. Without the three settings the panel says the window
+cannot be opened, and numbers are registered by hand.
+
+### A reply from the phone
+
+Meta reports a message sent from the WhatsApp Business app as
+`smb_message_echoes`. It joins the conversation, cancels the answer the
+assistant had pending, and hands the conversation over with the reason
+`owner_replied`. A reaction or a sticker changes nothing.
+
+## By hand
+
+A platform operator can also register a number of a Meta app the business owns.
+It takes four values from Meta and one registration call:
 
 | Value                        | From Meta                                | Stored as                          |
 | ---------------------------- | ---------------------------------------- | ---------------------------------- |
@@ -13,7 +92,7 @@ Meta and one registration call:
 
 The phone number id is not the phone number.
 
-## Meta's side
+### Meta's side
 
 These steps happen in Meta's consoles. This repository cannot check them, and
 Meta changes them without notice. Meta's guide is at
@@ -43,7 +122,7 @@ like `v26.0` makes every send throw. `GRAPH_API_BASE_URL` replaces
 `https://graph.facebook.com`, for a proxy or a fake server. Every Graph URL is
 built by `graphUrl` in [`config/graph.ts`](../apps/backend/src/config/graph.ts).
 
-## Registering the number
+### Registering the number
 
 A platform operator registers the number from the command line, with no deploy.
 The command reads the access token and the app secret from hidden prompts:
@@ -97,7 +176,8 @@ curl -X PATCH -b "session=<token>" -H "X-Tenant-Id: <tenant id>" \
 ```
 
 `status` accepts `active`, `pending` and `disabled`. An account with no access
-token cannot be made `active`.
+token cannot be made `active`. When Meta refuses to activate a number connected
+from the panel, the answer is 502 with the reason in `code`.
 
 The local seed registers a `pending` placeholder number for the demo business,
 with no Meta credentials
@@ -117,7 +197,7 @@ The backend Worker's route on `/api/*` takes the request straight from Meta
 ([`routes/webhook.ts`](../apps/backend/src/routes/webhook.ts)).
 
 Then subscribe the app to the number's `messages` webhook field. The backend
-reads only the `messages` in a delivery and ignores delivery statuses.
+reads `messages` and `smb_message_echoes`, and ignores delivery statuses.
 
 ## The verification handshake
 

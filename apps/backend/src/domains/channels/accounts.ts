@@ -8,6 +8,7 @@ import { newId } from "@vendeya/utils";
 import { env } from "cloudflare:workers";
 import type { ChannelAccount, ChannelType } from "@vendeya/types";
 import { type Compilable, sql } from "kysely";
+import { metaAppSecret } from "../../config.ts";
 import { batch, db, withoutTenantScope } from "../../db/index.ts";
 import { createLogger } from "../../lib/logger.ts";
 import { decryptSecret, encryptSecret } from "../../platform/crypto/secrets.ts";
@@ -254,6 +255,7 @@ export const ChannelAccountService = {
     verifyToken?: string | null;
     status?: ChannelAccount["status"];
     channelType?: ChannelType;
+    connection?: ChannelAccount["connection"];
     id?: string;
   }): Promise<ChannelAccount> => {
     const id = data.id ?? newId();
@@ -310,6 +312,7 @@ export const ChannelAccountService = {
         verify_token_secret_id: verifyTokenSecretId,
         app_secret_secret_id: appSecretSecretId,
         status: data.status ?? (data.accessToken ? "active" : "pending"),
+        connection: data.connection ?? "manual",
       }),
     );
 
@@ -330,6 +333,8 @@ export const ChannelAccountService = {
       verifyToken?: string;
       appSecret?: string;
       status?: ChannelAccount["status"];
+      wabaId?: string;
+      connection?: ChannelAccount["connection"];
     },
   ): Promise<void> => {
     const statements: Compilable[] = [];
@@ -360,11 +365,16 @@ export const ChannelAccountService = {
     const status =
       change.status ??
       (change.accessToken && account.status === "pending" ? "active" : null);
-    if (status) {
+    if (status || change.wabaId || change.connection) {
       statements.push(
         db
           .updateTable("channel_accounts")
-          .set({ status, updated_at: NOW_MS })
+          .set({
+            ...(status && { status }),
+            ...(change.wabaId && { waba_id: change.wabaId }),
+            ...(change.connection && { connection: change.connection }),
+            updated_at: NOW_MS,
+          })
           .where("id", "=", account.id)
           .where("tenant_id", "=", account.tenant_id),
       );
@@ -380,9 +390,14 @@ export const ChannelAccountService = {
   getVerifyToken: (account: ChannelAccount): Promise<string | null> =>
     readSecret(account.verify_token_secret_id),
 
-  /** The Meta app secret that signs this number's webhook deliveries. */
-  getAppSecret: (account: ChannelAccount): Promise<string | null> =>
-    readSecret(account.app_secret_secret_id),
+  /**
+   * The Meta app secret that signs this number's webhook deliveries. A number
+   * connected through the signup belongs to the platform's own Meta app.
+   */
+  getAppSecret: async (account: ChannelAccount): Promise<string | null> =>
+    account.connection === "signup"
+      ? metaAppSecret()
+      : readSecret(account.app_secret_secret_id),
 
   /**
    * Meta's GET verification handshake carries no phone-number id. The caller

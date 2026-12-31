@@ -1,9 +1,11 @@
 import type { ConversationRef, ConversationRefusal } from "@vendeya/types";
+import { newId } from "@vendeya/utils";
 import type { SendOutcome } from "../../adapters/whatsapp/types.ts";
 import {
   ChannelUnavailableError,
   WhatsAppService,
 } from "../../adapters/whatsapp/index.ts";
+import { MessageStore } from "../../adapters/whatsapp/message-store.ts";
 import { logAction } from "../../platform/audit/logger.ts";
 import { assignNextAgentHeld } from "./assignment.ts";
 import { cancelPendingStatements } from "../../conversation/outbox.ts";
@@ -11,6 +13,7 @@ import { conversationStub, unlocked } from "../../conversation/stub.ts";
 import { clearUnreadAlert } from "../../conversation/unread-alerts.ts";
 import {
   byRef,
+  ensureConversation,
   findConversation,
   handOffUpdate,
   refreshLastActivity,
@@ -118,6 +121,39 @@ export async function releaseHeld(
     "conversation",
     ref.phoneNumber,
   );
+}
+
+/**
+ * The owner answered from the WhatsApp Business app on their phone. The message
+ * joins the history and the assistant steps aside, as when staff take over, but
+ * the conversation has no agent: the phone does not say who wrote.
+ *
+ * The caller holds the conversation lock.
+ */
+export async function ownerRepliedHeld(
+  ref: ConversationRef,
+  message: { id: string; body: string },
+): Promise<void> {
+  // Meta sends a delivery again when we answer it with an error.
+  if (await MessageStore.getMessageById(ref, message.id)) return;
+
+  await ensureConversation(ref);
+  const isAnswering = (await findConversation(ref))?.status === "active";
+
+  await batch([
+    MessageStore.logStatement(
+      newId(),
+      ref,
+      "outbound",
+      "text",
+      message.body,
+      "sent",
+      message.id,
+    ),
+    handOffUpdate(ref, isAnswering ? "owner_replied" : undefined),
+    ...cancelPendingStatements(ref),
+  ]);
+  await clearUnreadAlert(ref);
 }
 
 const SEND_FAILURES = {

@@ -68,6 +68,8 @@ export type ChannelAccount = {
   verify_token_secret_id: string | null;
   app_secret_secret_id: string | null;
   status: ChannelAccountStatus;
+  /** `signup` when the business connected it itself, through Meta's dialog. */
+  connection: "manual" | "signup";
   created_at: number;
   updated_at: number;
 };

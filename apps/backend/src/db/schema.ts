@@ -99,6 +99,7 @@ export interface ChannelAccountsTable {
   status: Generated<"active" | "pending" | "disabled">;
   created_at: Generated<number>;
   updated_at: Generated<number>;
+  connection: Generated<"manual" | "signup">;
 }
 
 export interface ChannelSecretsTable {

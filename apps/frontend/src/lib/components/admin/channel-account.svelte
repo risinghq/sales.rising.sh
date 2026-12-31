@@ -6,8 +6,9 @@ import ConfirmDialog from "#lib/components/shared/confirm-dialog.svelte";
 import RecordSection from "#lib/components/shared/record-section.svelte";
 import SettingRow from "#lib/components/shared/setting-row.svelte";
 import SettingRows from "#lib/components/shared/setting-rows.svelte";
-import { fetchApi } from "#lib/utils/api.js";
+import { ApiError, fetchApi } from "#lib/utils/api.js";
 import { formatPhone } from "#lib/utils/formatters.js";
+import { signupProblem } from "#lib/utils/signup-problems.js";
 import ChannelCredentials from "./channel-credentials.svelte";
 import type { ChannelAccount } from "./types.js";
 
@@ -35,6 +36,11 @@ const standing = $derived.by(() => {
       title: "Recibe mensajes",
       about: "Lo que te escriben aquí llega a Conversaciones.",
     };
+  if (account.status === "pending")
+    return {
+      title: "Falta activarlo",
+      about: "Actívalo para que el asistente responda a quien te escriba aquí.",
+    };
   return {
     title: "En pausa",
     about: "Los mensajes que lleguen mientras tanto se pierden.",
@@ -59,8 +65,12 @@ async function setStatus(status: "active" | "disabled"): Promise<boolean> {
     await invalidateAll();
     toast.success(status === "active" ? "Ya recibe mensajes" : "En pausa");
     return true;
-  } catch {
-    toast.error("No se pudo hacer el cambio");
+  } catch (error) {
+    const problem =
+      error instanceof ApiError ? signupProblem(error.code) : null;
+    toast.error(problem?.title ?? "No se pudo hacer el cambio", {
+      description: problem?.text,
+    });
     return false;
   } finally {
     isSaving = false;
@@ -82,13 +92,15 @@ async function setStatus(status: "active" | "disabled"): Promise<boolean> {
 				<Button pending={isSaving} onclick={() => void setStatus("active")}>Activar</Button>
 			{/if}
 		</SettingRow>
-		<SettingRow
-			title="Conexión con Meta"
-			about={account.has_app_secret
-				? "Tokens y dirección de avisos de tu app de Meta."
-				: "Falta la clave secreta de tu app de Meta."}
-		>
-			<ChannelCredentials {account} />
-		</SettingRow>
+		{#if account.connection === "manual"}
+			<SettingRow
+				title="Conexión con Meta"
+				about={account.has_app_secret
+					? "Tokens y dirección de avisos de tu app de Meta."
+					: "Falta la clave secreta de tu app de Meta."}
+			>
+				<ChannelCredentials {account} />
+			</SettingRow>
+		{/if}
 	</SettingRows>
 </RecordSection>

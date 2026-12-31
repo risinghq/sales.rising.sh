@@ -1,7 +1,11 @@
 import { Hono } from "hono";
 import type { ChannelAccount, ConversationRef } from "@vendeya/types";
 import { ChannelAccountService } from "../domains/channels/accounts.ts";
-import { handleInbound, wakeAll } from "../conversation/inbound.ts";
+import {
+  handleInbound,
+  handleOwnerMessage,
+  wakeAll,
+} from "../conversation/inbound.ts";
 import { storeAttachmentOf } from "../domains/attachments/index.ts";
 import { lockKey } from "../conversation/locks.ts";
 import { TemplateService } from "../domains/campaigns/templates.ts";
@@ -332,10 +336,10 @@ webhook.post("/", limitWebhookBody, async (c) => {
   const queued = new Map<string, ConversationRef>();
   let failed = false;
 
-  for (const { routing, messages } of changes) {
+  for (const { routing, messages, ownerMessages } of changes) {
     const phoneNumberId = routing.phoneNumberId;
 
-    if (messages.length === 0) {
+    if (messages.length === 0 && ownerMessages.length === 0) {
       results.push({ phoneNumberId, status: "no_message" });
       continue;
     }
@@ -343,10 +347,24 @@ webhook.post("/", limitWebhookBody, async (c) => {
     const target = await resolveTarget(routing);
 
     if ("rejected" in target) {
-      for (const _message of messages) {
+      for (const _message of [...messages, ...ownerMessages]) {
         results.push({ phoneNumberId, status: target.rejected });
       }
       continue;
+    }
+
+    for (const message of ownerMessages) {
+      try {
+        const { status } = await handleOwnerMessage(target.account, message);
+        results.push({ phoneNumberId, status });
+      } catch (error) {
+        failed = true;
+        logger.error(
+          { error, messageId: message.id, tenantId: target.account.tenant_id },
+          "A message sent from the phone could not be recorded",
+        );
+        results.push({ phoneNumberId, status: "error" });
+      }
     }
 
     for (const message of messages) {

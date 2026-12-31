@@ -12,6 +12,7 @@ export const TIMEOUTS = {
   WHATSAPP_SEND: 10_000,
   WHATSAPP_IMAGE: 15_000,
   WHATSAPP_MEDIA: 20_000,
+  META_SIGNUP: 15_000,
 } as const;
 
 /**

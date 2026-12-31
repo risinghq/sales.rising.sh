@@ -59,12 +59,14 @@ the values in `wrangler.jsonc`.
 | `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT`       | variable | Web Push is off: the Cuenta opt-in answers no key and every push send fails. Generate the pair with `bun scripts/generate-vapid-keys.ts` from `apps/backend` |
 | `LOG_LEVEL`, `LOG_LEVEL_<MODULE>`         | variable | `info`. See [Logs](#logs)                                                                                                                                    |
 | `SECRETS_KEY`                             | secret   | no stored credential can be written or read                                                                                                                  |
+| `META_APP_ID`, `META_SIGNUP_CONFIG_ID`    | variable | a business cannot connect its own number. See [WhatsApp](./whatsapp.md#the-platforms-meta-app)                                                               |
+| `META_APP_SECRET`                         | secret   | the same, and numbers already connected that way stop receiving. Optional — the deploy does not require it                                                   |
 | `VAPID_PRIVATE_KEY`                       | secret   | Web Push is off: the VAPID signature cannot be made. Optional — the deploy does not require it                                                               |
 
-`SECRETS_KEY` is the only secret the Worker needs. It encrypts every credential
-stored in D1: each number's access token and app secret, and each tenant's
-Cálidda password. The credentials themselves are entered on the dashboard or the
-`account` command, not in `.dev.vars` or `wrangler secret`.
+`SECRETS_KEY` is the only secret the Worker cannot run without. It encrypts
+every credential stored in D1: each number's access token and app secret, and
+each tenant's Cálidda password. The credentials themselves are entered on the
+dashboard or the `account` command, not in `.dev.vars` or `wrangler secret`.
 
 In production `wrangler deploy` refuses to deploy while the secret is missing.
 

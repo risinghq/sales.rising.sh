@@ -27,6 +27,8 @@ export type ChannelAccount = {
   status: "active" | "pending" | "disabled";
   has_access_token: boolean;
   has_app_secret: boolean;
+  /** `signup` when the business connected it in Meta's dialog. */
+  connection: "manual" | "signup";
   verify_token: string | null;
   webhook_url: string;
 };

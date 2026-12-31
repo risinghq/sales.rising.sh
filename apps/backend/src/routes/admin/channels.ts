@@ -1,6 +1,12 @@
 import { Hono } from "hono";
 import { pathParam, type JsonBody } from "../../lib/http.ts";
+import { signupApp } from "../../adapters/meta/signup.ts";
 import { ChannelAccountService } from "../../domains/channels/accounts.ts";
+import {
+  activateSignup,
+  finishSignup,
+  startSignup,
+} from "../../domains/channels/signup.ts";
 import { isEncryptionAvailable } from "../../platform/crypto/secrets.ts";
 import { logAction } from "../../platform/audit/logger.ts";
 import {
@@ -31,7 +37,9 @@ async function present(account: ChannelAccount) {
     label: account.label,
     status: account.status,
     has_access_token: account.access_token_secret_id !== null,
-    has_app_secret: account.app_secret_secret_id !== null,
+    has_app_secret:
+      account.connection === "signup" || account.app_secret_secret_id !== null,
+    connection: account.connection,
     verify_token: await ChannelAccountService.getVerifyToken(account),
     webhook_url:
       account.channel_type === "instagram"
@@ -69,9 +77,9 @@ channels.get("/", async (c) => {
 
 /**
  * Claiming a number routes its inbound traffic to the acting tenant, and this
- * application cannot check who owns it on Meta's side. VendeYa onboards numbers
- * as a managed service, so only a platform operator creates one. A tenant admin
- * keeps the list and the PATCH, which reach only the tenant's own numbers.
+ * application cannot check who owns it on Meta's side, so only a platform
+ * operator types one in. A tenant admin connects a number through Meta's
+ * dialog instead, where Meta checks the owner.
  */
 channels.post("/", requirePlatformOperator, async (c) => {
   const user = c.get("user");
@@ -135,6 +143,50 @@ channels.post("/", requirePlatformOperator, async (c) => {
   );
 
   return c.json(await present(account), 201);
+});
+
+/** Where the person shares their number, and the state Meta hands back with it. */
+channels.post("/whatsapp/dialog", (c) => {
+  const app = signupApp();
+  if (!app || !isEncryptionAvailable()) {
+    return c.json({ error: "WhatsApp signup is not set up" }, 503);
+  }
+  return c.json(startSignup(app));
+});
+
+channels.post("/whatsapp/connect", async (c) => {
+  const user = c.get("user");
+  const tenantId = activeTenantId(c);
+  const app = signupApp();
+  if (!app || !isEncryptionAvailable()) {
+    return c.json({ error: "WhatsApp signup is not set up" }, 503);
+  }
+
+  const { code } = await c.req.json<JsonBody>();
+  if (typeof code !== "string" || !code) {
+    return c.json({ error: "code is required" }, 400);
+  }
+
+  const { accounts, problem } = await finishSignup(app, tenantId, code);
+
+  for (const account of accounts) {
+    await logAction(
+      { userId: user.id, tenantId },
+      "create_channel_account",
+      "channel_account",
+      account.id,
+      {
+        phoneNumberId: account.phone_number_id,
+        wabaId: account.waba_id,
+        channelType: account.channel_type,
+      },
+    );
+  }
+
+  return c.json({
+    accounts: await Promise.all(accounts.map(present)),
+    problem,
+  });
 });
 
 channels.patch("/:id", async (c) => {
@@ -203,6 +255,18 @@ channels.patch("/:id", async (c) => {
       },
       400,
     );
+  }
+
+  // Meta has to point the number here before it can work, so a number the
+  // business connected itself turns active only through that.
+  if (body.status === "active" && account.connection === "signup") {
+    const problem = await activateSignup(account);
+    if (problem) {
+      return c.json(
+        { error: "Meta did not activate the number", code: problem },
+        502,
+      );
+    }
   }
 
   await ChannelAccountService.update(account, {

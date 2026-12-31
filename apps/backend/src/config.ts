@@ -12,6 +12,14 @@ export function publicOrigin(): string {
   );
 }
 
+/**
+ * The secret of the Meta app businesses connect WhatsApp through, or null. It
+ * is optional, so it is not in the generated `Env`.
+ */
+export function metaAppSecret(): string | null {
+  return (env as { META_APP_SECRET?: string }).META_APP_SECRET?.trim() || null;
+}
+
 export function isProduction(): boolean {
   return env.ENVIRONMENT === "production";
 }

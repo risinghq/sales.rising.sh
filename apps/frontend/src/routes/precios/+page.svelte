@@ -86,7 +86,7 @@ const questions = [
   {
     question: "¿Puedo usar mi número de WhatsApp actual?",
     answer:
-      "Sí. Al crear tu cuenta, el equipo de VendeYa te ayuda a conectar tu número.",
+      "Sí. Si ya lo usas en WhatsApp Business, lo conectas desde el panel y lo conservas en tu celular con tus chats.",
   },
   {
     question: "¿Puedo cancelar cuando quiera?",
