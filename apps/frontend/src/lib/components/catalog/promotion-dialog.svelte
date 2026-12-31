@@ -154,7 +154,7 @@ async function remove({ id }: Promotion): Promise<boolean> {
 		<div class="preview" aria-live="polite">
 			{#if rule}
 				<p>El asistente la ofrecerá como <strong>{describeRule(rule)}</strong>.</p>
-				{#if example}<p data-warning={example.saves ? undefined : ""}>{example.text}</p>{/if}
+				{#if example}<p data-warning={example.warns ? "" : undefined}>{example.text}</p>{/if}
 			{/if}
 		</div>
 	</form>

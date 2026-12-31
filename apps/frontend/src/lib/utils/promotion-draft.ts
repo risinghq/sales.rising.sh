@@ -119,7 +119,7 @@ export function promotionBody(draft: PromotionDraft) {
 }
 
 /** The promotion at work on one product, so its writer can check the sums. */
-export type PromotionExample = { text: string; saves: boolean };
+export type PromotionExample = { text: string; warns: boolean };
 
 /**
  * What one covered product costs with the draft, or null while there is no
@@ -146,19 +146,29 @@ export function promotionExample(
       return { row, saved: discount?.cents ?? 0 };
     });
 
-  const shown = priced.find(({ saved }) => saved > 0) ?? priced[0];
-  if (!shown) return null;
+  const [first] = priced;
+  if (!first) return null;
 
-  const { row, saved } = shown;
+  // The product that loses the most is where a mistyped price shows.
+  const share = ({ row, saved }: typeof first) =>
+    saved / (row.price_cents || 1);
+  const { row, saved } = priced.reduce((most, next) =>
+    share(next) > share(most) ? next : most,
+  );
   const full = row.price_cents * body.units;
   const item = `${body.units} × ${variantLabel(row)}`;
-  return saved > 0
+  if (saved === 0) {
+    return {
+      text: `${item} ya cuesta S/ ${formatCents(full)}. Con «${describeRule(body)}» nadie ahorra.`,
+      warns: true,
+    };
+  }
+
+  const text = `${item}: S/ ${formatCents(full - saved)} en vez de S/ ${formatCents(full)}.`;
+  return saved > full / 2
     ? {
-        text: `${item}: S/ ${formatCents(full - saved)} en vez de S/ ${formatCents(full)}.`,
-        saves: true,
+        text: `${text} Es menos de la mitad: revisa el precio y los productos.`,
+        warns: true,
       }
-    : {
-        text: `${item} ya cuesta S/ ${formatCents(full)}. Con «${describeRule(body)}» nadie ahorra.`,
-        saves: false,
-      };
+    : { text, warns: false };
 }
