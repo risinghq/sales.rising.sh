@@ -1,8 +1,10 @@
 <script lang="ts">
 import { CallToAction, FAQ, Pricing } from "@risinghq/ui/svelte/blocks";
 import { LinkButton } from "@risinghq/ui/svelte/button";
+import { Comparison } from "@risinghq/ui/svelte/comparison";
 import { Copy, Heading, Lead, Section } from "@risinghq/ui/svelte/section";
 import Contact from "#lib/components/marketing/contact.svelte";
+import MessageCosts from "#lib/components/marketing/message-costs.svelte";
 import Site from "#lib/components/marketing/site.svelte";
 import PageTitle from "#lib/components/shared/page-title.svelte";
 import type { PageData } from "./$types";
@@ -56,6 +58,41 @@ const plans = [
       "Soporte prioritario",
     ],
     action: start,
+  },
+];
+
+const comparison = [
+  {
+    title: "Tu operación",
+    rows: [
+      { label: "Números de WhatsApp", cells: ["1", "3", "Ilimitados"] },
+      { label: "Productos", cells: ["300", "Ilimitados", "Ilimitados"] },
+      { label: "Usuarios del equipo", cells: ["2", "6", "Ilimitados"] },
+    ],
+  },
+  {
+    title: "Vender y cobrar",
+    rows: [
+      { label: "Asistente que toma pedidos", cells: true },
+      { label: "Entiende fotos y notas de voz", cells: true },
+      { label: "Links de pago TAYPI", cells: true },
+      { label: "Pedidos, envíos y stock por almacén", cells: true },
+      { label: "Catálogo desde Excel o CSV", cells: true },
+    ],
+  },
+  {
+    title: "Crecer",
+    rows: [
+      { label: "Reportes de ventas", cells: [false, true, true] },
+      { label: "Campañas y recordatorios", cells: [false, true, true] },
+      {
+        label: "Mensajes y comentarios de Instagram",
+        cells: [false, true, true],
+      },
+      { label: "Sincronización con Shopify", cells: [false, false, true] },
+      { label: "Ventas por anuncio de Meta", cells: [false, false, true] },
+      { label: "Soporte prioritario", cells: [false, false, true] },
+    ],
   },
 ];
 
@@ -130,24 +167,16 @@ const questions = [
 
 	<Pricing {plans} />
 
-	<div class="ui-page">
-		<p>
-			Cada tienda conecta su propia clave de OpenAI, así que el uso del modelo lo
-			cobra OpenAI y no VendeYa. Los mensajes de WhatsApp los cobra Meta según su
-			tarifa.
-		</p>
-	</div>
+	<Comparison
+		title="Compara los planes"
+		label="Qué incluye"
+		plans={plans.map((plan) => plan.name)}
+		groups={comparison}
+	/>
+
+	<MessageCosts />
 
 	<FAQ title="Preguntas frecuentes" items={questions} />
 
 	<CallToAction title="¿Te queda una duda?" lead={contact} actions={startLarge} />
 </Site>
-
-<style>
-	p {
-		max-width: 48rem;
-		color: var(--fg-muted);
-		font-size: var(--text-sm);
-		text-wrap: pretty;
-	}
-</style>

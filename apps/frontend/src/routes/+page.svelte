@@ -8,6 +8,7 @@ import {
 import { LinkButton } from "@risinghq/ui/svelte/button";
 import { Copy, Heading, Pair, Section } from "@risinghq/ui/svelte/section";
 import Contact from "#lib/components/marketing/contact.svelte";
+import SaleDemo from "#lib/components/marketing/sale-demo.svelte";
 import Site from "#lib/components/marketing/site.svelte";
 import PageTitle from "#lib/components/shared/page-title.svelte";
 import type { PageData } from "./$types";
@@ -21,7 +22,7 @@ const steps = [
   },
   {
     title: "El asistente atiende",
-    text: "Responde en WhatsApp con el precio y el stock reales, envía las fotos de la variante exacta y toma el pedido.",
+    text: "Responde con el precio y el stock reales, mira las fotos que le mandan, entiende notas de voz y toma el pedido.",
   },
   {
     title: "Cobra y entrega",
@@ -60,6 +61,8 @@ const included = [
 	<img src="/landing/{name}.webp" {alt} width="1600" height="1000" decoding="async" />
 {/snippet}
 
+{#snippet demo()}<SaleDemo />{/snippet}
+
 {#snippet conversation()}
 	{@render picture(
 		"conversacion",
@@ -96,7 +99,8 @@ const included = [
 		title="Vende por WhatsApp sin vivir pegado al celular"
 		lead="Un asistente atiende a tus clientes con el precio y el stock reales de tu catálogo, toma el pedido y cobra con un link de pago. Tú solo entregas."
 		actions={startOrCompare}
-		media={conversation}
+		layout="split"
+		media={demo}
 	/>
 
 	<Steps title="Así funciona" items={steps} />
@@ -107,8 +111,13 @@ const included = [
 		items={[
 			{
 				title: "Del mensaje al pedido, sin que intervengas",
-				text: "El asistente toma el pedido, reserva el stock y envía el link de pago. En el panel ves qué falta confirmar, cobrar y despachar. Y cuando hace falta, una persona toma el chat y se lo devuelve al asistente después.",
+				text: "El asistente toma el pedido, reserva el stock y envía el link de pago. En el panel ves qué falta confirmar, cobrar y despachar.",
 				media: orders,
+			},
+			{
+				title: "Toma el chat cuando quieras",
+				text: "Lees cada conversación mientras ocurre, con las fotos y las notas de voz del cliente. Si algo necesita a una persona, el chat pasa a Por atender con el motivo. Respondes tú y se lo devuelves al asistente después.",
+				media: conversation,
 			},
 			{
 				title: "Tu catálogo es la verdad",
