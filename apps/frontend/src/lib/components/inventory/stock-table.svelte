@@ -129,14 +129,14 @@ function matches(row: StockRow, query: string) {
 		font-weight: var(--weight-medium);
 	}
 
-	/* The heading names the number; a stacked row on a phone has no heading. */
-	@media (min-width: 48rem) {
+	/* The heading names the number; a stacked row has no heading. */
+	@container table (width >= 40rem) {
 		.unit {
 			display: none;
 		}
 	}
 
-	@media (max-width: 47.99rem) {
+	@container table (width < 40rem) {
 		.none {
 			display: none;
 		}

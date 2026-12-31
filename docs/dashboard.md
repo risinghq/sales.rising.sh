@@ -28,22 +28,20 @@ it:
 Components call the API with `fetchApi` from
 [`lib/utils/api.ts`](../apps/frontend/src/lib/utils/api.ts), a thin `fetch`
 wrapper that throws `ApiError` with the backend's `error` text on a non-2xx.
-Server loads use SvelteKit's `fetch` and copy the `session` cookie into the
-request by hand:
+Server loads read the API with `readApi` from
+[`lib/server/read-api.ts`](../apps/frontend/src/lib/server/read-api.ts):
 
 ```ts
 // routes/dashboard/[tenantId=uuid]/catalog/+page.server.ts
-export const load: PageServerLoad = async ({ cookies, fetch }) => {
-  const sessionToken = cookies.get("session");
-  // ...
-  const res = await fetch("/api/catalog/products", {
-    headers: { cookie: `session=${sessionToken}` },
-  });
+export const load: PageServerLoad = async ({ fetch }) => ({
+  products: await readApi<Product[]>(fetch, "/api/catalog/products"),
+});
 ```
 
 A load must use the `fetch` it is given. The global `fetch` cannot resolve a
-relative `/api/...` URL on the server and throws. Most loads catch the error and
-return empty data, so the page renders as if there were nothing to show.
+relative `/api/...` URL on the server and throws. That `fetch` also carries the
+session cookie. When the API refuses or fails, `readApi` throws, and the error
+page says so with a way to try again.
 
 ## How auth state decides what renders
 

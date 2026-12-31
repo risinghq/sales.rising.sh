@@ -8,10 +8,6 @@ import { readApi } from "#lib/server/read-api.js";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ params, fetch }) => {
-  if (params.id === "new") {
-    return { product: null, variants: [], images: [], stock: [] };
-  }
-
   const id = encodeURIComponent(params.id);
   const [product, variants, images, stock] = await Promise.all([
     readApi<Product>(fetch, `/api/catalog/products/${id}`),
