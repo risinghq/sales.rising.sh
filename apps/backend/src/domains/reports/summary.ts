@@ -32,8 +32,8 @@ function scoped(tenantId: string | null, column: string) {
     tenantId ? tenantScope(tenantId, column)(eb) : inOpenTenants(eb, column);
 }
 
-/** Conversations a customer wrote to in the range, by business and Lima day when `byDay`. */
-function inboundContacts({ tenantId, startMs, endMs }: Range) {
+/** The messages customers wrote in the range, each with its conversation. */
+export function inboundContacts({ tenantId, startMs, endMs }: Range) {
   return db
     .selectFrom("messages as m")
     .innerJoin("conversations as c", (join) =>

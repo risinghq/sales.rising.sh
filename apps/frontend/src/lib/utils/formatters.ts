@@ -37,6 +37,11 @@ const LIMA_DAY = new Intl.DateTimeFormat("es-PE", {
   month: "short",
 });
 
+/** A calendar date `YYYY-MM-DD` as "26 dic". */
+export function formatDay(date: string): string {
+  return LIMA_DAY.format(new Date(`${date}T12:00:00-05:00`));
+}
+
 const DAY_MS = 86_400_000;
 
 /** A recent moment as people say it: the hour today, "Ayer", or "26 dic". */

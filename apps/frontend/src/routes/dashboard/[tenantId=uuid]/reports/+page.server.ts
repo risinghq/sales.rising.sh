@@ -1,14 +1,13 @@
-import type { PageServerLoad } from "./$types";
 import { redirect } from "@sveltejs/kit";
+import { readReport } from "#lib/server/read-report.js";
+import type { PageServerLoad } from "./$types";
 
 const REPORT_ROLES = ["admin", "developer", "supervisor"];
 
-export const load: PageServerLoad = async ({ locals, fetch, params }) => {
+export const load: PageServerLoad = ({ locals, params, fetch, url }) => {
   if (!locals.user?.role || !REPORT_ROLES.includes(locals.user.role)) {
     redirect(303, `/dashboard/${params.tenantId}`);
   }
 
-  const res = await fetch("/api/reports/today-count").catch(() => null);
-  const data = res?.ok ? await res.json<{ count: number }>() : null;
-  return { todayCount: data?.count ?? 0 };
+  return readReport({ fetch, url }, "/api/reports/summary");
 };

@@ -4,9 +4,9 @@ import type {
   OrderStatus,
   PaymentState,
 } from "@vendeya/types";
-import { limaDateString, limaDayBounds } from "../../db/query.ts";
-import { db, tenantScope } from "../../db/index.ts";
+import { limaDateString } from "../../db/query.ts";
 import { OrderReads } from "../orders/index.ts";
+import { inboundContacts } from "./summary.ts";
 
 type ActivityReportParams = {
   tenantId: string;
@@ -68,57 +68,47 @@ export const ReportService = {
   generateActivityReport: async (params: ActivityReportParams) => {
     const { tenantId, startDate, endDate } = params;
 
-    const conversations = await db
-      .selectFrom("conversations as cv")
-      .leftJoin("users as u", "u.id", "cv.assigned_agent")
+    const conversations = await inboundContacts({
+      tenantId,
+      startMs: startDate.getTime(),
+      endMs: endDate.getTime(),
+    })
+      .leftJoin("users as u", "u.id", "c.assigned_agent")
       .select((eb) => [
-        "cv.phone_number",
-        "cv.status",
-        "cv.handover_reason",
-        "cv.last_activity_at",
+        "c.phone_number",
+        "c.status",
+        "c.handover_reason",
         "u.name as agent_name",
+        eb.fn.countAll<number>().as("messages"),
+        eb.fn.max<number>("m.created_at").as("last_message_at"),
         eb
-          .selectFrom("customers as c")
-          .select("c.name")
-          .whereRef("c.tenant_id", "=", "cv.tenant_id")
-          .whereRef("c.phone", "=", "cv.phone_number")
+          .selectFrom("customers as cu")
+          .select("cu.name")
+          .whereRef("cu.tenant_id", "=", "c.tenant_id")
+          .whereRef("cu.phone", "=", "c.phone_number")
           .limit(1)
           .as("customer_name"),
       ])
-      .where(tenantScope(tenantId, "cv.tenant_id"))
-      .where("cv.is_simulation", "=", 0)
-      .where("cv.last_activity_at", ">=", startDate.getTime())
-      .where("cv.last_activity_at", "<=", endDate.getTime())
-      .orderBy("cv.last_activity_at", "desc")
+      .groupBy(["m.channel_account_id", "m.phone_number"])
+      .orderBy("last_message_at", "desc")
       .execute();
 
     const rows = conversations.map((conv, index) => ({
       "#": index + 1,
       Teléfono: conv.phone_number,
       Cliente: conv.customer_name ?? "",
+      Mensajes: conv.messages,
+      "Último mensaje": limaTime(conv.last_message_at),
       Atiende: CONVERSATION_STATUS_LABELS[conv.status as ConversationStatus],
       Agente: conv.agent_name ?? "",
       "Motivo de derivación": conv.handover_reason ?? "",
-      "Última actividad": limaTime(conv.last_activity_at),
     }));
 
     return workbookOf(
       rows,
-      [5, 15, 25, 10, 20, 30, 20],
+      [5, 15, 25, 10, 22, 10, 20, 30],
       limaDateString(startDate.getTime()),
     );
-  },
-
-  getTodayContactCount: async (tenantId: string) => {
-    const [startTimestamp] = limaDayBounds();
-    const row = await db
-      .selectFrom("conversations")
-      .select((eb) => eb.fn.countAll<number>().as("count"))
-      .where(tenantScope(tenantId))
-      .where("is_simulation", "=", 0)
-      .where("last_activity_at", ">=", startTimestamp)
-      .executeTakeFirstOrThrow();
-    return Number(row.count);
   },
 
   generateOrderReport: async (params: OrderReportParams) => {
@@ -129,17 +119,18 @@ export const ReportService = {
       endMs: endDate?.getTime(),
     });
 
-    const soles = (cents: number) => `S/ ${(cents / 100).toFixed(2)}`;
+    // Numbers, so a spreadsheet can add them up.
+    const soles = (cents: number) => cents / 100;
     const rows = orders.map((order) => ({
       Pedido: order.number,
       Cliente: order.customer_name,
       Teléfono: order.customer_phone ?? "",
       Estado: ORDER_STATUS_LABELS[order.status],
       Pago: PAYMENT_STATE_LABELS[order.payment_state],
-      Subtotal: soles(order.subtotal_cents),
-      Envío: soles(order.delivery_fee_cents),
-      Total: soles(order.total_cents),
-      Pagado: soles(order.paid_cents),
+      "Subtotal (S/)": soles(order.subtotal_cents),
+      "Envío (S/)": soles(order.delivery_fee_cents),
+      "Total (S/)": soles(order.total_cents),
+      "Pagado (S/)": soles(order.paid_cents),
       Origen: order.source === "assistant" ? "Asistente" : "Equipo",
       Fecha: limaTime(order.created_at),
     }));

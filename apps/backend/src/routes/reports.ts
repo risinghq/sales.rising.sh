@@ -20,11 +20,6 @@ reports.use(
   requireRole("admin", "developer", "supervisor"),
 );
 
-reports.get("/today-count", async (c) => {
-  const count = await ReportService.getTodayContactCount(activeTenantId(c));
-  return c.json({ count });
-});
-
 /** Longest range the summary answers, so its day series stays a page long. */
 const SUMMARY_MAX_DAYS = 366;
 
