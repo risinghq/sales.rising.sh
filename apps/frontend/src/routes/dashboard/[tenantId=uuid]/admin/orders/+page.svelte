@@ -9,7 +9,7 @@ import type { PageData } from "./$types";
 let { data }: { data: PageData } = $props();
 </script>
 
-<Page title="Administración" width="narrow">
+<Page icon="sliders" title="Administración" width="narrow">
 	<AdminTabs />
 
 	<div class="parts">

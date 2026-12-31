@@ -9,13 +9,14 @@ import { searchable } from "#lib/utils/search-text.js";
 import { CAMPAIGN_STATUS, readableName } from "./labels.js";
 
 type Props = {
+  views: Snippet;
   rows: CampaignSummary[];
   onopen: (campaign: CampaignSummary) => void;
   /** What the list says before the first campaign. */
   first: Snippet;
 };
 
-let { rows, onopen, first }: Props = $props();
+let { views, rows, onopen, first }: Props = $props();
 
 /** The counts sit beside the campaign, since a column names a field of its row. */
 type Row = CampaignSummary & CampaignSummary["results"];
@@ -43,6 +44,8 @@ const matches = (row: Row, query: string) =>
 </script>
 
 <DataTable
+	variant="flush"
+	{views}
 	label="Campañas"
 	rows={table}
 	{columns}

@@ -1,16 +1,18 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import {
-  Logo,
   Sidebar,
   SidebarLink,
   SidebarSection,
 } from "@risinghq/ui/svelte/shell";
+import { Avatar } from "@risinghq/ui/svelte/avatar";
 import { page } from "$app/state";
 import Icon from "#lib/components/ui/icon.svelte";
 import { auth } from "#lib/state/auth.svelte.js";
 import { roleLabel } from "#lib/utils/roles.js";
 import { SUPPORT } from "#lib/utils/support.js";
+import Brand from "./brand.svelte";
+import NavIcon from "./nav-icon.svelte";
 import { isCurrent, type NavSection } from "./navigation.js";
 
 let {
@@ -28,6 +30,7 @@ let {
 } = $props();
 
 const visible = $derived(sections.filter((s) => s.items.length > 0));
+const personName = $derived(auth.user?.name || auth.user?.email || "");
 const role = $derived(
   auth.isPlatformOperator
     ? "Operador de plataforma"
@@ -36,13 +39,14 @@ const role = $derived(
 </script>
 
 {#snippet person()}
-	<span class="name">{auth.user?.name || auth.user?.email}</span>
+	<span class="face" aria-hidden="true"><Avatar name={personName} size="sm" /></span>
+	<span class="name">{personName}</span>
 	<span class="role">{role}</span>
 {/snippet}
 
 <Sidebar>
 	<header>
-		<Logo href={home}>vendeya</Logo>
+		<Brand href={home} />
 	</header>
 
 	<div class="scope">{@render scope()}</div>
@@ -51,7 +55,7 @@ const role = $derived(
 		<SidebarSection title={section.title ?? undefined}>
 			{#each section.items as item (item.href)}
 				<SidebarLink href={item.href} current={isCurrent(item, page.url.pathname)} count={item.count}>
-					{#snippet icon()}<Icon name={item.icon} />{/snippet}
+					{#snippet icon()}<NavIcon name={item.icon} />{/snippet}
 					{item.label}
 				</SidebarLink>
 			{/each}
@@ -157,10 +161,16 @@ const role = $derived(
 	.account .person {
 		display: grid;
 		flex: 1;
-		gap: 0;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: center;
+		column-gap: var(--space-2);
 		min-width: 0;
 		padding: var(--space-1) var(--space-2);
 		line-height: 1.35;
+	}
+
+	.face {
+		grid-row: span 2;
 	}
 
 	.name,

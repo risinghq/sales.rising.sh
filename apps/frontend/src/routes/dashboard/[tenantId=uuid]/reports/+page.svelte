@@ -9,7 +9,7 @@ import type { PageProps } from "./$types";
 let { data }: PageProps = $props();
 </script>
 
-<Page title="Reportes">
+<Page icon="chart" title="Reportes">
 	<div class="report">
 		<div><ReportOverview summary={data.summary} days={data.days} /></div>
 

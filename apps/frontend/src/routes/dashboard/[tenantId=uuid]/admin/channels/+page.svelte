@@ -14,7 +14,7 @@ import type { PageData } from "./$types";
 let { data }: { data: PageData } = $props();
 </script>
 
-<Page title="Administración" width="narrow" actions={auth.isPlatformOperator ? add : undefined}>
+<Page icon="sliders" title="Administración" width="narrow" actions={auth.isPlatformOperator ? add : undefined}>
 	<AdminTabs />
 
 	{#if data.accounts.length === 0}

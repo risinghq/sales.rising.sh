@@ -50,7 +50,7 @@ const columns: Column<AssistantCall>[] = [
 ];
 </script>
 
-<Page title="Asistente">
+<Page icon="bot" title="Asistente">
 	<AssistantTabs />
 	<QueueTabs label="Resultado" tabs={results} />
 

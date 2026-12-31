@@ -111,8 +111,10 @@ async function decline() {
 	{/snippet}
 
 	<Inbox conversations={data.conversations} selected={key}>
-		<ConversationFacts {conversation} order={data.order} />
+		<div class="chat">
+			<ConversationFacts {conversation} order={data.order} />
 
+			<div class="thread">
 		{#key key}
 			<MessageThread messages={thread.messages} />
 		{/key}
@@ -136,10 +138,38 @@ async function decline() {
 				<Button variant="primary" onclick={() => takeOverConversation(context)}>Responder yo</Button>
 			</div>
 		{/if}
+			</div>
+		</div>
 	</Inbox>
 </Page>
 
 <style>
+	.chat {
+		display: grid;
+		flex: 1;
+		grid-template-rows: auto minmax(0, 1fr);
+		min-height: 0;
+	}
+
+	.thread {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		min-height: 0;
+	}
+
+	/* The customer sits beside the chat when both fit. */
+	@media (min-width: 72rem) {
+		.chat {
+			grid-template-columns: minmax(0, 1fr) 18rem;
+			grid-template-rows: minmax(0, 1fr);
+		}
+
+		.thread {
+			grid-area: 1 / 1;
+		}
+	}
+
 	.next {
 		display: flex;
 		flex: none;

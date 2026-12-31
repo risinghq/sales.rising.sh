@@ -5,8 +5,9 @@ This page owns the visual rules of the dashboard and the public pages.
 
 Controls, tables, dialogs, the page frame and the marketing blocks come from the
 kit, [`@risinghq/ui`](https://ui.rising.sh). VendeYa sets only what makes them
-its own. A screen is quiet: gray surfaces, one accent, and colour only where it
-carries meaning.
+its own: the colours and lettering of a painted market sign on the public pages,
+and a quiet, dense work surface in the dashboard. There, colour belongs to
+icons, faces, pictures and the state of a thing.
 
 ## Where a style lives
 
@@ -49,10 +50,11 @@ gives the larger ones.
 
 ### Type
 
-Inter is the sans font. Geist Mono is for identifiers a person copies or
-compares: ids, emails, phone numbers and JSON. Money, counts and dates are sans
-with `tabular-nums`, and money aligns to the end of its column. Text is sentence
-case. Do not uppercase labels.
+Bricolage Grotesque is for the logo, the titles of the public pages and a large
+number. Inter is for everything a person reads or works in. Geist Mono is for
+identifiers a person copies or compares: ids, emails, phone numbers and JSON.
+Money, counts and dates are sans with `tabular-nums`, and money aligns to the
+end of its column. Text is sentence case. Do not uppercase labels.
 
 ## Layout
 
@@ -60,13 +62,19 @@ The dashboard layout draws the sidebar at 48rem and up. Below that it draws a
 tab bar at the bottom. Every page renders inside
 [`Page`](../apps/frontend/src/lib/components/shared/page.svelte), which puts the
 page's name and its one main action in the top bar. The name is the `h1`, so
-headings inside the page start at `h2`.
+headings inside the page start at `h2`. `icon` is the same icon the menu shows
+for that page.
+
+A `list` page gives its table `variant="flush"` and puts the page's views in the
+table's `views`. A view that is not a table goes in `ViewPanel`, so the bar
+stays where it was.
 
 | `width`  | Use                                                       |
 | -------- | --------------------------------------------------------- |
 | `wide`   | A list or a report. The default                           |
 | `narrow` | A single column: a form, a record, the account            |
 | `fill`   | A pane that scrolls inside itself, such as a conversation |
+| `list`   | A table that fills the page, with its views in one bar    |
 
 A page never sets its own maximum width or page padding. No page scrolls
 sideways at 320 px, and a control is at least 44 px tall on a touch screen. A
@@ -79,12 +87,20 @@ login, invitations and payment links use
 
 ## Shared parts
 
+A person is the kit's `Person`: a face, or initials on a tint that is always the
+same for that name. A product or a business is the same part with
+`shape="square"`.
+
 Look in the kit first, then in
 [`lib/components/shared/`](../apps/frontend/src/lib/components/shared/).
 
 | Part                               | Use                                                           |
 | ---------------------------------- | ------------------------------------------------------------- |
 | `QueueTabs`                        | The work queues above a list, with their counts               |
+| `ViewPanel`                        | A view of a `list` page that is not a table                   |
+| `NavIcon`                          | A page's icon in its own colour, in the menu and on the page  |
+| `OrderStatus`                      | The state of an order: a shape and a word, never colour alone |
+| `Brand`                            | The logo, drawn for the ground it stands on                   |
 | `Record`, `RecordSection`, `Facts` | The page of one order, customer or member                     |
 | `ListDetail`                       | A list beside the item that is open; one at a time on a phone |
 | `SettingRows`, `SettingRow`        | Settings: what it is on the left, the control on the right    |

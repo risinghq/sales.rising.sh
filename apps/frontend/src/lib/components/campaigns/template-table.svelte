@@ -2,6 +2,7 @@
 import type { MessageTemplate } from "@vendeya/types";
 import { type Column, DataTable } from "@risinghq/ui/svelte/data-table";
 import { Badge, EmptyState } from "@risinghq/ui/svelte/elements";
+import type { Snippet } from "svelte";
 import { searchable } from "#lib/utils/search-text.js";
 import {
   CATEGORY_LABEL,
@@ -11,11 +12,12 @@ import {
 } from "./labels.js";
 
 type Props = {
+  views: Snippet;
   rows: MessageTemplate[];
   onopen: (template: MessageTemplate) => void;
 };
 
-let { rows, onopen }: Props = $props();
+let { views, rows, onopen }: Props = $props();
 
 const columns: Column<MessageTemplate>[] = [
   { key: "name", header: "Plantilla", line: 1, cell: nameCell },
@@ -38,6 +40,8 @@ const matches = (row: MessageTemplate, query: string) =>
 </script>
 
 <DataTable
+	variant="flush"
+	{views}
 	label="Plantillas"
 	{rows}
 	{columns}

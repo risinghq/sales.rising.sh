@@ -22,7 +22,7 @@ let { label, isOpen, list, children }: Props = $props();
 	.panes {
 		display: grid;
 		flex: 1;
-		grid-template-columns: 18rem minmax(0, 1fr);
+		grid-template-columns: 20rem minmax(0, 1fr);
 		grid-template-rows: minmax(0, 1fr);
 		min-height: 0;
 	}

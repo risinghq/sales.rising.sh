@@ -8,11 +8,32 @@ import MovementLog from "#lib/components/inventory/movement-log.svelte";
 import StockLocations from "#lib/components/inventory/stock-locations.svelte";
 import StockTable from "#lib/components/inventory/stock-table.svelte";
 import Page from "#lib/components/shared/page.svelte";
+import QueueTabs from "#lib/components/shared/queue-tabs.svelte";
+import ViewPanel from "#lib/components/shared/view-panel.svelte";
 import { auth } from "#lib/state/auth.svelte.js";
 import { businessPath } from "#lib/state/business.svelte.js";
 import type { PageData } from "./$types";
 
 let { data }: { data: PageData } = $props();
+
+const VIEWS = [
+  { id: "stock", label: "Stock" },
+  { id: "movimientos", label: "Movimientos" },
+  { id: "ubicaciones", label: "Ubicaciones" },
+] as const;
+
+/** A view the address does not name falls back to the first. */
+const view = $derived(
+  VIEWS.find(({ id }) => id === page.url.searchParams.get("vista"))?.id ??
+    "stock",
+);
+const tabs = $derived(
+  VIEWS.map(({ id, label }) => ({
+    label,
+    href: businessPath(`/inventario?vista=${id}`),
+    isCurrent: id === view,
+  })),
+);
 
 // A product page links here with `?variant=` to change that variant's stock.
 const linkedVariant = page.url.searchParams.get("variant");
@@ -43,15 +64,22 @@ async function showLocation(locationId: string | null) {
 }
 </script>
 
-<Page title="Inventario">
+<Page icon="warehouse" title="Inventario" width="list">
 	{#snippet actions()}
 		{#if auth.canEditCatalog && data.rows.length > 0}
 			<Button size="sm" variant="primary" onclick={() => openMovement()}>Registrar movimiento</Button>
 		{/if}
 	{/snippet}
 
-	<div>
+	{#if view === "movimientos"}
+		<MovementLog {views} movements={data.movements} rows={data.rows} locations={data.locations} />
+	{:else if view === "ubicaciones"}
+		<ViewPanel {views} width="narrow">
+			<StockLocations locations={data.locations} canAdd={auth.canEditCatalog} />
+		</ViewPanel>
+	{:else}
 		<StockTable
+			{views}
 			rows={data.rows}
 			locations={data.locations}
 			locationId={data.locationId}
@@ -59,20 +87,9 @@ async function showLocation(locationId: string | null) {
 			onlocation={showLocation}
 			onopen={auth.canEditCatalog ? openMovement : undefined}
 		/>
-		{#if data.movements.length > 0}
-			<MovementLog movements={data.movements} rows={data.rows} locations={data.locations} />
-		{/if}
-		{#if data.rows.length > 0}
-			<StockLocations locations={data.locations} canAdd={auth.canEditCatalog} />
-		{/if}
-	</div>
+	{/if}
 </Page>
 
-<MovementDialog bind:open={isMoving} rows={data.rows} locations={data.locations} {start} />
+{#snippet views()}<QueueTabs label="Inventario" {tabs} />{/snippet}
 
-<style>
-	div {
-		display: grid;
-		gap: var(--space-8);
-	}
-</style>
+<MovementDialog bind:open={isMoving} rows={data.rows} locations={data.locations} {start} />
