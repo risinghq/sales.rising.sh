@@ -99,8 +99,8 @@ work in two businesses, and a link names the business it points into.
 - `/dashboard` holds no business. It opens the business the session last named,
   else a member's only business, else lists the businesses to pick from.
 - `(platform)/` holds the pages of VendeYa's own staff, which belong to no
-  business: Negocios, Reportes, Historial, Proveedores and Ajustes, with their
-  own sidebar.
+  business: Negocios, Reportes, Historial, Crédito and Ajustes, with their own
+  sidebar.
 - `[...path]` catches a link from before the business was in the URL, such as
   `/dashboard/orders/42` in a WhatsApp alert, and opens it in the business last
   named.
@@ -127,7 +127,7 @@ routes/
       negocios/                     businesses: create, open
       reports/                      reports across businesses
       historial/                    what changed outside any business
-      providers/                    DNI lookup and provider checks
+      providers/                    Consulta de crédito: one DNI lookup
       ajustes/                      Power BI and the provider switches
     [tenantId=uuid]/                one business, named by the URL
       +page.svelte                  home: setup checklist and warnings
@@ -165,10 +165,12 @@ A page under `dashboard/[tenantId=uuid]/` needs three things:
    gets a tab in
    [`admin-tabs.svelte`](../apps/frontend/src/lib/components/admin/admin-tabs.svelte)
    instead. A platform page goes under `(platform)/` and in
-   [`platform-sidebar.svelte`](../apps/frontend/src/lib/components/shared/platform-sidebar.svelte).
-3. **A title.** `<PageTitle title="..." />` sets the tab title, and
-   `<PageHeader>` draws the visible heading inside the page container that
-   [docs/design.md](./design.md) describes.
+   [`platform-nav.ts`](../apps/frontend/src/lib/components/shared/platform-nav.ts),
+   which the sidebar and the phone tabs both read.
+3. **A title.** `<Page title="...">` from
+   [`page.svelte`](../apps/frontend/src/lib/components/shared/page.svelte) sets
+   the tab title and draws the heading in the top bar, so the content starts at
+   `h2`.
 
 The backend route it calls needs its own `requireRole`. The page guard only
 hides the page.
@@ -178,31 +180,33 @@ Conventions the pages follow:
 - Svelte 5 runes: `$props()` with a `Props` type, `$state`, `$derived`, callback
   props, snippets.
 - Mutations are client-side `fetchApi` calls with feedback through `toast` from
-  [`lib/state/toast.svelte.ts`](../apps/frontend/src/lib/state/toast.svelte.ts).
-  No page uses form actions.
+  `@risinghq/ui/svelte/toast`. No page uses form actions.
 - Dates and money go through
   [`lib/utils/formatters.ts`](../apps/frontend/src/lib/utils/formatters.ts),
   which formats for `es-PE` in `America/Lima`. Prices are written
   `S/ {formatPrice(x)}`. A variant's price and cost arrive in cents: show them
   with `formatCents` and read typed amounts with `parseCents`, both in
   [`lib/utils/money.ts`](../apps/frontend/src/lib/utils/money.ts).
-- Styling is Tailwind v4 utility classes on the tokens in
-  [`lib/styles/tokens.css`](../apps/frontend/src/lib/styles/tokens.css).
+- Styling is Tailwind v4 utility classes on the tokens of the kit, which
+  [`lib/styles/brand.css`](../apps/frontend/src/lib/styles/brand.css) tints.
   [docs/design.md](./design.md) owns the visual rules.
-- Shared UI pieces are in
-  [`lib/components/ui/`](../apps/frontend/src/lib/components/ui/).
+- Controls come from `@risinghq/ui/svelte`. The pieces that several pages share
+  are in
+  [`lib/components/shared/`](../apps/frontend/src/lib/components/shared/).
 
-## The Proveedores page
+## The Crédito page
 
-The page calls `GET /api/providers/:dni` and shows the `result` in the answer.
-`result` is the `CreditCheck` from `@vendeya/types`: a `status` (`eligible`,
-`not_eligible` or `system_outage`) and, for an approval, the `source` that
-approved (`fnb` or `powerbi`), `credit`, `name` and `nse`. Only an approval
-carries a credit line. When the check itself failed, `result` is `{ error }`.
+The page asks for a business, whose Cálidda login the check uses, and a DNI. It
+calls `GET /api/providers/:dni?tenant=<tenant id>` and shows the `result` in the
+answer. `result` is the `CreditCheck` from `@vendeya/types`: a `status`
+(`eligible`, `not_eligible` or `system_outage`) and, for an approval, the
+`source` that approved (`fnb` or `powerbi`), `credit`, `name` and `nse`. Only an
+approval carries a credit line. When the check itself failed, `result` is
+`{ error }`.
 
-The two dots in the page header come from `providersChecked` in the same answer:
-the providers whose circuit breaker was closed for that lookup. They appear
-after the first lookup. The page does not read `/api/health`.
+Under the result, each provider reads "Consultado" or "No consultado". That
+comes from `providersChecked` in the same answer: the providers whose circuit
+breaker was closed for that lookup. The page does not read `/api/health`.
 
 ## Products, variants and stock
 
@@ -326,27 +330,22 @@ answers 413, an eleventh photo 409, and a file the Images binding cannot
 read 400. There is no upload from a URL, so the server never fetches an address
 a user chose. Writing needs admin, developer or supervisor.
 
-## What has no page
-
-The API has an endpoint the dashboard does not reach: the operator's DNI lookup.
-[Eligibility](./eligibility.md) shows it as a `curl` command.
-
 ## Onboarding a business
 
 `/dashboard/negocios` is the platform operator's business page: the tenant list,
-a form that posts `POST /api/tenants` with a name, and an Entrar link per
-business that opens `/dashboard/<tenant id>`. People join a business by
-invitation from its Equipo page (`/dashboard/<tenant id>/admin/users`):
-`POST /api/admin/invitations` with `{ email, role }` answers a link the admin
-copies and sends. The link opens `/invitacion/<token>`. A business owner who is
-not VendeYa staff starts at `/registro`, which opens the business and logs them
-in as its admin. Each user's own profile, password and API tokens are on the
-Cuenta page of a business they belong to (`/dashboard/<tenant id>/cuenta`), and
-so is the "Avisos en este dispositivo" switch that subscribes the browser to Web
-Push alerts.
+whose rows open `/dashboard/<tenant id>`, and a "Crear negocio" dialog that
+posts `POST /api/tenants` with a name and opens the new business. People join a
+business by invitation from its Equipo page
+(`/dashboard/<tenant id>/admin/users`): `POST /api/admin/invitations` with
+`{ email, role }` answers a link the admin copies and sends. The link opens
+`/invitacion/<token>`. A business owner who is not VendeYa staff starts at
+`/registro`, which opens the business and logs them in as its admin. Each user's
+own profile, password and API tokens are on the Cuenta page of a business they
+belong to (`/dashboard/<tenant id>/cuenta`), and so is the "Avisos en este
+dispositivo" switch that subscribes the browser to Web Push alerts.
 
-While a business is unfinished, the home page and the Negocios page show a setup
-checklist (`lib/components/shared/setup-checklist.svelte`) fed by
+While a business is unfinished, its home page shows admins a setup checklist
+(`lib/components/home/setup-checklist.svelte`) that the server load fills from
 `GET /api/admin/setup-status`. Its steps run in the order a new business takes
 them: the OpenAI key, an active product with an active variant, units of such a
 variant that are not reserved, an active payment method, one conversation in the
@@ -355,7 +354,3 @@ pending step carries the primary action. The checklist hides once every step is
 done. A team and the Cálidda login are optional: the footer points to them, but
 they do not hold the checklist open. The owner who signed up is already a
 member.
-
-Pages that work inside one business show a pick-a-business message
-(`lib/components/shared/needs-tenant.svelte`) when the session has no active
-tenant, instead of an empty table or an error.

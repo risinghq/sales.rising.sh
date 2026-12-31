@@ -125,5 +125,5 @@ consulted. `?tenant=<tenant id>` names the tenant whose Cálidda login the FNB
 leg runs on; without it FNB reports it needs a tenant and the answer comes from
 the Power BI report
 ([`routes/providers.ts`](../apps/backend/src/routes/providers.ts)). The
-platform's Proveedores page, `/dashboard/providers`, offers the tenant picker
-and calls it.
+platform's Crédito page, `/dashboard/providers`, offers the tenant picker and
+calls it.

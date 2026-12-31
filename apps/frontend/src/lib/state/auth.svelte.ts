@@ -99,9 +99,6 @@ function createAuthState() {
     get canAccessSimulator() {
       return mayRole(sessionUser()?.role, "tryAssistant");
     },
-    get canAccessProviders() {
-      return this.isPlatformOperator;
-    },
     get isSalesAgent() {
       return sessionUser()?.role === "sales_agent";
     },

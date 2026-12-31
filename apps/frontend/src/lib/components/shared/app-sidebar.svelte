@@ -47,20 +47,11 @@ const sections = $derived.by((): NavSection[] => {
       match: businessPath("/admin"),
     });
   }
-  const platform: NavItem[] = [];
-  if (auth.isPlatformOperator) {
-    platform.push(
-      { href: "/dashboard/negocios", label: "Negocios", icon: "building" },
-      { href: "/dashboard/reports", label: "Reportes", icon: "chart" },
-    );
-  }
-  if (auth.canAccessProviders) {
-    platform.push({
-      href: "/dashboard/providers",
-      label: "Proveedores",
-      icon: "card",
-    });
-  }
+  // The platform's other pages are one step from this one.
+  const platform: NavItem[] = auth.isPlatformOperator
+    ? [{ href: "/dashboard/negocios", label: "Negocios", icon: "building" }]
+    : [];
+
   return [
     { title: null, items: work },
     { title: "Herramientas", items: tools },
