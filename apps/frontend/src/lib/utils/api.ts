@@ -8,6 +8,8 @@ export class ApiError extends Error {
     readonly status: number,
     /** Which refusal it is, where the route names one. */
     readonly code?: string,
+    /** The reason in the words of the service that refused. */
+    readonly detail?: string,
   ) {
     super(message);
   }
@@ -59,14 +61,15 @@ export async function fetchApi<T>(
 
   if (!response.ok) {
     const error = await response
-      .json<{ error?: string; code?: string }>()
-      .catch((): { error: string; code?: string } => ({
+      .json<{ error?: string; code?: string; detail?: string }>()
+      .catch((): { error?: string; code?: string; detail?: string } => ({
         error: "Request failed",
       }));
     throw new ApiError(
       error.error || `HTTP ${response.status}`,
       response.status,
       error.code,
+      error.detail,
     );
   }
 
