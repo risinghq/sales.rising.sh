@@ -175,6 +175,8 @@ export const ShopifyApi = {
         | { variant_id: number; quantity: number }
         | { title: string; price: string; quantity: number }
       )[];
+      /** The REST API takes one when it creates an order. */
+      discount_codes?: [{ code: string; amount: string; type: "fixed_amount" }];
       shipping_address?: {
         name: string;
         phone: string | null;

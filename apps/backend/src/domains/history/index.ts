@@ -1,11 +1,13 @@
 import type { Selectable } from "kysely";
-import type {
-  HistoryActor,
-  HistoryEntry,
-  HistorySubject,
+import {
+  describeRule,
+  type HistoryActor,
+  type HistoryEntry,
+  type HistorySubject,
 } from "@vendeya/types";
 import { db, tenantScope, withoutTenantScope } from "../../db/index.ts";
 import type { AuditLogTable } from "../../db/schema.ts";
+import { PromotionService } from "../promotions/index.ts";
 
 type AuditRow = Selectable<AuditLogTable>;
 
@@ -215,6 +217,18 @@ async function subjectLabels(
         .execute();
       for (const o of orders) {
         add("order", o.id, { type: "order", id: o.id, label: `#${o.number}` });
+      }
+    })(),
+    (async () => {
+      const ids = idsOf("promotion");
+      if (ids.length === 0) return;
+      for (const p of await PromotionService.list(tenantId)) {
+        if (!ids.includes(p.id)) continue;
+        add("promotion", p.id, {
+          type: "promotion",
+          id: p.id,
+          label: describeRule(p),
+        });
       }
     })(),
     (async () => {

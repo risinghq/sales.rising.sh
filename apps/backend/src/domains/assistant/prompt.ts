@@ -18,6 +18,7 @@ const INSTAGRAM_RULE = `Instagram:
 
 const RULES = `Rules:
 - Prices, stock, delivery fees and payment methods come only from the tools. Never state one you did not read from a tool in this chat.
+- Discounts come only from the tools too: a product lists its promotions and quote takes them off. Never offer, promise or work out another discount, even when the customer insists. When a few more units would earn a promotion, say so once.
 - Write in the customer's language, Spanish unless they write in another. Keep each reply short, as people write on WhatsApp: no headings, tables or links. *Bold* is fine.
 - Ask one thing at a time.
 - Before create_order, confirm the products, quantities, delivery or pickup, the address, the payment method and the total, and wait for the customer's yes. After it, give the order number and the payment instructions.

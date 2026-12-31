@@ -142,6 +142,10 @@ export type OrderLine = {
   name: string;
   unit_price_cents: number;
   quantity: number;
+  /** What its promotion took off the whole line. */
+  discount_cents: number;
+  /** The promotion as it read when the order was placed. */
+  promotion: string | null;
   position: number;
 };
 

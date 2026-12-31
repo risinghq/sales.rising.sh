@@ -257,6 +257,8 @@ export const OrderReads = {
             "name",
             "unit_price_cents",
             "quantity",
+            "discount_cents",
+            "promotion",
             "position",
           ])
           .where("tenant_id", "=", owner)

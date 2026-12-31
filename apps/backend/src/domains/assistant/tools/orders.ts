@@ -1,4 +1,4 @@
-import { DOCUMENT_TYPES, type DocumentType } from "@vendeya/types";
+import { discounts, DOCUMENT_TYPES, type DocumentType } from "@vendeya/types";
 import { db } from "../../../db/index.ts";
 import {
   CustomerService,
@@ -22,6 +22,7 @@ import {
   TaypiError,
   taypiKeys,
 } from "../../payments/taypi.ts";
+import { PromotionService } from "../../promotions/index.ts";
 import { StockService } from "../../stock/index.ts";
 import {
   lines as parseLines,
@@ -59,14 +60,16 @@ type Priced = {
     name: string;
     quantity: number;
     unit_price_cents: number;
+    discount_cents: number;
+    promotion: string | null;
     available: number;
   }[];
   zone: { id: string; name: string; fee_cents: number } | null;
 };
 
 /**
- * The lines at catalog price with the units available where the assistant
- * sells, and the zone. Throws `ToolArgumentError` for a variant or zone the
+ * The lines at catalog price with what promotions take off and the units
+ * available where the assistant sells, and the zone. Throws `ToolArgumentError` for a variant or zone the
  * business does not sell.
  */
 async function price(
@@ -94,12 +97,13 @@ async function price(
     ...new Set(variants.map((v) => v.product_id)),
   ]);
   const byId = new Map(stock.map((s) => [s.variant_id, s]));
-  const priced = lineArgs.map((line) => {
+  const found = lineArgs.map((line) => {
     const row = byId.get(line.variantId);
     if (!row || !variants.some((v) => v.id === line.variantId)) {
       throw new ToolArgumentError(`variant ${line.variantId} is not for sale`);
     }
     return {
+      product_id: row.product_id,
       variant_id: row.variant_id,
       name: row.variant_name
         ? `${row.product_name} · ${row.variant_name}`
@@ -109,6 +113,19 @@ async function price(
       available: Math.max(0, row.available),
     };
   });
+  const taken = discounts(
+    found.map((line) => ({
+      productId: line.product_id,
+      unitPriceCents: line.unit_price_cents,
+      quantity: line.quantity,
+    })),
+    await PromotionService.active(tenantId, Date.now()),
+  );
+  const priced = found.map(({ product_id: _, ...line }, i) => ({
+    ...line,
+    discount_cents: taken[i]!.cents,
+    promotion: taken[i]!.promotion,
+  }));
 
   let zone: Priced["zone"] = null;
   if (zoneId) {
@@ -123,7 +140,7 @@ async function price(
 /** The priced order as the model reads it. */
 function summary(priced: Priced) {
   const subtotal = priced.lines.reduce(
-    (sum, l) => sum + l.unit_price_cents * l.quantity,
+    (sum, l) => sum + l.unit_price_cents * l.quantity - l.discount_cents,
     0,
   );
   const fee = priced.zone?.fee_cents ?? 0;
@@ -133,7 +150,11 @@ function summary(priced: Priced) {
       name: l.name,
       quantity: l.quantity,
       unit_price: soles(l.unit_price_cents),
-      line_total: soles(l.unit_price_cents * l.quantity),
+      ...(l.discount_cents > 0 && {
+        promotion: l.promotion,
+        discount: soles(l.discount_cents),
+      }),
+      line_total: soles(l.unit_price_cents * l.quantity - l.discount_cents),
       enough_stock: l.available >= l.quantity,
     })),
     delivery_zone: priced.zone?.name ?? null,
@@ -145,9 +166,9 @@ function summary(priced: Priced) {
 const quote: Tool = {
   name: "quote",
   description:
-    "Price a cart before the customer confirms it: each line at catalog " +
-    "price and whether stock covers it, the delivery fee of the zone, and " +
-    "the total. Pass zone_id null for a pickup.",
+    "Price a cart before the customer confirms it: each line with its " +
+    "promotion already taken off and whether stock covers it, the delivery " +
+    "fee of the zone, and the total. Pass zone_id null for a pickup.",
   parameters: {
     type: "object",
     properties: { lines: LINES_SCHEMA, zone_id: NULLABLE_TEXT },
