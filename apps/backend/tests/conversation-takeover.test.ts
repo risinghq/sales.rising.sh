@@ -568,6 +568,7 @@ describe("a person takes over a conversation", () => {
           expect(response.status).toBe(409);
           expect(await response.json()).toEqual({
             error: "The conversation is busy. Try again in a moment.",
+            code: "busy",
           });
           expect(await rawRow()).toEqual(before);
           expect(await auditActions()).toEqual([]);

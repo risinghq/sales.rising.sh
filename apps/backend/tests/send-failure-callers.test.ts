@@ -164,11 +164,13 @@ describe("a send WhatsApp did not accept", () => {
         answer: refusesEverything,
         error:
           "The message could not be sent, so the customer did not receive it",
+        code: "not_sent",
       },
       transient: {
         answer: () => new Response("{}", { status: 503 }),
         error:
           "WhatsApp is not accepting messages right now, so the customer did not receive it. Try again in a moment",
+        code: "try_later",
       },
     };
 
@@ -198,7 +200,10 @@ describe("a send WhatsApp did not accept", () => {
         const response = await reply();
 
         expect(response.status).toBe(400);
-        expect(await response.json()).toEqual({ error: failure.error });
+        expect(await response.json()).toEqual({
+          error: failure.error,
+          code: failure.code,
+        });
         expect(await audit()).toEqual([]);
         expect(await lastActivityAt()).toBe(STALE);
         expect(await unreadAlerts()).toBe(1);
@@ -231,7 +236,10 @@ describe("a send WhatsApp did not accept", () => {
         const response = await reply();
 
         expect(response.status).toBe(400);
-        expect(await response.json()).toEqual({ error: unconfirmedError });
+        expect(await response.json()).toEqual({
+          error: unconfirmedError,
+          code: "unconfirmed",
+        });
         expect(await audit()).toEqual([
           {
             user_id: agent,

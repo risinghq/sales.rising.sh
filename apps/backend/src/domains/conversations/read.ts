@@ -1,9 +1,11 @@
 import type {
   Conversation,
+  ConversationListItem,
   ConversationStatus,
   ReplayData,
   ReplayMetadata,
 } from "@vendeya/types";
+import { sql } from "kysely";
 import { WhatsAppService } from "../../adapters/whatsapp/index.ts";
 import { refOf } from "../../conversation/store.ts";
 import { db, tenantScope } from "../../db/index.ts";
@@ -46,17 +48,49 @@ function visibleConversations(scope: AuthScope) {
     );
 }
 
+/** How much of the newest message the inbox gets: one line needs no more. */
+const PREVIEW_LENGTH = 160;
+
 /** Every tenant role may list conversations; `visibleConversations` says which. */
 export async function listConversations(
   scope: AuthScope,
   status: ConversationStatus | undefined,
-): Promise<Conversation[]> {
+): Promise<ConversationListItem[]> {
   return (await visibleConversations(scope)
+    .leftJoin("messages as m", (join) =>
+      join
+        .onRef("m.tenant_id", "=", "cv.tenant_id")
+        .on((eb) =>
+          eb(
+            "m.id",
+            "=",
+            eb
+              .selectFrom("messages as newest")
+              .select("newest.id")
+              .whereRef("newest.tenant_id", "=", "cv.tenant_id")
+              .whereRef(
+                "newest.channel_account_id",
+                "=",
+                "cv.channel_account_id",
+              )
+              .whereRef("newest.phone_number", "=", "cv.phone_number")
+              .orderBy("newest.created_at", "desc")
+              .limit(1),
+          ),
+        ),
+    )
+    .select([
+      sql<string | null>`substr(m.content, 1, ${PREVIEW_LENGTH})`.as(
+        "last_message",
+      ),
+      "m.type as last_message_type",
+      "m.direction as last_message_direction",
+    ])
     .where("cv.is_simulation", "=", 0)
     .$if(Boolean(status), (q) => q.where("cv.status", "=", status!))
     .orderBy("cv.last_activity_at", "desc")
     .limit(100)
-    .execute()) as Conversation[];
+    .execute()) as ConversationListItem[];
 }
 
 /**

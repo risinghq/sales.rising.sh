@@ -191,6 +191,25 @@ export type Conversation = {
   customer_name: string | null;
 };
 
+/** A conversation in the inbox, with the start of its newest message. */
+export type ConversationListItem = Conversation & {
+  /** Null before the first message. An image holds its key, not a text. */
+  last_message: string | null;
+  last_message_type: StoredMessageType | null;
+  last_message_direction: "inbound" | "outbound" | null;
+};
+
+/** Why the API refused an action on a conversation, beside its English text. */
+export type ConversationRefusal =
+  | "taken"
+  | "busy"
+  | "not_assigned"
+  | "empty"
+  | "number_inactive"
+  | "not_sent"
+  | "try_later"
+  | "unconfirmed";
+
 export type ConversationMessage = {
   id: string;
   tenant_id: string;

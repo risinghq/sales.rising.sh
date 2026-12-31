@@ -109,6 +109,26 @@ describe("tenant isolation", () => {
       expect(rows.map((r) => r.customer_name)).not.toContain("Beta Client");
     });
 
+    it("lists each conversation once, with its own newest message", async () => {
+      await insertConversation(alphaRef);
+      await insertConversation(betaRef);
+      await MessageStore.log(alphaRef, "inbound", "text", "hola");
+      await MessageStore.log(alphaRef, "outbound", "text", "¿En qué te ayudo?");
+      await run("UPDATE messages SET created_at = 1 WHERE content = ?", [
+        "hola",
+      ]);
+      await MessageStore.log(betaRef, "inbound", "text", "hola beta");
+
+      const { scope } = await createMember(alpha, "admin");
+      const rows = await listConversations(scope, undefined);
+
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        last_message: "¿En qué te ayudo?",
+        last_message_direction: "outbound",
+      });
+    });
+
     it("does not resolve another tenant's conversation by phone number", async () => {
       await insertConversation(betaRef, { clientName: "Beta Client" });
 

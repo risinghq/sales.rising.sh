@@ -429,5 +429,9 @@ An agent takes a conversation from the dashboard:
   agent of a conversation a person held, so another agent can take it. Releasing
   a conversation the assistant owns does nothing.
 
+A refused action answers a `code` (`ConversationRefusal`) beside its English
+`error`. The dashboard shows its own Spanish text for that code. An open inbox
+or conversation asks for changes every three seconds while its tab is on screen.
+
 These are in
 [`domains/conversations/write.ts`](../apps/backend/src/domains/conversations/write.ts).

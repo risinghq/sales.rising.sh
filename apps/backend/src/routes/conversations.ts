@@ -4,6 +4,7 @@ import type { Context } from "hono";
 import {
   CONVERSATION_STATUSES,
   type Conversation,
+  type ConversationRefusal,
   type ConversationStatus,
 } from "@vendeya/types";
 import * as ConversationRead from "../domains/conversations/read.ts";
@@ -63,7 +64,10 @@ async function resolve(
 function refuseIfBusy(c: Context, error: unknown): Response {
   if (error instanceof ConversationBusyError) {
     return c.json(
-      { error: "The conversation is busy. Try again in a moment." },
+      {
+        error: "The conversation is busy. Try again in a moment.",
+        code: "busy" satisfies ConversationRefusal,
+      },
       409,
     );
   }
@@ -103,7 +107,7 @@ conversations.post("/:phone/takeover", async (c) => {
       user.id,
     );
     if (!result.success) {
-      return c.json({ error: result.error }, 409);
+      return c.json({ error: result.error, code: result.code }, 409);
     }
     return c.json(result);
   } catch (error) {
@@ -126,7 +130,7 @@ conversations.post("/:phone/message", async (c) => {
   );
 
   if (!result.success) {
-    return c.json({ error: result.error }, 400);
+    return c.json({ error: result.error, code: result.code }, 400);
   }
 
   return c.json(result);
@@ -164,7 +168,7 @@ conversations.post("/:phone/decline-assignment", async (c) => {
     );
 
     if (!result.success) {
-      return c.json({ error: result.error }, 403);
+      return c.json({ error: result.error, code: result.code }, 403);
     }
 
     return c.json({ success: true });
