@@ -67,12 +67,7 @@ export type PaymentMethod = {
  * - `cancelled`: dropped; units still reserved went back to stock.
  */
 export type OrderStatus =
-  | "pending"
-  | "confirmed"
-  | "packed"
-  | "shipped"
-  | "delivered"
-  | "cancelled";
+  "pending" | "confirmed" | "packed" | "shipped" | "delivered" | "cancelled";
 
 export const ORDER_STATUSES: readonly OrderStatus[] = [
   "pending",

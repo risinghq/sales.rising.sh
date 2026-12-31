@@ -6,11 +6,7 @@ import RecordSection from "#lib/components/shared/record-section.svelte";
 import { fetchApi } from "#lib/utils/api.js";
 
 type PushState =
-  | "loading"
-  | "unsupported"
-  | "denied"
-  | "subscribed"
-  | "unsubscribed";
+  "loading" | "unsupported" | "denied" | "subscribed" | "unsubscribed";
 
 let pushState: PushState = $state("loading");
 

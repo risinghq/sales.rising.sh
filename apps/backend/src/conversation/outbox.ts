@@ -73,11 +73,7 @@ export const CHANNEL_UNAVAILABLE_DELAY_MS = 60_000;
 export const OUTBOX_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type OutboxStatus =
-  | "pending"
-  | "sending"
-  | "sent"
-  | "failed"
-  | "cancelled";
+  "pending" | "sending" | "sent" | "failed" | "cancelled";
 
 export type OutboxRow = {
   id: number;

@@ -1,4 +1,4 @@
-import type { Compilable, ExpressionBuilder } from "kysely";
+import { type Compilable, expressionBuilder } from "kysely";
 import type {
   OrderStatus,
   StockLocation,
@@ -244,17 +244,17 @@ export function movementStatements(m: {
   createdBy: string | null;
 }): Compilable[] {
   const { tenantId, locationId, kind, order } = m;
-  const orderInStatus = (eb: ExpressionBuilder<Database, any>) =>
-    order
-      ? eb.exists(
-          eb
-            .selectFrom("orders")
-            .select(eb.lit(1).as("one"))
-            .where("orders.id", "=", order.id)
-            .where("orders.tenant_id", "=", tenantId)
-            .where("orders.status", "=", order.status),
-        )
-      : eb.lit(true);
+  const eb = expressionBuilder<Database>();
+  const orderInStatus = order
+    ? eb.exists(
+        eb
+          .selectFrom("orders")
+          .select(eb.lit(1).as("one"))
+          .where("orders.id", "=", order.id)
+          .where("orders.tenant_id", "=", tenantId)
+          .where("orders.status", "=", order.status),
+      )
+    : eb.lit(true);
 
   return m.items.flatMap(({ variantId, quantity, id }) => {
     const delta = DELTAS[kind](quantity);

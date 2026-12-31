@@ -17,11 +17,7 @@ export const TEMPLATE_LANGUAGES = [
 export type TemplateLanguage = (typeof TEMPLATE_LANGUAGES)[number];
 
 export type TemplateStatus =
-  | "pending"
-  | "approved"
-  | "rejected"
-  | "paused"
-  | "disabled";
+  "pending" | "approved" | "rejected" | "paused" | "disabled";
 
 /** Fields a `{{n}}` parameter can bind to, resolved per recipient. */
 export const PARAM_FIELDS = [
@@ -33,8 +29,7 @@ export const PARAM_FIELDS = [
 export type ParamField = (typeof PARAM_FIELDS)[number];
 
 export type ParamBinding =
-  | { kind: "field"; field: ParamField }
-  | { kind: "text"; text: string };
+  { kind: "field"; field: ParamField } | { kind: "text"; text: string };
 
 export type MessageTemplate = {
   id: string;
@@ -71,11 +66,7 @@ export const AUDIENCE_KINDS = [
 export type AudienceKind = (typeof AUDIENCE_KINDS)[number];
 
 export type CampaignStatus =
-  | "scheduled"
-  | "sending"
-  | "sent"
-  | "failed"
-  | "cancelled";
+  "scheduled" | "sending" | "sent" | "failed" | "cancelled";
 
 export type Campaign = {
   id: string;
@@ -94,13 +85,7 @@ export type Campaign = {
 };
 
 export type RecipientStatus =
-  | "pending"
-  | "queued"
-  | "skipped"
-  | "sent"
-  | "delivered"
-  | "read"
-  | "failed";
+  "pending" | "queued" | "skipped" | "sent" | "delivered" | "read" | "failed";
 
 export type CampaignResults = {
   targeted: number;

@@ -12,11 +12,7 @@ export type StockLocation = {
  * - `ship` takes held stock out: it lowers both on hand and reserved.
  */
 export type StockMovementKind =
-  | "receive"
-  | "adjust"
-  | "reserve"
-  | "release"
-  | "ship";
+  "receive" | "adjust" | "reserve" | "release" | "ship";
 
 export const STOCK_MOVEMENT_KINDS: readonly StockMovementKind[] = [
   "receive",
