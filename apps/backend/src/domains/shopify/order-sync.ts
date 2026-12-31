@@ -196,12 +196,15 @@ async function writeBack(row: DueRow): Promise<void> {
       "l.name",
       "l.quantity",
       "l.unit_price_cents",
+      "l.discount_cents",
       "v.shopify_variant_id",
     ])
     .where("l.tenant_id", "=", row.tenant_id)
     .where("l.order_id", "=", row.order_id)
     .orderBy("l.position")
     .execute();
+
+  const discount = lines.reduce((sum, line) => sum + line.discount_cents, 0);
 
   const created = await ShopifyApi.createOrder(login, {
     name: `VendeYa #${order.number}`,
@@ -224,6 +227,18 @@ async function writeBack(row: DueRow): Promise<void> {
             quantity: line.quantity,
           },
     ),
+    // A new Shopify order takes one discount, for the whole order.
+    ...(discount > 0
+      ? {
+          discount_codes: [
+            {
+              code: "PROMOCION",
+              amount: (discount / 100).toFixed(2),
+              type: "fixed_amount",
+            },
+          ],
+        }
+      : {}),
     ...(order.address_line
       ? {
           shipping_address: {

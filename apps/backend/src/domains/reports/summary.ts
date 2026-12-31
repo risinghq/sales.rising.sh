@@ -154,7 +154,9 @@ export async function reportSummary(range: Range): Promise<ReportSummary> {
       .select([
         "ol.name",
         sql<number>`sum(ol.quantity)`.as("quantity"),
-        sql<number>`sum(ol.quantity * ol.unit_price_cents)`.as("revenue"),
+        sql<number>`sum(ol.quantity * ol.unit_price_cents - ol.discount_cents)`.as(
+          "revenue",
+        ),
       ])
       .where(scoped(tenantId, "o.tenant_id"))
       .where(notCancelled)

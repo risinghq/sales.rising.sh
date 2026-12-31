@@ -18,8 +18,11 @@ const sums = $derived([
 			<div class="product">
 				{line.name}
 				<small>{line.sku ? `${line.sku} · ` : ""}{line.quantity} × S/ {formatCents(line.unit_price_cents)}</small>
+				{#if line.promotion}
+					<small class="promotion">{line.promotion}: −S/ {formatCents(line.discount_cents)}</small>
+				{/if}
 			</div>
-			<span class="money">S/ {formatCents(line.quantity * line.unit_price_cents)}</span>
+			<span class="money">S/ {formatCents(line.quantity * line.unit_price_cents - line.discount_cents)}</span>
 		</li>
 	{/each}
 </ul>
@@ -61,6 +64,10 @@ const sums = $derived([
 		color: var(--fg-muted);
 		font-size: var(--text-sm);
 		font-variant-numeric: tabular-nums;
+	}
+
+	.promotion {
+		color: var(--success);
 	}
 
 	.money,

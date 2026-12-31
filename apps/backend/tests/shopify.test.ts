@@ -15,6 +15,7 @@ import {
 import { insertTenant } from "./helpers/tenancy.ts";
 import { CustomerService } from "../src/domains/customers/index.ts";
 import { OrderWrites } from "../src/domains/orders/index.ts";
+import { PromotionService } from "../src/domains/promotions/index.ts";
 import { ShopifyConnections } from "../src/domains/shopify/connection.ts";
 import { dispatchDueShopifyOrderSyncs } from "../src/domains/shopify/order-sync.ts";
 import { syncFromShopify } from "../src/domains/shopify/sync.ts";
@@ -317,6 +318,16 @@ describe("shopify sync", () => {
       phone: "51999000111",
       name: "Ana",
     });
+    await PromotionService.create(tenantId, {
+      kind: "take_pay",
+      units: 2,
+      pay_units: 1,
+      covers_all: true,
+      product_ids: [],
+      starts_on: null,
+      ends_on: null,
+      is_active: true,
+    });
     const order = await OrderWrites.create({
       tenantId,
       customer,
@@ -356,6 +367,8 @@ describe("shopify sync", () => {
     expect(create?.payload).toMatchObject({
       order: {
         line_items: [{ variant_id: 8001, quantity: 2 }],
+        // Two for one, so what is taken off is what is left to pay.
+        discount_codes: [{ amount: (order.total_cents / 100).toFixed(2) }],
       },
     });
     expect(

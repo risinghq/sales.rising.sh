@@ -299,6 +299,8 @@ export interface OrderLinesTable {
   unit_price_cents: number;
   quantity: number;
   position: number;
+  discount_cents: Generated<number>;
+  promotion: string | null;
 }
 
 export interface OrdersTable {
@@ -418,6 +420,27 @@ export interface ProductsTable {
   description: string | null;
   status: Generated<"draft" | "active" | "archived">;
   shopify_product_id: string | null;
+}
+
+export interface PromotionProductsTable {
+  tenant_id: string;
+  promotion_id: string;
+  product_id: string;
+}
+
+export interface PromotionsTable {
+  id: string;
+  tenant_id: string;
+  kind: "percent" | "bundle" | "take_pay";
+  units: number;
+  percent: number | null;
+  price_cents: number | null;
+  pay_units: number | null;
+  covers_all: 0 | 1;
+  starts_on: string | null;
+  ends_on: string | null;
+  is_active: Generated<0 | 1>;
+  created_at: Generated<number>;
 }
 
 export interface PushSubscriptionsTable {
@@ -616,6 +639,8 @@ export interface Database {
   product_requests: ProductRequestsTable;
   product_variants: ProductVariantsTable;
   products: ProductsTable;
+  promotion_products: PromotionProductsTable;
+  promotions: PromotionsTable;
   push_subscriptions: PushSubscriptionsTable;
   session: SessionTable;
   shipments: ShipmentsTable;
@@ -668,6 +693,8 @@ export const TENANT_TABLES: ReadonlySet<string> = new Set([
   "product_requests",
   "product_variants",
   "products",
+  "promotion_products",
+  "promotions",
   "push_subscriptions",
   "shipments",
   "shopify_connections",

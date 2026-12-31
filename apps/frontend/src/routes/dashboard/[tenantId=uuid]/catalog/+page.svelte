@@ -29,6 +29,8 @@ const kind = $derived(businessKindProfile(auth.openTenant?.business_kind));
 
 	<ProductTable products={data.products} />
 
+	<p><a href={businessPath("/catalog/promociones")}>Promociones</a></p>
+
 	{#if auth.canEditCatalog}
 		<p>
 			<a href={businessPath("/catalog/faltantes")}>Mira lo que tus clientes piden y no tienes</a>

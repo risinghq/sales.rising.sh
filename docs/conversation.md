@@ -240,7 +240,8 @@ so the model cannot state a price or a stock level it did not read:
 | `list_delivery_zones`  | Reads the delivery zones and their fees.                    |
 | `list_payment_methods` | Reads the payment methods and their instructions.           |
 | `get_customer`         | Reads the customer's saved record and addresses.            |
-| `quote`                | Prices a cart with delivery.                                |
+| `list_promotions`      | Reads the promotions running today.                         |
+| `quote`                | Prices a cart with promotions and delivery.                 |
 | `create_order`         | Files the order, and the customer if the business has none. |
 | `hand_off`             | Passes the conversation to a person, with a reason.         |
 | `check_calidda_credit` | Checks a DNI's Cálidda credit line.                         |

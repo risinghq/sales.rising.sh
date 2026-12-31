@@ -53,6 +53,11 @@ export function limaDayBounds(
   return [start, start + DAY_MS - 1];
 }
 
+/** Whether `value` is a real calendar date `YYYY-MM-DD`. */
+export function isLimaDate(value: string): boolean {
+  return limaMidnight(value) !== undefined;
+}
+
 /** The Lima calendar date `YYYY-MM-DD` of a ms timestamp. */
 export function limaDateString(timestamp: number): string {
   return new Date(timestamp - LIMA_OFFSET_MS).toISOString().slice(0, 10);

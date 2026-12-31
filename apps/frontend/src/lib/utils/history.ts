@@ -53,6 +53,7 @@ const UNNAMED: Record<string, string> = {
   user: "un usuario",
   channel_account: "un número",
   delivery_zone: "una zona de envío",
+  promotion: "una promoción",
   payment_method: "un método de pago",
   stock_location: "una ubicación",
   invitation: "una invitación",
@@ -71,6 +72,7 @@ const SECTION: Record<string, (id: string) => string> = {
   user: (id) => `/admin/users/${id}`,
   channel_account: () => "/admin/channels",
   delivery_zone: () => "/admin/orders",
+  promotion: () => "/catalog/promociones",
   payment_method: () => "/admin/orders",
   stock_location: () => "/inventario",
   invitation: () => "/admin/users",
@@ -178,6 +180,12 @@ function words(action: HistoryAction, entry: HistoryEntry): Words {
       return { verb: "editó la zona de envío" };
     case "delete_delivery_zone":
       return { verb: "borró la zona de envío" };
+    case "create_promotion":
+      return { verb: "creó la promoción" };
+    case "update_promotion":
+      return { verb: "editó la promoción" };
+    case "delete_promotion":
+      return { verb: "borró la promoción" };
     case "create_payment_method":
       return { verb: "creó el método de pago" };
     case "update_payment_method":

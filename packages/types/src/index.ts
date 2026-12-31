@@ -112,6 +112,18 @@ export type {
 } from "./stock.ts";
 export { STOCK_MOVEMENT_KINDS } from "./stock.ts";
 export { parseCents } from "./money.ts";
+export {
+  covers,
+  describeRule,
+  discounts,
+  type LineDiscount,
+  type PricedLine,
+  type Promotion,
+  type PromotionKind,
+  type PromotionRule,
+  type PromotionState,
+  promotionState,
+} from "./promotions.ts";
 export type {
   Customer,
   CustomerAddress,

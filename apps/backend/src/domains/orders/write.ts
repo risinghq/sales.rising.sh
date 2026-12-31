@@ -1,4 +1,5 @@
 import {
+  discounts,
   ORDER_TRANSITIONS,
   type OrderDetail,
   type OrderSource,
@@ -15,6 +16,7 @@ import {
   runMovements,
   StockService,
 } from "../stock/index.ts";
+import { PromotionService } from "../promotions/index.ts";
 import { OrderReads } from "./read.ts";
 import { DeliveryZoneService, PaymentMethodService } from "./settings.ts";
 import { adForOrder } from "../ads/index.ts";
@@ -78,11 +80,38 @@ type LineRow = {
   quantity: number;
 };
 
-/** The snapshot of each line: name, SKU and price as sold. */
+/** A line, with the product whose promotions reach it. */
+type CatalogLine = LineRow & { productId: string | null };
+
+type SoldLine = LineRow & { discount_cents: number; promotion: string | null };
+
+/** Takes the promotions running at `now` off the lines. */
+async function applyPromotions(
+  tenantId: string,
+  lines: CatalogLine[],
+  now: number,
+): Promise<SoldLine[]> {
+  const taken = discounts(
+    lines.map((line) => ({
+      productId: line.productId,
+      unitPriceCents: line.unit_price_cents,
+      quantity: line.quantity,
+    })),
+    await PromotionService.active(tenantId, now),
+  );
+
+  return lines.map(({ productId: _, ...line }, i) => ({
+    ...line,
+    discount_cents: taken[i]!.cents,
+    promotion: taken[i]!.promotion,
+  }));
+}
+
+/** The snapshot of each line: name, SKU and price before promotions. */
 async function resolveLines(
   tenantId: string,
   lines: (VariantLine | FreeLine)[],
-): Promise<LineRow[]> {
+): Promise<CatalogLine[]> {
   if (lines.length === 0) throw new OrderInputError("an order needs a line");
 
   const variantIds = lines.flatMap((l) =>
@@ -101,6 +130,7 @@ async function resolveLines(
         )
         .select([
           "v.id",
+          "v.product_id",
           "v.sku",
           "v.name as variant_name",
           "v.price_cents",
@@ -122,17 +152,21 @@ async function resolveLines(
       if (!variant.is_active) {
         throw new OrderInputError(`variant ${variant.sku} is not for sale`);
       }
+      const price = line.unitPriceCents ?? variant.price_cents;
       return {
+        // A price set by hand already says what the line costs.
+        productId: price === variant.price_cents ? variant.product_id : null,
         variant_id: variant.id,
         sku: variant.sku,
         name: variant.variant_name
           ? `${variant.product_name} · ${variant.variant_name}`
           : variant.product_name,
-        unit_price_cents: line.unitPriceCents ?? variant.price_cents,
+        unit_price_cents: price,
         quantity: line.quantity,
       };
     }
     return {
+      productId: null,
       variant_id: null,
       sku: line.sku ?? null,
       name: line.name,
@@ -216,7 +250,12 @@ export const OrderWrites = {
    */
   create: async (order: NewOrder): Promise<OrderDetail> => {
     const { tenantId } = order;
-    const lines = await resolveLines(tenantId, order.lines);
+    const now = Date.now();
+    const lines = await applyPromotions(
+      tenantId,
+      await resolveLines(tenantId, order.lines),
+      now,
+    );
     const stocked = lines.filter((l) => l.variant_id !== null);
     const locationId = stocked.length
       ? await resolveLocation(tenantId, order.locationId)
@@ -226,12 +265,11 @@ export const OrderWrites = {
       : null;
 
     const subtotal = lines.reduce(
-      (sum, l) => sum + l.unit_price_cents * l.quantity,
+      (sum, l) => sum + l.unit_price_cents * l.quantity - l.discount_cents,
       0,
     );
     const fee = delivery?.feeCents ?? 0;
     const id = newId();
-    const now = Date.now();
 
     // An order off a conversation credits the ad the contact last clicked,
     // while the click is still inside the window.

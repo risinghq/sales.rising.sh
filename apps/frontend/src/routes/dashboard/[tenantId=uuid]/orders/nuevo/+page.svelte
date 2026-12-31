@@ -23,6 +23,7 @@ import { businessPath } from "#lib/state/business.svelte.js";
 import { ApiError, fetchApi } from "#lib/utils/api.js";
 import {
   addVariant,
+  draftDiscounts,
   draftProblems,
   draftTotals,
   emptyDraft,
@@ -55,7 +56,7 @@ let stock = $state<StockRow[]>(start.stock);
 let hasTried = $state(false);
 let isSaving = $state(false);
 
-const totals = $derived(draftTotals(draft, data.zones));
+const totals = $derived(draftTotals(draft, data.zones, data.promotions));
 const problems = $derived(draftProblems(draft, data.zones));
 const locationOptions = $derived(
   data.locations.map(({ id, name }) => ({ value: id, label: name })),
@@ -141,7 +142,7 @@ async function submit() {
 					{/if}
 					<ProductPicker rows={stock} onadd={(row) => { draft.lines = addVariant(draft.lines, row); }} />
 					{#if draft.lines.length > 0}
-						<DraftLines bind:lines={draft.lines} />
+						<DraftLines bind:lines={draft.lines} discounts={draftDiscounts(draft.lines, data.promotions)} />
 					{/if}
 				</div>
 			</RecordSection>

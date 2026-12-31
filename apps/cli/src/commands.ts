@@ -597,6 +597,15 @@ export const COMMANDS: Command[] = [
     },
   },
   {
+    words: "promotions list",
+    usage: "promotions list",
+    summary: "What the business takes off its prices, by product and date.",
+    run: (ctx) => {
+      noMoreArgs(ctx, 0);
+      return ctx.call("GET", "/api/promotions");
+    },
+  },
+  {
     words: "methods list",
     usage: "methods list",
     summary: "Payment methods the business accepts.",

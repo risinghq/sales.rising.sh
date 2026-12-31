@@ -121,6 +121,7 @@ second writer out.
 | Conversations       | `conversations`, `messages`, `message_inbox`, `outbox`, `unread_alerts`               |
 | Customers           | `customers`, `customer_addresses`                                                     |
 | Orders              | `orders`, `order_lines`, `payments`, `shipments`, `delivery_zones`, `payment_methods` |
+| Promotions          | `promotions`, `promotion_products`                                                    |
 | Records             | `assets`, `llm_calls`, `notification_traces`, `audit_log`                             |
 | Settings            | `system_settings`, `tenant_settings`                                                  |
 

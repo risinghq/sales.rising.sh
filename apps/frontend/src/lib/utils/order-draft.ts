@@ -1,9 +1,19 @@
-import { parseCents, type DeliveryZone, type StockRow } from "@vendeya/types";
+import {
+  type DeliveryZone,
+  discounts,
+  type LineDiscount,
+  parseCents,
+  type Promotion,
+  type StockRow,
+} from "@vendeya/types";
 import { variantLabel } from "./stock.ts";
 
 /** One line of a new order, its price as typed so an input can bind it. */
 export type DraftLine = {
   variantId: string;
+  productId: string;
+  /** What the catalog asks. Another price takes no promotion. */
+  catalogCents: number;
   label: string;
   sku: string;
   price: string;
@@ -60,6 +70,8 @@ export function addVariant(lines: DraftLine[], row: StockRow): DraftLine[] {
     ...lines,
     {
       variantId: row.variant_id,
+      productId: row.product_id,
+      catalogCents: row.price_cents,
       label: variantLabel(row),
       sku: row.sku,
       price: (row.price_cents / 100).toFixed(2),
@@ -92,11 +104,36 @@ function feeCents(
   return parseCents(draft.fee);
 }
 
+/** What the promotions take off each line, as the API will apply them. */
+export function draftDiscounts(
+  lines: DraftLine[],
+  promotions: Promotion[],
+): LineDiscount[] {
+  return discounts(
+    lines.map((line) => ({
+      productId:
+        parseCents(line.price) === line.catalogCents ? line.productId : null,
+      unitPriceCents: line.catalogCents,
+      quantity: Math.max(0, Math.trunc(line.quantity ?? 0)),
+    })),
+    promotions,
+  );
+}
+
+export type DraftTotals = {
+  /** Before promotions. */
+  subtotal: number | null;
+  discount: number;
+  fee: number | null;
+  total: number | null;
+};
+
 /** What the order will charge, or null where a typed amount does not parse. */
 export function draftTotals(
   draft: OrderDraft,
   zones: readonly DeliveryZone[],
-): { subtotal: number | null; fee: number | null; total: number | null } {
+  promotions: Promotion[],
+): DraftTotals {
   let subtotal: number | null = 0;
   for (const line of draft.lines) {
     const price = parseCents(line.price);
@@ -105,11 +142,16 @@ export function draftTotals(
         ? null
         : subtotal + price * line.quantity;
   }
+  const discount = draftDiscounts(draft.lines, promotions).reduce(
+    (sum, { cents }) => sum + cents,
+    0,
+  );
   const fee = feeCents(draft, zones);
   return {
     subtotal,
+    discount,
     fee,
-    total: subtotal === null || fee === null ? null : subtotal + fee,
+    total: subtotal === null || fee === null ? null : subtotal - discount + fee,
   };
 }
 

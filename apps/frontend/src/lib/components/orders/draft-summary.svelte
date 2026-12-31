@@ -2,10 +2,10 @@
 import { Button } from "@risinghq/ui/svelte/button";
 import RecordSection from "#lib/components/shared/record-section.svelte";
 import { formatCents } from "#lib/utils/money.js";
-import type { draftTotals } from "#lib/utils/order-draft.js";
+import type { DraftTotals } from "#lib/utils/order-draft.js";
 
 type Props = {
-  totals: ReturnType<typeof draftTotals>;
+  totals: DraftTotals;
   /** What stops the order, once someone tried to register it. */
   problems: string[];
   isSaving: boolean;
@@ -24,6 +24,10 @@ function money(cents: number | null) {
 		<dl>
 			<dt>Subtotal</dt>
 			<dd>{money(totals.subtotal)}</dd>
+			{#if totals.discount > 0}
+				<dt>Promociones</dt>
+				<dd>−S/ {formatCents(totals.discount)}</dd>
+			{/if}
 			<dt>Envío</dt>
 			<dd>{money(totals.fee)}</dd>
 			<dt class="total">Total</dt>

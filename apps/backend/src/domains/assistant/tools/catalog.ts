@@ -1,4 +1,9 @@
-import type { StockRow } from "@vendeya/types";
+import {
+  covers,
+  describeRule,
+  type Promotion,
+  type StockRow,
+} from "@vendeya/types";
 import { db } from "../../../db/index.ts";
 import { ProductImageService } from "../../catalog/images.ts";
 import { ProductRequests } from "../../catalog/requests.ts";
@@ -9,6 +14,7 @@ import {
 } from "../../orders/index.ts";
 import { TAYPI_ASSISTANT_METHOD } from "../../payments/charges.ts";
 import { taypiKeys } from "../../payments/taypi.ts";
+import { PromotionService } from "../../promotions/index.ts";
 import { StockService } from "../../stock/index.ts";
 import { optionalText, soles, text } from "./args.ts";
 import { answer, type Tool, type ToolContext } from "./types.ts";
@@ -45,14 +51,23 @@ async function stockFor(
   return rows.filter((r) => r.is_active);
 }
 
+/** The promotions that reach a product, as the shop says them. */
+function promotionsOf(
+  promotions: Promotion[],
+  productId: string,
+): { promotions?: string[] } {
+  const reaching = promotions.filter((p) => covers(p, productId));
+  return reaching.length > 0 ? { promotions: reaching.map(describeRule) } : {};
+}
+
 const searchProducts: Tool = {
   name: "search_products",
   description:
     "Search the catalog by words in the product's name, brand, model, " +
     "category, description or variants. Accents and plurals do not matter. " +
     "Pass null to list products. Returns at most " +
-    `${SEARCH_LIMIT} products for sale, each with its lowest price and ` +
-    "whether any unit is available.",
+    `${SEARCH_LIMIT} products for sale, each with its lowest price before ` +
+    "promotions, the promotions it has and whether any unit is available.",
   parameters: {
     type: "object",
     properties: { query: { type: ["string", "null"] } },
@@ -67,10 +82,13 @@ const searchProducts: Tool = {
       optionalText(args, "query") ?? "",
       SEARCH_LIMIT * 3,
     );
-    const stock = await stockFor(
-      ctx,
-      products.map((p) => p.id),
-    );
+    const [stock, promotions] = await Promise.all([
+      stockFor(
+        ctx,
+        products.map((p) => p.id),
+      ),
+      PromotionService.active(ctx.tenantId, Date.now()),
+    ]);
     const found = products.flatMap((p) => {
       const variants = stock.filter((s) => s.product_id === p.id);
       if (variants.length === 0) return [];
@@ -83,6 +101,7 @@ const searchProducts: Tool = {
           description: p.description?.slice(0, 300) ?? null,
           price_from: soles(Math.min(...variants.map((v) => v.price_cents))),
           available: variants.some((v) => v.available > 0),
+          ...promotionsOf(promotions, p.id),
         },
       ];
     });
@@ -96,7 +115,8 @@ const searchProducts: Tool = {
 const getProduct: Tool = {
   name: "get_product",
   description:
-    "Read one product: its description, how many photos it has, and each " +
+    "Read one product: its description, its promotions, how many photos it " +
+    "has, and each " +
     "variant for sale with its id, name, price, the units available now and " +
     "whether it has photos of its own.",
   parameters: {
@@ -115,12 +135,14 @@ const getProduct: Tool = {
       .where("status", "=", "active")
       .executeTakeFirst();
     if (!product) return answer({ error: "product not found" });
-    const [stock, photos] = await Promise.all([
+    const [stock, photos, promotions] = await Promise.all([
       stockFor(ctx, [id]),
       ProductImageService.list(ctx.tenantId, id),
+      PromotionService.active(ctx.tenantId, Date.now()),
     ]);
     return answer({
       ...product,
+      ...promotionsOf(promotions, id),
       photos: photos.length,
       variants: stock.map((v) => ({
         variant_id: v.variant_id,
@@ -232,6 +254,49 @@ const noteMissingProduct: Tool = {
   },
 };
 
+/** Most products named for one promotion. */
+const PROMOTED_LIMIT = 12;
+
+const listPromotions: Tool = {
+  name: "list_promotions",
+  description:
+    "The promotions running today and the products each one covers. Units of " +
+    "different covered products add up. Call it when the customer asks for " +
+    "offers or discounts.",
+  parameters: {
+    type: "object",
+    properties: {},
+    required: [],
+    additionalProperties: false,
+  },
+  run: async (ctx) => {
+    const [promotions, products] = await Promise.all([
+      PromotionService.active(ctx.tenantId, Date.now()),
+      db
+        .selectFrom("products")
+        .select(["id", "name"])
+        .where("tenant_id", "=", ctx.tenantId)
+        .where("status", "=", "active")
+        .orderBy("name")
+        .execute(),
+    ]);
+
+    return answer({
+      promotions: promotions.map((p) => {
+        const covered = products.filter((product) => covers(p, product.id));
+        return {
+          promotion: describeRule(p),
+          products: p.covers_all
+            ? "all"
+            : covered.slice(0, PROMOTED_LIMIT).map((product) => product.name),
+          ...(!p.covers_all && { product_count: covered.length }),
+          last_day: p.ends_on,
+        };
+      }),
+    });
+  },
+};
+
 const listDeliveryZones: Tool = {
   name: "list_delivery_zones",
   description:
@@ -288,6 +353,7 @@ export const catalogTools = [
   getProduct,
   sendProductPhotos,
   noteMissingProduct,
+  listPromotions,
   listDeliveryZones,
   listPaymentMethods,
 ];
