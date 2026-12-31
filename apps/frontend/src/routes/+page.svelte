@@ -6,7 +6,6 @@ import {
   Steps,
 } from "@risinghq/ui/svelte/blocks";
 import { LinkButton } from "@risinghq/ui/svelte/button";
-import { Badge } from "@risinghq/ui/svelte/elements";
 import { Copy, Heading, Pair, Section } from "@risinghq/ui/svelte/section";
 import Contact from "#lib/components/marketing/contact.svelte";
 import Site from "#lib/components/marketing/site.svelte";
@@ -30,12 +29,12 @@ const steps = [
   },
 ];
 
-const upcoming = [
+const included = [
   "Campañas y recordatorios automáticos: carritos abandonados y clientes inactivos",
   "Mensajes y comentarios de Instagram",
-  "App instalable para el celular",
   "Sincronización con Shopify",
   "Ventas por anuncio de Meta",
+  "App instalable en el celular",
 ];
 </script>
 
@@ -138,10 +137,10 @@ const upcoming = [
 				</p>
 			</Copy>
 			<div>
-				<Heading level={3}>Lo que sigue</Heading>
+				<Heading level={3}>También incluye</Heading>
 				<ul>
-					{#each upcoming as item (item)}
-						<li>{item} <Badge>Pronto</Badge></li>
+					{#each included as item (item)}
+						<li>{item}</li>
 					{/each}
 				</ul>
 			</div>
@@ -173,10 +172,6 @@ const upcoming = [
 	}
 
 	li {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: var(--space-4);
 		padding-block: var(--space-3);
 		border-block-start: 1px solid var(--border);
 		color: var(--fg-muted);
