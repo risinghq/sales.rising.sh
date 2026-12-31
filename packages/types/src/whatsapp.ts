@@ -3,12 +3,7 @@ export type StoredMessageType = "text" | "image" | "template";
 
 /** What a channel can deliver. Only the stored types are kept in `messages`. */
 export type InboundMessageType =
-  | StoredMessageType
-  | "document"
-  | "audio"
-  | "video"
-  | "location"
-  | "unknown";
+  StoredMessageType | "document" | "audio" | "video" | "location" | "unknown";
 
 export type QuotedMessageContext = {
   id: string;

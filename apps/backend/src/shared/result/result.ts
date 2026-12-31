@@ -4,8 +4,7 @@
  * - Err(error): Operation failed with error
  */
 export type Result<T, E = Error> =
-  | { ok: true; value: T }
-  | { ok: false; error: E };
+  { ok: true; value: T } | { ok: false; error: E };
 
 /**
  * Create a successful Result
