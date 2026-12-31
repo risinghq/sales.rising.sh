@@ -1,17 +1,17 @@
 <script lang="ts" module>
-import type { BusinessKind } from "@vendeya/types";
+import type { BusinessKind, Plan } from "@vendeya/types";
 
 export type Business = {
   id: string;
   name: string;
   business_kind: BusinessKind | null;
-  ai_configured: boolean;
+  plan: Plan;
 };
 </script>
 
 <script lang="ts">
+import { PLAN_NAMES } from "@vendeya/types";
 import { DataTable, type Column } from "@risinghq/ui/svelte/data-table";
-import { Badge } from "@risinghq/ui/svelte/elements";
 import { BUSINESS_KIND_PROFILES } from "#lib/catalog/business-kinds.js";
 import { searchable } from "#lib/utils/search-text.js";
 
@@ -22,7 +22,7 @@ const kindOf = ({ business_kind: kind }: Business) =>
 const columns: Column<Business>[] = [
   { key: "name", header: "Negocio", sort: true, line: 1 },
   { key: "business_kind", header: "Vende", cell: kindCell, line: 2 },
-  { key: "ai_configured", header: "Asistente", cell: assistantCell, line: 1 },
+  { key: "plan", header: "Plan", cell: planCell, sort: true, line: 1 },
 ];
 </script>
 
@@ -30,13 +30,7 @@ const columns: Column<Business>[] = [
 	{kindOf(business) || "Sin elegir"}
 {/snippet}
 
-{#snippet assistantCell(business: Business)}
-	{#if business.ai_configured}
-		<Badge tone="success">Con clave</Badge>
-	{:else}
-		<Badge tone="warning">Sin clave de OpenAI</Badge>
-	{/if}
-{/snippet}
+{#snippet planCell(business: Business)}{PLAN_NAMES[business.plan]}{/snippet}
 
 <DataTable
 	label="Negocios"

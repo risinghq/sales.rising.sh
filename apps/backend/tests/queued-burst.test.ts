@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getOne, run } from "./helpers/db.ts";
 
 import { ChannelAccountService } from "../src/domains/channels/accounts.ts";
-import { type FakeModel, fakeModel, withOpenAiKey } from "./helpers/model.ts";
+import { type FakeModel, fakeModel } from "./helpers/model.ts";
 import { quietWindowPasses, webhookRequest } from "./helpers/turn.ts";
 import {
   createTenantFixture,
@@ -32,7 +32,6 @@ describe("messages queued before the first turn runs", () => {
       appSecret: TEST_APP_SECRET,
     });
     tenant.channelAccountId = account.id;
-    await withOpenAiKey(tenant.tenantId);
 
     delivered = [];
     originalFetch = globalThis.fetch;

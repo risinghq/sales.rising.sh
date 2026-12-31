@@ -24,12 +24,7 @@ import { ProductService } from "../src/domains/catalog/products.ts";
 import { VariantService } from "../src/domains/catalog/variants.ts";
 import { StockService } from "../src/domains/stock/index.ts";
 import { eventBus } from "../src/shared/events/index.ts";
-import {
-  DEFAULT_REPLY,
-  type FakeModel,
-  fakeModel,
-  withOpenAiKey,
-} from "./helpers/model.ts";
+import { DEFAULT_REPLY, type FakeModel, fakeModel } from "./helpers/model.ts";
 
 const CUSTOMER = "51900777001";
 
@@ -133,7 +128,6 @@ describe("a send refused partway through a turn", () => {
       );
     }) as unknown as typeof globalThis.fetch;
     model = fakeModel();
-    await withOpenAiKey(tenant.tenantId);
   });
 
   afterEach(async () => {

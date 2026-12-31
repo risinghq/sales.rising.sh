@@ -271,6 +271,8 @@ function words(action: HistoryAction, entry: HistoryEntry): Words {
       return { verb: "se registró y creó el negocio" };
     case "create_tenant":
       return { verb: "creó el negocio" };
+    case "change_plan":
+      return { verb: "cambió el plan del negocio" };
     case "select_tenant":
       return { verb: "entró al negocio" };
     case "update_settings":

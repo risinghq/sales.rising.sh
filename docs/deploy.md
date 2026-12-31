@@ -74,11 +74,11 @@ The backend refuses to deploy until every secret in `secrets.required` of
 | `SECRETS_KEY` | `bun scripts/generate-token.ts secrets`, run at the repository root |
 
 `SECRETS_KEY` is the root key that encrypts every credential stored in D1 — each
-number's WhatsApp access token and Meta app secret, and each tenant's OpenAI key
-and Cálidda password. Those credentials are entered after the deploy: each
-tenant's OpenAI key and Cálidda login by its admin on the business's
-Configuración page (`/dashboard/<tenant id>/admin/settings`), each number's
-credentials on its Números page (`/dashboard/<tenant id>/admin/channels`) or the
+number's WhatsApp access token and Meta app secret, and each tenant's Cálidda
+password. Those credentials are entered after the deploy: each tenant's Cálidda
+login by its admin on the business's Configuración page
+(`/dashboard/<tenant id>/admin/settings`), each number's credentials on its
+Números page (`/dashboard/<tenant id>/admin/channels`) or the
 `account channel create` command (see [Connecting WhatsApp](./whatsapp.md)).
 Saving one takes effect at once, without a deploy.
 

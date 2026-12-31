@@ -21,12 +21,7 @@ import {
   TEST_APP_SECRET,
   type TenantFixture,
 } from "./helpers/tenancy.ts";
-import {
-  DEFAULT_REPLY,
-  type FakeModel,
-  fakeModel,
-  withOpenAiKey,
-} from "./helpers/model.ts";
+import { DEFAULT_REPLY, type FakeModel, fakeModel } from "./helpers/model.ts";
 import { customerWrites } from "./helpers/turn.ts";
 
 const CUSTOMER = "51900888001";
@@ -136,7 +131,6 @@ describe("a customer whose turn fails", () => {
       channelAccountId: account.id,
       phoneNumber: CUSTOMER,
     });
-    await withOpenAiKey(tenant.tenantId);
 
     delivered = [];
     alerts = [];

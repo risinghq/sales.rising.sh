@@ -1,6 +1,10 @@
-import { createCompletion } from "@vendeya/intelligence";
 import type { Compilable } from "kysely";
-import type { ConversationRef, QuotedMessageContext } from "@vendeya/types";
+import type {
+  AssistantPause,
+  ConversationRef,
+  QuotedMessageContext,
+} from "@vendeya/types";
+import { complete } from "../../adapters/ai/workers-ai.ts";
 import {
   ChannelUnavailableError,
   WhatsAppService,
@@ -15,7 +19,7 @@ import type { ToolEffect } from "../../domains/assistant/tools/index.ts";
 import { transcribeVoiceNotes } from "../../domains/attachments/voice-notes.ts";
 import { CustomerService } from "../../domains/customers/index.ts";
 import { assignNextAgentHeld } from "../../domains/conversations/assignment.ts";
-import { openAiApiKey } from "../../domains/settings/openai.ts";
+import { assistantPause, countAnswer } from "../../intelligence/usage.ts";
 import { createLogger } from "../../lib/logger.ts";
 import { createEvent, eventBus } from "../../shared/events/index.ts";
 import { markAsProcessed } from "../message-inbox.ts";
@@ -128,7 +132,11 @@ export async function answerMessage(message: IncomingMessage): Promise<void> {
       return;
     }
 
-    const turn = await workOutTurn(ref, real, quotedContext?.body);
+    const kind = real ? "replies" : "trials";
+    const pause = await assistantPause(tenantId, kind);
+    const turn = pause
+      ? pausedTurn(pause)
+      : await workOutTurn(ref, real, quotedContext?.body);
     const handOff = turn.effects.find(
       (effect): effect is HandOff => effect.kind === "hand_off",
     );
@@ -154,7 +162,12 @@ export async function answerMessage(message: IncomingMessage): Promise<void> {
       );
     }
 
-    await recordTurn(ref, handOff ?? null, inboxIds);
+    await recordTurn(
+      ref,
+      handOff ?? null,
+      inboxIds,
+      pause ? [] : [countAnswer(tenantId, kind)],
+    );
     recorded = true;
 
     // Events go out after the turn is recorded: a send that throws puts the
@@ -241,9 +254,14 @@ export async function answerMessage(message: IncomingMessage): Promise<void> {
   }
 }
 
+/** Goes to staff without a word, since no retry can answer it today. */
+const pausedTurn = (pause: AssistantPause): AgentTurn => ({
+  reply: "",
+  effects: [{ kind: "hand_off", reason: pause }],
+});
+
 /**
- * The assistant's answer. A real conversation without a key goes to staff,
- * since no retry can answer it. A model failure is thrown for the queue to
+ * The assistant's answer. A model failure is thrown for the queue to
  * retry and then hand off, unless the turn already created an order: a
  * retry would create it again, so the conversation goes to staff at once
  * with the order still announced. The simulator shows every failure.
@@ -253,19 +271,11 @@ async function workOutTurn(
   real: boolean,
   quoted: string | undefined,
 ): Promise<AgentTurn> {
-  const apiKey = await openAiApiKey(ref.tenantId);
-  if (!apiKey) {
-    if (!real) throw new Error("The business has no OpenAI key");
-    return {
-      reply: "",
-      effects: [{ kind: "hand_off", reason: "no_openai_key" }],
-    };
-  }
   try {
     return await runAgent({
       ref,
       simulated: !real,
-      complete: createCompletion(apiKey),
+      complete,
       quoted,
     });
   } catch (error) {
@@ -363,17 +373,19 @@ async function sendPhotos(
 }
 
 /**
- * The turn's mark on the conversation and its settled queue rows commit
- * together. Without a hand-off only the activity time is written, so a
+ * The turn's mark on the conversation, its settled queue rows and its count
+ * against the plan commit together, so a turn counts once. Without a hand-off only the activity time is written, so a
  * hand-off made while the turn ran, as when Meta refuses the reply, stands.
  */
 async function recordTurn(
   ref: ConversationRef,
   handOff: HandOff | null,
   inboxIds: string | undefined,
+  counts: Compilable[] = [],
 ): Promise<void> {
   const statements: Compilable[] = [
     handOff ? handOffUpdate(ref, handOff.reason) : activityUpdate(ref),
+    ...counts,
   ];
   if (inboxIds) statements.push(markAsProcessed(inboxIds));
   await batch(statements);

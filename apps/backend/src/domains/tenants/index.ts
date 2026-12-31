@@ -1,6 +1,7 @@
 import { newId } from "@vendeya/utils";
 import type {
   BusinessKind,
+  Plan,
   Tenant,
   TenantMembership,
   TenantRole,
@@ -74,7 +75,7 @@ export const TenantService = {
 
   update: async (
     id: string,
-    fields: { name?: string; business_kind?: BusinessKind },
+    fields: { name?: string; business_kind?: BusinessKind; plan?: Plan },
   ): Promise<Tenant | null> => {
     await tenants()
       .updateTable("tenants")

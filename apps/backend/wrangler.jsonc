@@ -33,6 +33,7 @@
     },
   ],
   "images": { "binding": "IMAGES" },
+  "ai": { "binding": "AI", "remote": true },
   "ratelimits": [
     {
       "name": "LOGIN_LIMITER",
@@ -56,6 +57,8 @@
     "CALIDDA_BASE_URL": "https://appweb.calidda.com.pe",
     "SHOPIFY_BASE_URL": "",
     "BOT_RESPONSE_DELAY_MS": "2300",
+    // What Workers AI gives away each day. Past it, Cloudflare charges.
+    "AI_DAILY_NEURONS": "10000",
     "PLATFORM_OPS_PHONE_NUMBER_ID": "",
     "WHATSAPP_GROUP_DEV": "",
     // Web Push: the public key the browser subscribes with, and the contact the

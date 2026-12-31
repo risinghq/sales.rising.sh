@@ -5,25 +5,25 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { DomainEvent } from "@vendeya/types";
+import { env } from "cloudflare:workers";
+import { type DomainEvent, MONTHLY_REPLIES } from "@vendeya/types";
 
 import { db, getAll, getOne } from "./helpers/db.ts";
 import { MAX_TOOL_CALLS } from "../src/domains/assistant/agent.ts";
 import { AssistantSettingsService } from "../src/domains/assistant/settings.ts";
 import { ProductService } from "../src/domains/catalog/products.ts";
 import { VariantService } from "../src/domains/catalog/variants.ts";
-import { OPENAI_API_KEY_SETTING } from "../src/domains/settings/openai.ts";
-import { TenantSecrets } from "../src/domains/settings/tenant-secrets.ts";
 import { StockService } from "../src/domains/stock/index.ts";
 import { eventBus } from "../src/shared/events/index.ts";
 import { fakeGraph, withAccessToken } from "./helpers/graph.ts";
-import { type FakeModel, fakeModel, withOpenAiKey } from "./helpers/model.ts";
+import { CALL_NEURONS, type FakeModel, fakeModel } from "./helpers/model.ts";
 import {
   createTenantFixture,
   setCaliddaLogin,
   type TenantFixture,
 } from "./helpers/tenancy.ts";
 import { customerWrites } from "./helpers/turn.ts";
+import { setUsage, usageOf } from "./helpers/usage.ts";
 
 const CUSTOMER = "51987000222";
 
@@ -41,7 +41,6 @@ beforeEach(async () => {
   model = fakeModel();
   tenant = await createTenantFixture("agent-turn");
   await withAccessToken(tenant);
-  await withOpenAiKey(tenant.tenantId);
   events = [];
   eventBus.on("order_created", record);
   eventBus.on("escalation_triggered", record);
@@ -260,17 +259,43 @@ describe("a turn", () => {
   });
 });
 
-describe("a business without an OpenAI key", () => {
-  it("hands each conversation to a person without calling the model", async () => {
-    await TenantSecrets.clear(tenant.tenantId, OPENAI_API_KEY_SETTING);
+describe("the use of the plan", () => {
+  it("counts one reply for a turn, and what each model call cost", async () => {
+    model.calls({ name: "search_products", arguments: { query: "cocina" } });
+    model.says("Tenemos cocinas.");
+
+    await customerWrites(tenant, CUSTOMER, "¿tienen cocinas?");
+
+    expect(await usageOf(tenant.tenantId)).toEqual({
+      replies: 1,
+      trials: 0,
+      neurons: 2 * CALL_NEURONS,
+    });
+  });
+
+  it.each([
+    [
+      "the replies of the month are used up",
+      "ai_replies_used_up",
+      { replies: MONTHLY_REPLIES.emprende },
+    ],
+    [
+      "the allowance of the day is spent",
+      "ai_paused_today",
+      { neurons: Number(env.AI_DAILY_NEURONS) },
+    ],
+  ])("hands off without the model when %s", async (_, reason, used) => {
+    await setUsage(tenant.tenantId, used);
 
     await customerWrites(tenant, CUSTOMER, "hola");
+    // Every test shares the allowance of the day.
+    await setUsage(tenant.tenantId, {});
 
     expect(model.requests).toHaveLength(0);
     expect(graph.textsTo(CUSTOMER)).toEqual([]);
     expect(await conversation()).toEqual({
       status: "human_takeover",
-      handover_reason: "no_openai_key",
+      handover_reason: reason,
     });
     expect(events.map((event) => event.type)).toEqual(["escalation_triggered"]);
     expect(await inbox()).toEqual(["processed"]);

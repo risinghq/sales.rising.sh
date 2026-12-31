@@ -1,7 +1,6 @@
 <script lang="ts">
 import {
   ASSISTANT_TEXT_LIMIT,
-  type AssistantModel,
   type AssistantSettings,
   type AssistantVersions,
   type StockLocation,
@@ -60,19 +59,12 @@ const TEXTS = [
   },
 ] as const;
 
-const MODELS: { value: AssistantModel; label: string }[] = [
-  { value: "gpt-5-mini", label: "Equilibrado (recomendado)" },
-  { value: "gpt-5", label: "Más capaz: más lento y más caro" },
-  { value: "gpt-5-nano", label: "Más rápido y barato: para preguntas simples" },
-];
-
 const NO_LOCATION = "none";
 
 const fieldsOf = (settings: AssistantSettings) => ({
   instructions: settings.instructions,
   faq: settings.faq,
   policies: settings.policies,
-  model: settings.model as string | null,
   location: (settings.stock_location_id ?? NO_LOCATION) as string | null,
 });
 
@@ -201,15 +193,8 @@ async function discard(): Promise<boolean> {
 		/>
 	{/each}
 
-	<div class="choices">
-		<Select
-			label="Modelo"
-			description="Con cuál responde el asistente."
-			options={MODELS}
-			bind:value={form.model}
-			disabled={!canEdit}
-		/>
-		{#if locations.length > 1}
+	{#if locations.length > 1}
+		<div class="location">
 			<Select
 				label="Vende desde"
 				description={form.location === NO_LOCATION
@@ -219,8 +204,8 @@ async function discard(): Promise<boolean> {
 				bind:value={form.location}
 				disabled={!canEdit}
 			/>
-		{/if}
-	</div>
+		</div>
+	{/if}
 	</div>
 
 	<footer>
@@ -279,11 +264,8 @@ async function discard(): Promise<boolean> {
 		}
 	}
 
-	.choices {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
-		gap: var(--space-4);
-		align-items: start;
+	.fields > .location {
+		max-width: 24rem;
 	}
 
 	/* Stays in reach while the texts above scroll. */

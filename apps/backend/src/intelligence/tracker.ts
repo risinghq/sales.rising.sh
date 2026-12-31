@@ -2,7 +2,8 @@ import { newId } from "@vendeya/utils";
 import { sql } from "kysely";
 import type { ConversationRef } from "@vendeya/types";
 import { createLogger } from "../lib/logger.ts";
-import { db, tenantScope } from "../db/index.ts";
+import { batch, db, tenantScope } from "../db/index.ts";
+import { countNeurons } from "./usage.ts";
 
 const logger = createLogger("llm-tracker");
 
@@ -20,6 +21,8 @@ export type LLMCallData = {
   tokensPrompt?: number;
   tokensCompletion?: number;
   tokensTotal?: number;
+  /** What Cloudflare bills for the call. */
+  neurons?: number;
   contextMetadata?: Record<string, any>;
 };
 
@@ -40,28 +43,32 @@ async function _trackLLMCallAsync(data: LLMCallData): Promise<void> {
     ? JSON.stringify(data.contextMetadata)
     : null;
 
-  await db
-    .insertInto("llm_calls")
-    .values({
-      id: newId(),
-      tenant_id: data.ref.tenantId,
-      channel_account_id: data.ref.channelAccountId,
-      phone_number: data.ref.phoneNumber,
-      operation: data.operation,
-      model: data.model,
-      prompt: data.prompt,
-      user_message: data.userMessage,
-      response: data.response || null,
-      status: data.status,
-      error_type: data.errorType || null,
-      error_message: data.errorMessage || null,
-      latency_ms: data.latencyMs,
-      tokens_prompt: data.tokensPrompt || null,
-      tokens_completion: data.tokensCompletion || null,
-      tokens_total: data.tokensTotal || null,
-      context_metadata: contextJson,
-    })
-    .execute();
+  const call = db.insertInto("llm_calls").values({
+    id: newId(),
+    tenant_id: data.ref.tenantId,
+    channel_account_id: data.ref.channelAccountId,
+    phone_number: data.ref.phoneNumber,
+    operation: data.operation,
+    model: data.model,
+    prompt: data.prompt,
+    user_message: data.userMessage,
+    response: data.response || null,
+    status: data.status,
+    error_type: data.errorType || null,
+    error_message: data.errorMessage || null,
+    latency_ms: data.latencyMs,
+    tokens_prompt: data.tokensPrompt || null,
+    tokens_completion: data.tokensCompletion || null,
+    tokens_total: data.tokensTotal || null,
+    neurons: data.neurons ?? null,
+    context_metadata: contextJson,
+  });
+
+  await batch(
+    data.neurons
+      ? [call, countNeurons(data.ref.tenantId, data.neurons)]
+      : [call],
+  );
 }
 
 /**

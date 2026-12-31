@@ -285,20 +285,32 @@ checks take the unavailable path. Saving a login drops the tenant's cached FNB
 session and its breaker block. The login's FNB token cache in KV is keyed by
 tenant.
 
-## The tenant's OpenAI key
+## The plan and its replies
 
-Each business brings its own OpenAI key. A tenant admin enters it on the
-business's Configuración page, `/dashboard/<tenant id>/admin/settings`, where it
-is stored in `tenant_secrets` under the key `openai_api_key`, write-only like
-the Cálidda password. There is no platform key: the turn builds the OpenAI
-client from the tenant's stored key, and a tenant with none takes the same
-unavailable path as an OpenAI outage. The dashboard's system status says the key
-is missing while it is unset.
+The assistant runs on the platform's own model at Cloudflare Workers AI, so a
+business brings no key and picks no model. `tenants.plan` says how many customer
+messages the assistant answers in a calendar month, by the UTC date:
 
-The save asks OpenAI for its model list with the new key. When OpenAI answers
-401, the save fails with 400 (`reason: "invalid_openai_key"`) and writes none of
-its settings. When OpenAI does not answer, the key is stored anyway, so an
-outage never blocks a business.
+| Plan       | Replies a month |
+| ---------- | --------------- |
+| `emprende` | 1,000           |
+| `crece`    | 5,000           |
+| `escala`   | 20,000          |
+
+A business also gets 300 answers a month in the simulator, which leave its
+replies alone. The numbers live in
+[`packages/types/src/plans.ts`](../packages/types/src/plans.ts). A platform
+operator changes the plan on the business's Configuración page.
+
+`ai_usage` holds one row per business and UTC day: replies, simulator answers
+and the neurons Cloudflare counted. Neurons are its unit of model use. All
+businesses share the daily allowance in `AI_DAILY_NEURONS`, which is the 10,000
+that Cloudflare gives free. Once the day's total reaches it, the assistant
+pauses for everyone until 00:00 UTC.
+
+A paused assistant hands the conversation to a person, with the reason
+`ai_replies_used_up` or `ai_paused_today`. The panel's home page warns from 80%
+of the month's replies.
 
 ## How a webhook reaches a tenant
 

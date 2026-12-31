@@ -3,7 +3,8 @@ export const IDLE_HOLD_HOURS = 3;
 
 /** The reasons the system itself hands a conversation over for. */
 const HANDOVER_CODES: Record<string, string> = {
-  no_openai_key: "Falta la clave de OpenAI y el asistente no puede responder",
+  ai_replies_used_up: "Se acabaron las respuestas del plan de este mes",
+  ai_paused_today: "El asistente está en pausa hasta mañana",
   assistant_unavailable:
     "El asistente creó el pedido, pero no pudo terminar de responder",
   reply_undeliverable: "No se pudo entregar una respuesta al cliente",

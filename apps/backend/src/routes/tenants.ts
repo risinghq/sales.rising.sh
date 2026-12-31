@@ -1,6 +1,7 @@
+import { isPlan } from "@vendeya/types";
 import { newId } from "@vendeya/utils";
 import { Hono } from "hono";
-import { pathParam, type JsonBody } from "../lib/http.ts";
+import { jsonObject, pathParam, type JsonBody } from "../lib/http.ts";
 import {
   MembershipService,
   TenantService,
@@ -8,7 +9,6 @@ import {
 } from "../domains/tenants/index.ts";
 import { auditStatement, logAction } from "../platform/audit/logger.ts";
 import { requirePlatformOperator } from "../middleware/auth.ts";
-import { hasOpenAiApiKey } from "../domains/settings/openai.ts";
 import { normalizeEmail } from "../domains/accounts/index.ts";
 import { batch, withoutTenantScope } from "../db/index.ts";
 
@@ -23,31 +23,17 @@ tenants.get("/", async (c) => {
   const scope = c.get("scope");
   const lastTenantId = c.get("session").activeTenantId;
 
-  // `ai_configured` reports whether the tenant's own OpenAI key is stored,
-  // so the dashboard can say the bot cannot think when it is missing.
   if (scope.isPlatformOperator) {
     const all = await TenantService.getAll();
     return c.json({
-      tenants: await Promise.all(
-        all.map(async (t) => ({
-          ...t,
-          role: null,
-          ai_configured: await hasOpenAiApiKey(t.id),
-        })),
-      ),
+      tenants: all.map((t) => ({ ...t, role: null })),
       isPlatformOperator: true,
       lastTenantId,
     });
   }
 
-  const memberships = await MembershipService.listForUser(scope.userId);
   return c.json({
-    tenants: await Promise.all(
-      memberships.map(async (t) => ({
-        ...t,
-        ai_configured: await hasOpenAiApiKey(t.id),
-      })),
-    ),
+    tenants: await MembershipService.listForUser(scope.userId),
     isPlatformOperator: false,
     lastTenantId,
   });
@@ -71,6 +57,26 @@ tenants.post("/", requirePlatformOperator, async (c) => {
   ]);
 
   return c.json(await TenantService.getById(id), 201);
+});
+
+/** The plan a business pays for, which the operator sets. */
+tenants.patch("/:id", requirePlatformOperator, async (c) => {
+  const tenantId = pathParam(c, "id");
+  const plan = (await jsonObject(c))?.plan;
+  if (!isPlan(plan)) return c.json({ error: "plan is not a known plan" }, 400);
+
+  const before = await TenantService.getById(tenantId);
+  if (!before) return c.json({ error: "Tenant not found" }, 404);
+
+  const tenant = await TenantService.update(tenantId, { plan });
+  await logAction(
+    { userId: c.get("scope").userId, tenantId },
+    "change_plan",
+    "tenant",
+    tenantId,
+    { from: before.plan, to: plan },
+  );
+  return c.json(tenant);
 });
 
 tenants.post("/:id/members", requirePlatformOperator, async (c) => {

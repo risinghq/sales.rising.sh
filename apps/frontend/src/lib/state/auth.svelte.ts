@@ -25,8 +25,6 @@ type Tenant = {
   id: string;
   name: string;
   role: string | null;
-  /** Whether the tenant's own OpenAI key is stored. */
-  ai_configured?: boolean;
   /** What the business sells, null until its admin answers the welcome step. */
   business_kind?: BusinessKind | null;
 };

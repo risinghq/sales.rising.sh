@@ -1,8 +1,9 @@
-import type {
-  AgentMessage,
-  CompleteFn,
-  Completion,
-  ToolCall,
+import {
+  type AgentMessage,
+  ASSISTANT_MODEL,
+  type CompleteFn,
+  type Completion,
+  type ToolCall,
 } from "@vendeya/intelligence";
 import type { ConversationRef } from "@vendeya/types";
 import { db } from "../../db/index.ts";
@@ -109,7 +110,6 @@ function describeResponse(completion: Completion): string {
 type Step = {
   ref: ConversationRef;
   complete: CompleteFn;
-  model: string;
   messages: AgentMessage[];
   tools: readonly Tool[];
   allowTools: boolean;
@@ -124,13 +124,12 @@ async function callModel(step: Step): Promise<Completion> {
   const row = {
     ref: step.ref,
     operation: OPERATION,
-    model: step.model,
+    model: ASSISTANT_MODEL,
     prompt: step.input,
     userMessage: step.customerMessage,
   };
   try {
     const completion = await step.complete({
-      model: step.model,
       messages: step.messages,
       tools: step.tools,
       allowTools: step.allowTools,
@@ -143,6 +142,7 @@ async function callModel(step: Step): Promise<Completion> {
       tokensPrompt: completion.usage?.prompt,
       tokensCompletion: completion.usage?.completion,
       tokensTotal: completion.usage?.total,
+      neurons: completion.usage?.neurons,
     });
     return completion;
   } catch (error) {
@@ -236,7 +236,6 @@ export async function runAgent(input: {
       completion = await callModel({
         ref,
         complete,
-        model: settings.model,
         messages,
         tools,
         allowTools,

@@ -8,7 +8,7 @@ import Closing from "#lib/components/marketing/closing.svelte";
 import MessageCosts from "#lib/components/marketing/message-costs.svelte";
 import PageHead from "#lib/components/marketing/page-head.svelte";
 import Site from "#lib/components/marketing/site.svelte";
-import { PLANS } from "#lib/marketing/plans.js";
+import { monthlyReplies, PLANS } from "#lib/marketing/plans.js";
 import type { PageData } from "./$types";
 
 let { data }: { data: PageData } = $props();
@@ -23,6 +23,14 @@ const comparison = [
   {
     title: "Tu operación",
     rows: [
+      {
+        label: "Respuestas del asistente al mes",
+        cells: [
+          monthlyReplies("emprende"),
+          monthlyReplies("crece"),
+          monthlyReplies("escala"),
+        ],
+      },
       { label: "Números de WhatsApp", cells: ["1", "3", "Ilimitados"] },
       { label: "Productos", cells: ["300", "Ilimitados", "Ilimitados"] },
       { label: "Usuarios del equipo", cells: ["2", "6", "Ilimitados"] },
@@ -66,9 +74,14 @@ const questions = [
       "Los precios no incluyen IGV. Emitimos factura o boleta por cada pago, según lo que tu negocio necesite.",
   },
   {
-    question: "¿Necesito una clave de OpenAI?",
+    question: "¿La inteligencia artificial se paga aparte?",
     answer:
-      "Sí. Cada tienda conecta su propia clave, así que el uso del modelo lo cobra OpenAI directamente y no VendeYa.",
+      "No. Está incluida en el plan y no tienes que abrir ninguna otra cuenta. Las pruebas que haces en el simulador no gastan tus respuestas.",
+  },
+  {
+    question: "¿Qué pasa si se acaban mis respuestas del mes?",
+    answer:
+      "Los chats pasan a tu equipo, que puede seguir atendiendo sin límite. El panel te avisa cuando has usado el 80 %. Las respuestas se renuevan el primer día de cada mes, o antes si subes de plan.",
   },
   {
     question: "¿Puedo usar mi número de WhatsApp actual?",

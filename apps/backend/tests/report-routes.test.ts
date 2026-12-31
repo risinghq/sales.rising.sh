@@ -18,7 +18,6 @@ import { Hono } from "hono";
 import * as XLSX from "xlsx";
 import { run } from "./helpers/db.ts";
 import { handOff } from "../src/conversation/store.ts";
-import { TenantSecrets } from "../src/domains/settings/tenant-secrets.ts";
 
 import {
   createMember,
@@ -248,7 +247,7 @@ describe("report routes", () => {
 
     async function modelCall(
       createdAt: number,
-      model: string,
+      neurons: number,
       tokens: [number, number],
       ref = tenant,
       status = "success",
@@ -256,15 +255,15 @@ describe("report routes", () => {
       await run(
         `INSERT INTO llm_calls
            (id, tenant_id, channel_account_id, phone_number, operation, model,
-            prompt, user_message, status, tokens_prompt, tokens_completion, created_at)
-         VALUES (?, ?, ?, ?, 'assistant_turn', ?, '', '', ?, ?, ?, ?)`,
+            prompt, user_message, status, neurons, tokens_prompt, tokens_completion, created_at)
+         VALUES (?, ?, ?, ?, 'assistant_turn', 'test-model', '', '', ?, ?, ?, ?, ?)`,
         [
           crypto.randomUUID(),
           ref.tenantId,
           ref.channelAccountId,
           CUSTOMER,
-          model,
           status,
+          neurons,
           tokens[0],
           tokens[1],
           createdAt,
@@ -300,14 +299,10 @@ describe("report routes", () => {
 
       await modelCall(
         at("2026-05-01T09:00:01-05:00"),
-        "gpt-5-mini",
+        30_000,
         [1_000_000, 100_000],
       );
-      await modelCall(
-        at("2026-05-02T09:00:01-05:00"),
-        "gpt-4o-legacy",
-        [500, 50],
-      );
+      await modelCall(at("2026-05-02T09:00:01-05:00"), 20_000, [500, 50]);
 
       const res = await get(
         "/api/reports/summary?startDate=2026-05-01&endDate=2026-05-02",
@@ -332,9 +327,8 @@ describe("report routes", () => {
         errors: 0,
         tokensPrompt: 1_000_500,
         tokensCompletion: 100_050,
-        // 1M prompt tokens at 0.25 and 100k completion tokens at 2 per million.
-        costUsd: 0.45,
-        unpricedCalls: 1,
+        // 50,000 neurons at 0.011 per thousand.
+        costUsd: 0.55,
       });
       expect(summary.days).toEqual([
         { date: "2026-05-01", contacts: 1, orders: 1, revenueCents: 10000 },
@@ -372,15 +366,14 @@ describe("report routes", () => {
         { amountCents: 2000 },
         other,
       );
-      await modelCall(at("2026-07-01T10:00:01-05:00"), "gpt-5", [0, 100_000]);
+      await modelCall(at("2026-07-01T10:00:01-05:00"), 100_000, [0, 100_000]);
       await modelCall(
         at("2026-07-01T10:00:02-05:00"),
-        "gpt-5",
+        0,
         [0, 0],
         other,
         "error",
       );
-      await TenantSecrets.set(tenant.tenantId, "openai_api_key", "sk-test");
 
       const operator = await insertUser({ isPlatformOperator: true });
       const token = generateSessionToken();
@@ -401,8 +394,7 @@ describe("report routes", () => {
         orders: 0,
         aiCalls: 1,
         aiErrors: 0,
-        aiCostUsd: 1,
-        hasOpenAiKey: true,
+        aiCostUsd: 1.1,
       });
       expect(line(other.tenantId)).toMatchObject({
         contacts: 1,
@@ -410,7 +402,6 @@ describe("report routes", () => {
         revenueCents: 2000,
         aiCalls: 1,
         aiErrors: 1,
-        hasOpenAiKey: false,
       });
       expect(summary.contacts).toBeGreaterThanOrEqual(2);
     });

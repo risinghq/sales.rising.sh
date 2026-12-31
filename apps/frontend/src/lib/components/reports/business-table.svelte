@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { ReportBusiness } from "@vendeya/types";
 import { type Column, DataTable } from "@risinghq/ui/svelte/data-table";
-import { Badge, EmptyState } from "@risinghq/ui/svelte/elements";
+import { EmptyState } from "@risinghq/ui/svelte/elements";
 import { count, counted, dollars, soles } from "./amounts.js";
 
 type Props = {
@@ -13,7 +13,7 @@ type Props = {
 let { businesses, days }: Props = $props();
 
 const columns: Column<ReportBusiness>[] = [
-  { key: "name", header: "Negocio", line: 1, sort: true, cell: nameCell },
+  { key: "name", header: "Negocio", line: 1, sort: true },
   {
     key: "contacts",
     header: "Escribieron",
@@ -65,11 +65,6 @@ const columns: Column<ReportBusiness>[] = [
 	stack
 	{empty}
 />
-
-{#snippet nameCell({ name, hasOpenAiKey }: ReportBusiness)}
-	{name}
-	{#if !hasOpenAiKey}<Badge tone="warning">Sin clave de OpenAI</Badge>{/if}
-{/snippet}
 
 {#snippet contactsCell({ contacts }: ReportBusiness)}{count(contacts)}{/snippet}
 

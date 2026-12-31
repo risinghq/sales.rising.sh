@@ -36,15 +36,13 @@ export type ReportBusiness = {
   aiCalls: number;
   aiErrors: number;
   aiCostUsd: number;
-  /** A key is stored; without one the assistant hands every turn off. */
-  hasOpenAiKey: boolean;
 };
 
 /**
  * Sales over a range of Lima days. A contact is a conversation the customer
  * wrote to in the range; simulations are left out. Orders and revenue leave
- * out cancelled orders. AI calls include the simulator's, since they spend
- * the business's OpenAI key.
+ * out cancelled orders. AI calls include the simulator's, since they cost the
+ * same.
  */
 export type ReportSummary = {
   startDate: string;
@@ -65,10 +63,8 @@ export type ReportSummary = {
     errors: number;
     tokensPrompt: number;
     tokensCompletion: number;
-    /** Estimated from list prices (MODEL_PRICES). */
+    /** At the list price, before the daily free allowance. */
     costUsd: number;
-    /** Calls on a model with no known price, left out of `costUsd`. */
-    unpricedCalls: number;
   };
   days: ReportDay[];
   topProducts: ReportProduct[];

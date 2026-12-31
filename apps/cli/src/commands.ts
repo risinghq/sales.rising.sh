@@ -246,7 +246,7 @@ export const COMMANDS: Command[] = [
   {
     words: "secrets set",
     usage: "secrets set <key>   (value on stdin)",
-    summary: "Store a secret such as openai_api_key, read from stdin.",
+    summary: "Store a secret such as calidda_password, read from stdin.",
     run: async (ctx) => {
       noMoreArgs(ctx, 1);
       const key = need(ctx.args[0], "secret key");

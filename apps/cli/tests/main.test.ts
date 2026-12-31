@@ -143,7 +143,7 @@ describe("vendeya", () => {
 
   test("settings set refuses a secret, which must come through stdin", async () => {
     const h = harness({ env: AUTHED });
-    expect(await main(["settings", "set", "openai_api_key=sk-x"], h.io)).toBe(
+    expect(await main(["settings", "set", "calidda_password=sk-x"], h.io)).toBe(
       2,
     );
     expect(h.sent).toHaveLength(0);
@@ -153,10 +153,10 @@ describe("vendeya", () => {
     const h = harness({
       env: AUTHED,
       stdin: "sk-secret",
-      reply: () => ({ body: { openai_api_key: "sk-secret", rejected: [] } }),
+      reply: () => ({ body: { calidda_password: "sk-secret", rejected: [] } }),
     });
-    expect(await main(["secrets", "set", "openai_api_key"], h.io)).toBe(0);
-    expect(h.sent[0]?.body).toEqual({ openai_api_key: "sk-secret" });
+    expect(await main(["secrets", "set", "calidda_password"], h.io)).toBe(0);
+    expect(h.sent[0]?.body).toEqual({ calidda_password: "sk-secret" });
     expect(JSON.stringify(h.out())).not.toContain("sk-secret");
   });
 

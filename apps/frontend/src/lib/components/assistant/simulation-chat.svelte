@@ -1,5 +1,6 @@
 <script lang="ts">
 import {
+  type AssistantUsage,
   type Conversation,
   type ConversationMessage,
   handoverText,
@@ -12,20 +13,20 @@ import { Input } from "@risinghq/ui/svelte/field";
 import { invalidateAll } from "$app/navigation";
 import MessageInput from "#lib/components/conversations/message-input.svelte";
 import MessageThread from "#lib/components/conversations/message-thread.svelte";
-import { auth } from "#lib/state/auth.svelte.js";
 import { businessPath } from "#lib/state/business.svelte.js";
-import { ApiError, fetchApi } from "#lib/utils/api.js";
-import { pluralize } from "#lib/utils/formatters.js";
+import { fetchApi } from "#lib/utils/api.js";
+import { formatDay, pluralize } from "#lib/utils/formatters.js";
+import PauseNote from "./pause-note.svelte";
 
 type Props = {
   conversation: Conversation;
   messages: ConversationMessage[];
-  hasKey: boolean;
+  usage: AssistantUsage;
   /** An unpublished draft is what answers here. */
   hasDraft: boolean;
 };
 
-let { conversation, messages, hasKey, hasDraft }: Props = $props();
+let { conversation, messages, usage, hasDraft }: Props = $props();
 
 let text = $state("");
 /** The customer's message the text will take the place of. */
@@ -34,7 +35,11 @@ let edited = $state.raw<ConversationMessage | null>(null);
 let sent = $state.raw<ConversationMessage | null>(null);
 let isFromAd = $state(false);
 let headline = $state("");
-let failure = $state<"key" | "answer" | null>(null);
+let hasFailed = $state(false);
+
+const mayTry = $derived(
+  usage.trials.used < usage.trials.limit && usage.pause !== "ai_paused_today",
+);
 
 const editedAt = $derived(
   edited ? messages.findIndex(({ id }) => id === edited?.id) : -1,
@@ -51,7 +56,7 @@ const isWithTeam = $derived(conversation.status === "human_takeover");
 
 function startEdit(message: ConversationMessage) {
   edited = message;
-  failure = null;
+  hasFailed = false;
   text = message.content;
 }
 
@@ -85,7 +90,7 @@ async function send() {
 
   sent = unsaved(message);
   text = "";
-  failure = null;
+  hasFailed = false;
   try {
     await fetchApi("/api/simulator/message", {
       method: "POST",
@@ -98,13 +103,10 @@ async function send() {
       }),
     });
     isFromAd = false;
-  } catch (error) {
+  } catch {
     // Whatever was typed meanwhile stays after the text that comes back.
     text = [message, text].filter(Boolean).join("\n");
-    failure =
-      error instanceof ApiError && error.code === "no_openai_key"
-        ? "key"
-        : "answer";
+    hasFailed = true;
   }
 
   await invalidateAll();
@@ -117,20 +119,19 @@ async function send() {
 	messages={shown}
 	currentUserSide="inbound"
 	empty="Escribe como si fueras un cliente. Nadie recibe estos mensajes."
-	onedit={hasKey && !sent ? startEdit : undefined}
+	onedit={mayTry && !sent ? startEdit : undefined}
 >
 	{#if sent}<TypingIndicator label="El asistente está escribiendo" />{/if}
 </MessageThread>
 
-{#if !hasKey}
+{#if !mayTry}
 	<div class="notice">
-		<Note tone="warning" title="El asistente necesita una clave de OpenAI">
-			{auth.isAdmin
-				? "Sin ella no puede responder, ni aquí ni a tus clientes."
-				: "Pide a un administrador que la agregue en Ajustes."}
-		</Note>
-		{#if auth.isAdmin}
-			<LinkButton href={businessPath("/admin/settings")}>Agregar clave</LinkButton>
+		{#if usage.pause === "ai_paused_today"}
+			<PauseNote pause={usage.pause} renewsOn={usage.renews_on} />
+		{:else}
+			<Note tone="warning" title="Se acabaron las pruebas de este mes">
+				Son {usage.trials.limit} al mes y vuelven el {formatDay(usage.renews_on)}. Las respuestas a tus clientes no cambian.
+			</Note>
 		{/if}
 	</div>
 {:else if isWithTeam && !edited && !sent}
@@ -140,14 +141,12 @@ async function send() {
 		</Note>
 	</div>
 {:else}
-	{#if failure}
+	{#if hasFailed}
 		<div class="notice" role="alert">
-			<Note tone="danger" title={failure === "key" ? "Falta la clave de OpenAI" : "El asistente no pudo responder"}>
+			<Note tone="danger" title="El asistente no pudo responder">
 				Tu mensaje sigue abajo para que lo envíes de nuevo.
 			</Note>
-			{#if failure === "answer"}
-				<LinkButton href={businessPath("/asistente/registro?fallaron=1")}>Ver el motivo</LinkButton>
-			{/if}
+			<LinkButton href={businessPath("/asistente/registro?fallaron=1")}>Ver el motivo</LinkButton>
 		</div>
 	{/if}
 	<MessageInput bind:value={text} onSend={send}>

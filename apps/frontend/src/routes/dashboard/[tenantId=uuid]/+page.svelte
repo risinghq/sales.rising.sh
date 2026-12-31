@@ -1,6 +1,8 @@
 <script lang="ts">
+import { REPLIES_WARNING_SHARE } from "@vendeya/types";
 import { Note } from "@risinghq/ui/svelte/elements";
 import { goto } from "$app/navigation";
+import PauseNote from "#lib/components/assistant/pause-note.svelte";
 import MoneySummary from "#lib/components/home/money-summary.svelte";
 import SetupChecklist from "#lib/components/home/setup-checklist.svelte";
 import ToDo from "#lib/components/home/to-do.svelte";
@@ -9,12 +11,20 @@ import Page from "#lib/components/shared/page.svelte";
 import RecordSection from "#lib/components/shared/record-section.svelte";
 import { auth } from "#lib/state/auth.svelte.js";
 import { businessPath } from "#lib/state/business.svelte.js";
+import { formatDay } from "#lib/utils/formatters.js";
+import { SUPPORT } from "#lib/utils/support.js";
 import type { PageProps } from "./$types";
 
 /** How many waiting conversations the page names; the rest are one link away. */
 const NAMED = 6;
 
 let { data }: PageProps = $props();
+
+/** How many replies are left once the month is nearly used up, or null. */
+const repliesLeft = $derived.by(() => {
+  const { used, limit } = data.usage.replies;
+  return used >= limit * REPLIES_WARNING_SHARE ? limit - used : null;
+});
 
 // A new business's admin answers what it sells before anything else, since
 // the catalog forms follow the answer. An operator visiting has no role in
@@ -30,13 +40,16 @@ $effect(() => {
 <Page icon="home" title="Inicio">
 	<div class={["home", { split: data.waiting.length > 0 }]}>
 		<div class="column">
+			{#if data.usage.pause}
+				<PauseNote pause={data.usage.pause} renewsOn={data.usage.renews_on} />
+			{:else if repliesLeft !== null}
+				<Note tone="warning" title="Quedan {repliesLeft} respuestas del asistente este mes">
+					Al acabarse, cada chat pasa a tu equipo hasta el {formatDay(data.usage.renews_on)}. Escríbenos al {SUPPORT.phoneDisplay} para cambiar de plan.
+				</Note>
+			{/if}
+
 			{#if data.setup && !data.setup.complete}
 				<SetupChecklist status={data.setup} />
-			{:else if !data.setup && auth.openTenant?.ai_configured === false}
-				<!-- An admin sees the missing key as the checklist's first step. -->
-				<Note tone="warning" title="El asistente no está respondiendo">
-					Falta la clave de OpenAI. Pide a quien administra el negocio que la agregue en Configuración.
-				</Note>
 			{/if}
 
 			<RecordSection title="Por hacer">

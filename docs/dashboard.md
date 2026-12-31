@@ -166,7 +166,7 @@ routes/
         users/  [userId]/           the team and one member
         channels/                   WhatsApp numbers and Instagram accounts
         orders/                     delivery zones, payment methods, TAYPI
-        settings/                   the business, its OpenAI key, Cálidda
+        settings/                   the business, its plan, Cálidda
 ```
 
 ## Pages outside the panel
@@ -394,10 +394,9 @@ dispositivo" switch that subscribes the browser to Web Push alerts.
 While a business is unfinished, its home page shows admins a setup checklist
 (`lib/components/home/setup-checklist.svelte`) that the server load fills from
 `GET /api/admin/setup-status`. Its steps run in the order a new business takes
-them: the OpenAI key, an active product with an active variant, units of such a
-variant that are not reserved, an active payment method, one conversation in the
-simulator, and a WhatsApp number with its token and app secret. The first
-pending step carries the primary action. The checklist hides once every step is
-done. A team and the Cálidda login are optional: the footer points to them, but
-they do not hold the checklist open. The owner who signed up is already a
-member.
+them: an active product with an active variant, units of such a variant that are
+not reserved, an active payment method, one conversation in the simulator, and a
+WhatsApp number with its token and app secret. The first pending step carries
+the primary action. The checklist hides once every step is done. A team and the
+Cálidda login are optional: the footer points to them, but they do not hold the
+checklist open. The owner who signed up is already a member.

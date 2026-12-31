@@ -24,6 +24,7 @@ export const HISTORY_ACTIONS = [
   "create_stock_location",
   "create_template",
   "create_tenant",
+  "change_plan",
   "create_user",
   "create_variant",
   "decline_assignment",

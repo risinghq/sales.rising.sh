@@ -2,7 +2,7 @@ import { redirect } from "@sveltejs/kit";
 import { readApi } from "#lib/server/read-api.js";
 import type { PageServerLoad } from "./$types";
 
-type Tenant = { id: string; name: string; ai_configured?: boolean };
+type Tenant = { id: string; name: string };
 
 /**
  * /dashboard holds no business, so it opens one: the business last opened,

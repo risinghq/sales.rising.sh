@@ -30,6 +30,9 @@ export default defineConfig(async () => {
       svelte(),
       cloudflareTest({
         wrangler: { configPath: "./wrangler.jsonc" },
+        // Workers AI only runs at Cloudflare. tests/helpers/model.ts answers
+        // for it.
+        remoteBindings: false,
         miniflare: {
           bindings: { ...TEST_BINDINGS, TEST_MIGRATIONS: migrations },
         },

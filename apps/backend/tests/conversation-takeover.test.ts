@@ -42,12 +42,7 @@ import {
   generateSessionToken,
 } from "../src/platform/auth/session.ts";
 import conversationRoutes from "../src/routes/conversations.ts";
-import {
-  DEFAULT_REPLY,
-  type FakeModel,
-  fakeModel,
-  withOpenAiKey,
-} from "./helpers/model.ts";
+import { DEFAULT_REPLY, type FakeModel, fakeModel } from "./helpers/model.ts";
 
 const CUSTOMER = "51900555001";
 const HOUR = 60 * 60 * 1000;
@@ -225,7 +220,6 @@ describe("a person takes over a conversation", () => {
       );
     }) as unknown as typeof globalThis.fetch;
     model = fakeModel();
-    await withOpenAiKey(tenant.tenantId);
   });
 
   afterEach(async () => {

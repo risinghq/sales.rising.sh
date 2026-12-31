@@ -34,7 +34,7 @@ export type ToolEffect =
 /** What the model reads back, and the effects the turn carries out. */
 export type ToolOutcome = { result: unknown; effects: ToolEffect[] };
 
-/** The JSON Schema of a tool's arguments, as OpenAI's function tools take it. */
+/** The JSON Schema of a tool's arguments, as function tools take it. */
 export type ToolParameters = {
   type: "object";
   properties: Record<string, unknown>;

@@ -1,7 +1,6 @@
 <script lang="ts" module>
 /** What `GET /api/admin/setup-status` answers. */
 export type SetupStatus = {
-  openai_configured: boolean;
   has_catalog: boolean;
   has_stock: boolean;
   has_payment_methods: boolean;
@@ -21,18 +20,10 @@ import { SUPPORT } from "#lib/utils/support.js";
 
 let { status }: { status: SetupStatus } = $props();
 
-// The order is the path a new business takes: the assistant needs a key to
-// think, a catalog to quote, stock to reserve and a way to be paid; the
-// simulator proves them before a customer sees them, and only then does a
-// number go live.
+// The order is the path a new business takes: the assistant needs a catalog
+// to quote, stock to reserve and a way to be paid; the simulator proves them
+// before a customer sees them, and only then does a number go live.
 const steps = $derived([
-  {
-    isDone: status.openai_configured,
-    label: "Conecta OpenAI",
-    hint: "El asistente usa tu clave para entender y responder. OpenAI cobra por uso.",
-    action: "Agregar clave",
-    href: "/admin/settings",
-  },
   {
     isDone: status.has_catalog,
     label: "Publica tu catálogo",

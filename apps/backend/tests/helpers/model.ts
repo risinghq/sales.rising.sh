@@ -1,26 +1,28 @@
-import { OPENAI_API_KEY_SETTING } from "../../src/domains/settings/openai.ts";
-import { TenantSecrets } from "../../src/domains/settings/tenant-secrets.ts";
-
-const OPENAI_ORIGIN = "https://api.openai.com";
+import { env } from "cloudflare:workers";
+import { TRANSCRIPTION_MODEL } from "@vendeya/intelligence";
 
 /** What the model answers when the test scripted nothing more. */
 export const DEFAULT_REPLY = "Hola, ¿en qué te puedo ayudar?";
 
+/** What each scripted chat call costs. */
+export const CALL_NEURONS = 5;
+
 type Answer =
   | { content: string }
   | { toolCalls: { name: string; arguments: Record<string, unknown> }[] }
-  | { status: number };
+  | { failure: string };
 
-/** One request the turn sent to the model, as OpenAI received it. */
+/** One request the turn sent to the model, as Workers AI received it. */
 export type ModelRequest = {
-  model: string;
   /** `content` is a list of parts when the message carries a photo. */
   messages: { role: string; content: string | null; tool_call_id?: string }[];
   tool_choice: string;
   tools: { function: { name: string } }[];
 };
 
-function completion(answer: Answer): Record<string, unknown> {
+function completion(
+  answer: Exclude<Answer, { failure: string }>,
+): Record<string, unknown> {
   const toolCalls =
     "toolCalls" in answer
       ? answer.toolCalls.map((call) => ({
@@ -33,64 +35,56 @@ function completion(answer: Answer): Record<string, unknown> {
         }))
       : undefined;
   return {
-    id: `chatcmpl-${crypto.randomUUID()}`,
-    object: "chat.completion",
-    created: Math.floor(Date.now() / 1000),
-    model: "fake",
     choices: [
       {
         index: 0,
         message: {
           role: "assistant",
           content: "content" in answer ? answer.content : null,
-          refusal: null,
           ...(toolCalls && { tool_calls: toolCalls }),
         },
         finish_reason: toolCalls ? "tool_calls" : "stop",
       },
     ],
-    usage: { prompt_tokens: 100, completion_tokens: 20, total_tokens: 120 },
+    usage: {
+      prompt_tokens: 100,
+      completion_tokens: 20,
+      total_tokens: 120,
+      neurons: CALL_NEURONS,
+    },
   };
 }
 
-function transcriptionReply(words: string | undefined): Response {
-  return words === undefined
-    ? Response.json({ error: { message: "bad audio" } }, { status: 400 })
-    : Response.json({ text: words });
-}
-
 /**
- * Stands in for OpenAI's chat completions and transcriptions. It wraps the `fetch` installed when
- * it is called, answers requests to api.openai.com from the script, and
- * passes every other request through, so it sits on top of a test's Graph
- * fake. Restore it before the fake beneath it.
+ * Stands in for the Workers AI binding, which only answers at Cloudflare.
+ * It replaces `env.AI` until it is restored.
  */
 export function fakeModel() {
   const requests: ModelRequest[] = [];
   const script: Answer[] = [];
   const heard: string[] = [];
-  const inner = globalThis.fetch;
+  const bindings = env as { AI: unknown };
+  const real = bindings.AI;
   let hook: (call: number) => Promise<void> | void = () => {};
 
-  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(input, init);
-    if (new URL(request.url).origin !== OPENAI_ORIGIN) {
-      return inner(input, init);
-    }
-    if (new URL(request.url).pathname === "/v1/audio/transcriptions") {
-      return transcriptionReply(heard.shift());
-    }
-    requests.push((await request.json()) as ModelRequest);
+  function transcribe() {
+    const text = heard.shift();
+    if (text === undefined) throw new Error("bad audio");
+    return { text, transcription_info: { language: "es", duration: 6 } };
+  }
+
+  async function chat(input: ModelRequest) {
+    requests.push(structuredClone(input));
     await hook(requests.length);
     const answer = script.shift() ?? { content: DEFAULT_REPLY };
-    if ("status" in answer) {
-      return Response.json(
-        { error: { message: "fake model failure", type: "server_error" } },
-        { status: answer.status },
-      );
-    }
-    return Response.json(completion(answer));
-  }) as typeof fetch;
+    if ("failure" in answer) throw new Error(answer.failure);
+    return completion(answer);
+  }
+
+  bindings.AI = {
+    run: async (model: string, input: ModelRequest) =>
+      model === TRANSCRIPTION_MODEL ? transcribe() : chat(input),
+  };
 
   return {
     requests,
@@ -108,9 +102,9 @@ export function fakeModel() {
     ) {
       script.push({ toolCalls });
     },
-    /** The next model call fails with `status`. 400 is not retried. */
-    fails(status = 400) {
-      script.push({ status });
+    /** The next model call throws. */
+    fails(failure = "fake model failure") {
+      script.push({ failure });
     },
     /**
      * Runs `next` on each call, numbered from 1, before the call is answered.
@@ -120,14 +114,9 @@ export function fakeModel() {
       hook = next;
     },
     restore() {
-      globalThis.fetch = inner;
+      bindings.AI = real;
     },
   };
 }
 
 export type FakeModel = ReturnType<typeof fakeModel>;
-
-/** Stores an OpenAI key for the tenant, so its turns call the model. */
-export async function withOpenAiKey(tenantId: string): Promise<void> {
-  await TenantSecrets.set(tenantId, OPENAI_API_KEY_SETTING, "sk-test-key");
-}

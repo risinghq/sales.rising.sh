@@ -20,7 +20,7 @@ import adminRoutes from "../src/routes/admin.ts";
 import { requireRole } from "../src/middleware/auth.ts";
 import { getAll, getOne, run } from "./helpers/db.ts";
 import { fakeGraph } from "./helpers/graph.ts";
-import { type FakeModel, fakeModel, withOpenAiKey } from "./helpers/model.ts";
+import { type FakeModel, fakeModel } from "./helpers/model.ts";
 import {
   createMember,
   insertConversation,
@@ -62,7 +62,6 @@ beforeEach(async () => {
     appSecret: TEST_APP_SECRET,
     status: "active",
   });
-  await withOpenAiKey(tenantId);
 });
 
 afterEach(() => {

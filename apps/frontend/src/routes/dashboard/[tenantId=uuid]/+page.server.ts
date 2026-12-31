@@ -1,4 +1,5 @@
 import type {
+  AssistantUsage,
   Conversation,
   OrderMetrics,
   ProductRequest,
@@ -15,14 +16,15 @@ export const load: PageServerLoad = async ({ depends, fetch, locals }) => {
   const mayFinishSetup = mayRole(locals.user?.role, "administer");
   const mayStock = mayRole(locals.user?.role, "editCatalog");
 
-  const [waiting, metrics, setup, requests] = await Promise.all([
+  const [waiting, metrics, usage, setup, requests] = await Promise.all([
     readApi<Conversation[]>(fetch, "/api/conversations?waiting=1"),
     readApi<OrderMetrics>(fetch, "/api/orders/metrics"),
+    readApi<AssistantUsage>(fetch, "/api/assistant/usage"),
     mayFinishSetup
       ? readApi<SetupStatus>(fetch, "/api/admin/setup-status")
       : null,
     mayStock ? readApi<ProductRequest[]>(fetch, "/api/catalog/requests") : null,
   ]);
 
-  return { waiting, metrics, setup, missing: requests?.length ?? 0 };
+  return { waiting, metrics, usage, setup, missing: requests?.length ?? 0 };
 };

@@ -1,15 +1,36 @@
-import type OpenAI from "openai";
 import type {
   AgentMessage,
   CompleteFn,
   Completion,
   CompletionRequest,
 } from "../agent";
-import { createTextClient } from "./client";
+import type { RunModel } from "./run";
 
-type Params = OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming;
+export const ASSISTANT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 
-function toOpenAI(message: AgentMessage): Params["messages"][number] {
+/** A WhatsApp reply is short; this only stops a runaway answer. */
+const MAX_COMPLETION_TOKENS = 1024;
+
+type ChatToolCall = {
+  id: string;
+  type: "function";
+  function: { name: string; arguments: string };
+};
+
+type ChatResponse = {
+  choices?: {
+    message?: { content?: string | null; tool_calls?: ChatToolCall[] | null };
+  }[];
+  usage?: {
+    prompt_tokens: number;
+    completion_tokens: number;
+    total_tokens: number;
+    /** What Cloudflare bills. It can be missing. */
+    neurons?: number;
+  };
+};
+
+function toChatMessage(message: AgentMessage): Record<string, unknown> {
   if (message.role === "tool") {
     return {
       role: "tool",
@@ -17,6 +38,7 @@ function toOpenAI(message: AgentMessage): Params["messages"][number] {
       content: message.content,
     };
   }
+
   if (message.role === "assistant") {
     const calls = message.toolCalls ?? [];
     return {
@@ -25,39 +47,34 @@ function toOpenAI(message: AgentMessage): Params["messages"][number] {
       ...(calls.length > 0 && {
         tool_calls: calls.map((call) => ({
           id: call.id,
-          type: "function" as const,
+          type: "function",
           function: { name: call.name, arguments: call.arguments },
         })),
       }),
     };
   }
+
   if (message.role === "user" && message.images?.length) {
     return {
       role: "user",
       content: [
         { type: "text", text: message.content },
         ...message.images.map((url) => ({
-          type: "image_url" as const,
+          type: "image_url",
           image_url: { url },
         })),
       ],
     };
   }
+
   return { role: message.role, content: message.content };
 }
 
-/**
- * Tools are not `strict`: their schemas have optional fields, which strict
- * mode refuses, and every tool checks its own arguments. Reasoning is low
- * because a customer on WhatsApp is waiting for the reply.
- */
-export function createCompletion(apiKey: string): CompleteFn {
-  const client = createTextClient(apiKey);
+/** Thinking is off because a customer on WhatsApp is waiting for the reply. */
+export function createCompletion(run: RunModel): CompleteFn {
   return async (request: CompletionRequest): Promise<Completion> => {
-    const completion = await client.chat.completions.create({
-      model: request.model,
-      reasoning_effort: "low",
-      messages: request.messages.map(toOpenAI),
+    const response = (await run(ASSISTANT_MODEL, {
+      messages: request.messages.map(toChatMessage),
       tools: request.tools.map((tool) => ({
         type: "function",
         function: {
@@ -67,28 +84,25 @@ export function createCompletion(apiKey: string): CompleteFn {
         },
       })),
       tool_choice: request.allowTools ? "auto" : "none",
-    });
+      max_completion_tokens: MAX_COMPLETION_TOKENS,
+      chat_template_kwargs: { enable_thinking: false },
+    })) as ChatResponse;
 
-    const message = completion.choices[0]?.message;
-    const usage = completion.usage;
+    const message = response.choices?.[0]?.message;
+    const usage = response.usage;
     return {
       content: message?.content ?? null,
-      toolCalls: (message?.tool_calls ?? []).flatMap((call) =>
-        call.type === "function"
-          ? [
-              {
-                id: call.id,
-                name: call.function.name,
-                arguments: call.function.arguments,
-              },
-            ]
-          : [],
-      ),
+      toolCalls: (message?.tool_calls ?? []).map((call) => ({
+        id: call.id,
+        name: call.function.name,
+        arguments: call.function.arguments,
+      })),
       usage: usage
         ? {
             prompt: usage.prompt_tokens,
             completion: usage.completion_tokens,
             total: usage.total_tokens,
+            neurons: usage.neurons ?? 0,
           }
         : null,
     };

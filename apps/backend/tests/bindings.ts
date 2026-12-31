@@ -10,6 +10,7 @@ export const TEST_BINDINGS = {
   GRAPH_API_BASE_URL: "https://graph.test",
   INSTAGRAM_GRAPH_BASE_URL: "https://instagram.test",
   BOT_RESPONSE_DELAY_MS: "0",
+  AI_DAILY_NEURONS: "10000",
   SECRETS_KEY: "0".repeat(64),
   CALIDDA_BASE_URL: "https://calidda.test",
   SHOPIFY_BASE_URL: "https://shopify.test",
