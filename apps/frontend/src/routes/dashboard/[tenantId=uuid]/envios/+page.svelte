@@ -39,13 +39,15 @@ function inStage({ statuses }: ShipmentStage): ShipmentSummary[] {
 </script>
 
 <Page
+	icon="truck"
+	width="list"
 	title="Envíos"
 	note={data.isCut ? `Hay más envíos pendientes. Se muestran los ${data.open.length} más antiguos.` : undefined}
 >
-	<QueueTabs label="Etapas del envío" {tabs} />
-
 	<!-- Each stage starts with its own search and page. -->
 	{#key stage.id}
-		<ShipmentTable rows={inStage(stage)} {stage} />
+		<ShipmentTable rows={inStage(stage)} {stage} {views} />
 	{/key}
 </Page>
+
+{#snippet views()}<QueueTabs label="Etapas del envío" {tabs} />{/snippet}

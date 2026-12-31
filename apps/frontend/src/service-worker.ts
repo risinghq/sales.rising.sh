@@ -77,7 +77,7 @@ sw.addEventListener("push", (event) => {
   event.waitUntil(
     sw.registration.showNotification(data.title ?? "VendeYa", {
       body: data.body ?? "",
-      icon: "/icons/icon-192.png",
+      icon: "/icons/app-192.png",
       data: { url: data.url ?? "/" },
     }),
   );

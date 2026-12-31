@@ -4,9 +4,9 @@ import { Button } from "@risinghq/ui/svelte/button";
 import { EmptyState } from "@risinghq/ui/svelte/elements";
 import PromotionDialog from "#lib/components/catalog/promotion-dialog.svelte";
 import PromotionTable from "#lib/components/catalog/promotion-table.svelte";
+import CatalogTabs from "#lib/components/catalog/catalog-tabs.svelte";
 import Page from "#lib/components/shared/page.svelte";
 import { auth } from "#lib/state/auth.svelte.js";
-import { businessPath } from "#lib/state/business.svelte.js";
 import type { PageProps } from "./$types";
 
 const NOTE =
@@ -24,12 +24,14 @@ function edit(promotion: Promotion | null) {
 }
 </script>
 
-<Page title="Promociones" back={{ href: businessPath("/catalog"), label: "Catálogo" }} note={data.promotions.length > 0 ? NOTE : undefined}>
+<Page title="Promociones" icon="box" note={data.promotions.length > 0 ? NOTE : undefined}>
 	{#snippet actions()}
 		{#if auth.canEditCatalog}
 			<Button size="sm" variant="primary" onclick={() => edit(null)}>Nueva promoción</Button>
 		{/if}
 	{/snippet}
+
+	<CatalogTabs />
 
 	{#if data.promotions.length > 0}
 		<PromotionTable

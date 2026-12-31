@@ -1,7 +1,9 @@
 <script lang="ts">
 import type { ShipmentSummary } from "@vendeya/types";
+import type { Snippet } from "svelte";
+import { Person } from "@risinghq/ui/svelte/avatar";
 import { type Column, DataTable } from "@risinghq/ui/svelte/data-table";
-import { Badge, EmptyState } from "@risinghq/ui/svelte/elements";
+import { EmptyState } from "@risinghq/ui/svelte/elements";
 import { businessPath } from "#lib/state/business.svelte.js";
 import {
   formatDateTime,
@@ -9,20 +11,18 @@ import {
   formatRecent,
 } from "#lib/utils/formatters.js";
 import { formatCents } from "#lib/utils/money.js";
-import {
-  orderLabel,
-  orderStatusLabel,
-  orderStatusTone,
-} from "#lib/utils/order-status.js";
+import OrderStatus from "#lib/components/orders/order-status.svelte";
+import { orderLabel } from "#lib/utils/order-status.js";
 import { searchable } from "#lib/utils/search-text.js";
 import type { ShipmentStage } from "./stages.js";
 
 type Props = {
   rows: ShipmentSummary[];
   stage: ShipmentStage;
+  views: Snippet;
 };
 
-let { rows, stage }: Props = $props();
+let { rows, stage, views }: Props = $props();
 
 const lastColumn: Column<ShipmentSummary> = $derived(
   stage.id === "entregados"
@@ -85,7 +85,9 @@ function matches(row: ShipmentSummary, query: string) {
 </script>
 
 <DataTable
+	variant="flush"
 	label={stage.label}
+	{views}
 	{rows}
 	{columns}
 	rowKey={(row) => row.id}
@@ -100,13 +102,15 @@ function matches(row: ShipmentSummary, query: string) {
 {#snippet orderCell(row: ShipmentSummary)}{orderLabel(row.order_number)}{/snippet}
 
 {#snippet statusCell({ order_status }: ShipmentSummary)}
-	<Badge tone={orderStatusTone(order_status)}>{orderStatusLabel(order_status)}</Badge>
+	<OrderStatus status={order_status} />
 {/snippet}
 
 {#snippet personCell(row: ShipmentSummary)}
 	{const phone = $derived(phoneOf(row))}
-	{row.recipient_name}
-	{#if phone}<span class="more phone">{formatPhone(phone)}</span>{/if}
+	<span class="recipient">
+		<Person name={row.recipient_name} />
+		{#if phone}<span class="phone">{formatPhone(phone)}</span>{/if}
+	</span>
 {/snippet}
 
 {#snippet addressCell(row: ShipmentSummary)}
@@ -152,6 +156,17 @@ function matches(row: ShipmentSummary, query: string) {
 <style>
 	.more {
 		display: block;
+		color: var(--fg-muted);
+		font-size: var(--text-xs);
+	}
+
+	.recipient {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+
+	.phone {
 		color: var(--fg-muted);
 		font-size: var(--text-xs);
 	}

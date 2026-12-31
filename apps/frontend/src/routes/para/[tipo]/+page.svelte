@@ -1,11 +1,18 @@
 <script lang="ts">
-import { CallToAction, Features, Hero } from "@risinghq/ui/svelte/blocks";
-import { LinkButton } from "@risinghq/ui/svelte/button";
-import { Copy, Heading, Pair, Section } from "@risinghq/ui/svelte/section";
-import Contact from "#lib/components/marketing/contact.svelte";
+import { Features } from "@risinghq/ui/svelte/blocks";
+import {
+  Actions,
+  Copy,
+  Heading,
+  Lead,
+  Pair,
+  Section,
+} from "@risinghq/ui/svelte/section";
+import Closing from "#lib/components/marketing/closing.svelte";
 import PageHead from "#lib/components/marketing/page-head.svelte";
-import ShopLinks from "#lib/components/marketing/shop-links.svelte";
+import ShopSigns from "#lib/components/marketing/shop-signs.svelte";
 import Site from "#lib/components/marketing/site.svelte";
+import StartLinks from "#lib/components/marketing/start-links.svelte";
 import TryCatalog from "#lib/components/marketing/try-catalog.svelte";
 import { shopPath } from "#lib/marketing/shop-types.js";
 import type { PageProps } from "./$types";
@@ -17,49 +24,39 @@ const shop = $derived(data.shop);
 
 <PageHead title={shop.title} description={shop.lead} path={shopPath(shop)} />
 
-{#snippet example()}
-	{#key shop.slug}<TryCatalog {shop} />{/key}
-{/snippet}
-
-{#snippet startOrCompare()}
-	<LinkButton href="/registro" variant="primary" size="lg">Crear cuenta gratis</LinkButton>
-	<LinkButton href="/precios" size="lg">Ver precios</LinkButton>
-{/snippet}
-
-{#snippet closing()}
-	Tienes 14 días gratis, sin tarjeta. ¿Dudas? Escríbenos por <Contact />.
-{/snippet}
-
 <Site user={data.user}>
-	<Hero
-		eyebrow="VendeYa para {shop.name}"
-		title={shop.title}
-		lead={shop.lead}
-		actions={startOrCompare}
-		layout="split"
-		media={example}
-	/>
+	<Section>
+		<Pair style="--pair-start: 5; --pair-end: 6">
+			<Copy>
+				<Heading level={1}>{shop.title}</Heading>
+				<Lead>{shop.lead}</Lead>
+				<Actions><StartLinks /></Actions>
+			</Copy>
+			{#key shop.slug}<TryCatalog {shop} />{/key}
+		</Pair>
+	</Section>
 
 	<Features title="Lo que resuelve en tu tienda" items={shop.points} />
 
 	<Section>
-		<Pair style="align-items: start">
-			<Copy>
-				<Heading level={2} size="item">Lo que no hace</Heading>
-				<ul>
-					{#each shop.limits as limit (limit)}
-						<li>{limit}</li>
-					{/each}
-				</ul>
-			</Copy>
-			<Copy>
-				<Heading level={2} size="item">¿Vendes otra cosa?</Heading>
-				<ShopLinks except={shop.slug} />
-			</Copy>
-		</Pair>
+		<Copy>
+			<Heading level={2} size="item">Lo que no hace</Heading>
+			<ul>
+				{#each shop.limits as limit (limit)}
+					<li>{limit}</li>
+				{/each}
+			</ul>
+		</Copy>
 	</Section>
 
-	<CallToAction title="Pruébalo con tu propio catálogo" lead={closing} actions={startOrCompare} />
+	<Section>
+		<Copy style="margin-block-end: var(--space-10)">
+			<Heading level={2}>¿Vendes otra cosa?</Heading>
+		</Copy>
+		<ShopSigns except={shop.slug} />
+	</Section>
+
+	<Closing title="Pruébalo con tu propio catálogo" />
 </Site>
 
 <style>

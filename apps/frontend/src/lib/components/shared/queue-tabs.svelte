@@ -40,7 +40,7 @@ function bringIntoView(tab: HTMLElement) {
 	nav {
 		display: flex;
 		gap: var(--space-1);
-		margin-block-end: var(--space-4);
+		margin-block-end: var(--tabs-gap, var(--space-4));
 		overflow-x: auto;
 		scrollbar-width: none;
 	}
@@ -50,8 +50,8 @@ function bringIntoView(tab: HTMLElement) {
 		flex: none;
 		align-items: center;
 		gap: var(--space-2);
-		min-height: var(--control);
-		padding-inline: var(--space-3);
+		min-height: var(--control-sm);
+		padding-inline: var(--space-2);
 		border-radius: var(--radius-md);
 		color: var(--fg-muted);
 		font-size: var(--text-sm);

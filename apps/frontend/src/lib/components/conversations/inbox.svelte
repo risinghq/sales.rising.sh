@@ -105,12 +105,12 @@ refreshWhileVisible(async () => {
 	.filters {
 		display: grid;
 		gap: var(--space-2);
-		padding: var(--space-3) var(--space-4);
-		border-block-end: 1px solid var(--border);
+		padding: var(--space-3) var(--space-3) var(--space-1);
 	}
 
 	.rows {
 		flex: 1;
+		padding: var(--space-2);
 		overflow-y: auto;
 	}
 

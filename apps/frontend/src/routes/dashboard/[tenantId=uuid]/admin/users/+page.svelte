@@ -39,7 +39,7 @@ const matches = ({ name, email }: Member, query: string) =>
 
 {#snippet actions()}<InviteMember />{/snippet}
 
-<Page title="Administración" {actions}>
+<Page icon="sliders" title="Administración" {actions}>
 	<AdminTabs />
 
 	<div class="parts">

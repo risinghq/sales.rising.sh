@@ -1,4 +1,5 @@
 <script lang="ts">
+import { Person } from "@risinghq/ui/svelte/avatar";
 import { Select } from "@risinghq/ui/svelte/select";
 import type { PendingWork } from "@vendeya/types";
 import { goto } from "$app/navigation";
@@ -85,7 +86,7 @@ const tenantName = $derived(auth.tenants.find((t) => t.id === tenantId)?.name);
 					goto(samePageIn(id, page.url.pathname), { invalidateAll: true })}
 			/>
 		{:else if tenantName}
-			<p>{tenantName}</p>
+			<p><Person name={tenantName} shape="square" /></p>
 		{/if}
 	{/snippet}
 </SidebarFrame>

@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { CustomerSummary } from "@vendeya/types";
+import { Person } from "@risinghq/ui/svelte/avatar";
 import { Button } from "@risinghq/ui/svelte/button";
 import { type Column, DataTable } from "@risinghq/ui/svelte/data-table";
 import { EmptyState } from "@risinghq/ui/svelte/elements";
@@ -23,7 +24,7 @@ const view = new ListView({
 });
 
 const columns: Column<CustomerSummary>[] = [
-  { key: "name", header: "Cliente", line: 1 },
+  { key: "name", header: "Cliente", line: 1, cell: nameCell },
   { key: "phone", header: "Teléfono", line: 2, cell: phoneCell },
   { key: "email", header: "Correo", cell: emailCell },
   {
@@ -43,7 +44,7 @@ const columns: Column<CustomerSummary>[] = [
 ];
 </script>
 
-<Page title="Clientes">
+<Page icon="user" title="Clientes" width="list">
 	{#snippet actions()}
 		{#if auth.canTakeOrders}
 			<Button size="sm" variant="primary" onclick={() => { isCreating = true; }}>Nuevo cliente</Button>
@@ -51,6 +52,7 @@ const columns: Column<CustomerSummary>[] = [
 	{/snippet}
 
 	<DataTable
+		variant="flush"
 		label="Clientes"
 		rows={data.customers}
 		{columns}
@@ -69,6 +71,8 @@ const columns: Column<CustomerSummary>[] = [
 </Page>
 
 <CustomerDialog bind:open={isCreating} onsaved={(customer) => goto(businessPath(`/clientes/${customer.id}`))} />
+
+{#snippet nameCell({ name }: CustomerSummary)}<Person {name} />{/snippet}
 
 {#snippet phoneCell({ phone }: CustomerSummary)}{phone ? formatPhone(phone) : "–"}{/snippet}
 

@@ -1,43 +1,26 @@
 <script lang="ts">
 import {
-  CallToAction,
-  Features,
-  Hero,
-  Steps,
-} from "@risinghq/ui/svelte/blocks";
-import { LinkButton } from "@risinghq/ui/svelte/button";
-import { Copy, Heading, Pair, Section } from "@risinghq/ui/svelte/section";
-import Contact from "#lib/components/marketing/contact.svelte";
+  Actions,
+  Copy,
+  Heading,
+  Lead,
+  Pair,
+  Section,
+} from "@risinghq/ui/svelte/section";
+import Abilities from "#lib/components/marketing/abilities.svelte";
+import Brush from "#lib/components/marketing/brush.svelte";
+import Closing from "#lib/components/marketing/closing.svelte";
 import PageHead from "#lib/components/marketing/page-head.svelte";
+import PanelTour from "#lib/components/marketing/panel-tour.svelte";
+import PlanPrices from "#lib/components/marketing/plan-prices.svelte";
 import SaleDemo from "#lib/components/marketing/sale-demo.svelte";
-import ShopLinks from "#lib/components/marketing/shop-links.svelte";
+import ShopSigns from "#lib/components/marketing/shop-signs.svelte";
 import Site from "#lib/components/marketing/site.svelte";
+import StartLinks from "#lib/components/marketing/start-links.svelte";
+import StartSteps from "#lib/components/marketing/start-steps.svelte";
 import type { PageData } from "./$types";
 
 let { data }: { data: PageData } = $props();
-
-const steps = [
-  {
-    title: "Carga tu catálogo",
-    text: "Sube un Excel o CSV. Al empezar, una bienvenida te pregunta qué vendes y arma los formularios de tus productos.",
-  },
-  {
-    title: "El asistente atiende",
-    text: "Responde con el precio y el stock reales, mira las fotos que le mandan, entiende notas de voz y toma el pedido.",
-  },
-  {
-    title: "Cobra y entrega",
-    text: "El cliente paga con un link TAYPI: Yape, Plin o tarjeta. El pago queda registrado en el pedido.",
-  },
-];
-
-const included = [
-  "Campañas y recordatorios automáticos: carritos abandonados y clientes inactivos",
-  "Mensajes y comentarios de Instagram",
-  "Sincronización con Shopify",
-  "Ventas por anuncio de Meta",
-  "App instalable en el celular",
-];
 </script>
 
 <PageHead
@@ -46,134 +29,94 @@ const included = [
 	path="/"
 />
 
-{#snippet picture(name: string, alt: string)}
-	<img src="/landing/{name}.webp" {alt} width="1600" height="1000" decoding="async" />
-{/snippet}
-
-{#snippet demo()}<SaleDemo />{/snippet}
-
-{#snippet conversation()}
-	{@render picture(
-		"conversacion",
-		"Una conversación en el panel de VendeYa: el asistente separa el pedido, envía el link de pago y avisa que recibió el dinero.",
-	)}
-{/snippet}
-
-{#snippet orders()}
-	{@render picture(
-		"pedidos",
-		"La página Pedidos del panel: cada pedido con su cliente, su estado y su pago.",
-	)}
-{/snippet}
-
-{#snippet catalog()}
-	{@render picture(
-		"catalogo",
-		"La página Catálogo del panel: cada producto con su foto, su categoría, su marca y su estado.",
-	)}
-{/snippet}
-
-{#snippet startOrCompare()}
-	<LinkButton href="/registro" variant="primary" size="lg">Crear cuenta gratis</LinkButton>
-	<LinkButton href="/precios" size="lg">Ver precios</LinkButton>
-{/snippet}
-
-{#snippet closing()}
-	Los planes van desde S/ 99 al mes más IGV. ¿Dudas? Escríbenos por <Contact />.
-{/snippet}
-
 <Site user={data.user}>
-	<Hero
-		eyebrow="14 días gratis, sin tarjeta"
-		title="Vende por WhatsApp sin vivir pegado al celular"
-		lead="Un asistente atiende a tus clientes con el precio y el stock reales de tu catálogo, toma el pedido y cobra con un link de pago. Tú solo entregas."
-		actions={startOrCompare}
-		layout="split"
-		media={demo}
-	/>
-
-	<Steps title="Así funciona" items={steps} />
-
-	<Features
-		layout="rows"
-		title="Lo que hace el asistente, lo ves en tu panel"
-		items={[
-			{
-				title: "Del mensaje al pedido, sin que intervengas",
-				text: "El asistente toma el pedido, reserva el stock y envía el link de pago. En el panel ves qué falta confirmar, cobrar y despachar.",
-				media: orders,
-			},
-			{
-				title: "Toma el chat cuando quieras",
-				text: "Lees cada conversación mientras ocurre, con las fotos y las notas de voz del cliente. Si algo necesita a una persona, el chat pasa a Por atender con el motivo. Respondes tú y se lo devuelves al asistente después.",
-				media: conversation,
-			},
-			{
-				title: "Tu catálogo es la verdad",
-				text: "Los precios y el stock salen de tu catálogo, no de la imaginación del modelo. Lo cargas desde un Excel o CSV y el mismo catálogo alimenta pedidos, inventario por almacén y reportes.",
-				media: catalog,
-			},
-		]}
-	/>
-
 	<Section>
-		<Pair style="align-items: start">
+		<Pair style="--pair-start: 5; --pair-end: 6">
 			<Copy>
-				<Heading level={2} size="item">Hecho para tiendas de productos</Heading>
-				<p>
-					Para ecommerce y tiendas virtuales con venta de productos con precio
-					definido: ropa, accesorios, perfumería y belleza, electrónica, mascotas
-					y similares. Si vendes servicios, cotizas a medida o atiendes con cita
-					previa, el asistente puede apoyar en la atención inicial, pero la venta
-					la cierras tú.
-				</p>
-				<p>
-					Pedidos, stock por almacén, zonas y tarifas de envío, clientes y
-					reportes de ventas ya están incluidos. ¿Vendes electrodomésticos? Para
-					ese caso hay una evaluación crediticia Cálidda opcional que el asistente
-					corre dentro de la conversación.
-				</p>
-				<p>Prueba un ejemplo con una tienda como la tuya:</p>
-				<ShopLinks />
+				<Heading level={1}>
+					Vende por WhatsApp sin vivir <Brush>pegado</Brush> al celular
+				</Heading>
+				<Lead>
+					Un asistente atiende a tus clientes con el precio y el stock reales de tu
+					catálogo, toma el pedido y cobra con un link de pago. Tú solo entregas.
+				</Lead>
+				<Actions><StartLinks /></Actions>
+				<p>14 días gratis, sin tarjeta.</p>
 			</Copy>
-			<div>
-				<Heading level={3}>También incluye</Heading>
-				<ul>
-					{#each included as item (item)}
-						<li>{item}</li>
-					{/each}
-				</ul>
-			</div>
+			<SaleDemo />
 		</Pair>
 	</Section>
 
-	<CallToAction
-		title="Crea tu cuenta y pruébalo con tu propio catálogo"
-		lead={closing}
-		actions={startOrCompare}
-	/>
+	<Section>
+		<Copy style="margin-block-end: var(--space-10)">
+			<Heading level={2}>Atiende como tú, con tu catálogo en la mano</Heading>
+			<Lead>
+				Los precios y el stock salen de tu catálogo, no de la imaginación del
+				modelo.
+			</Lead>
+		</Copy>
+		<Abilities />
+	</Section>
+
+	<Section>
+		<Copy style="margin-block-end: var(--space-10)">
+			<Heading level={2}>Y tú lo ves todo en un panel</Heading>
+			<Lead>
+				Lee cada chat mientras ocurre y entra cuando quieras. En la computadora o
+				en el celular.
+			</Lead>
+		</Copy>
+		<PanelTour />
+	</Section>
+
+	<Section>
+		<Copy style="margin-block-end: var(--space-10)">
+			<Heading level={2}>¿Qué vendes?</Heading>
+			<Lead>
+				Abre un ejemplo, cámbiale el precio o el stock y mira qué responde el
+				asistente.
+			</Lead>
+		</Copy>
+		<ShopSigns />
+		<p class="fit">
+			Funciona con productos de precio definido. Si cotizas a medida o atiendes con
+			cita, el asistente responde lo primero y la venta la cierras tú.
+		</p>
+	</Section>
+
+	<Section>
+		<Copy style="margin-block-end: var(--space-10)">
+			<Heading level={2}>Empieza hoy mismo</Heading>
+		</Copy>
+		<StartSteps />
+	</Section>
+
+	<Section>
+		<Copy style="margin-block-end: var(--space-10)">
+			<Heading level={2}>Un precio al mes, en soles</Heading>
+		</Copy>
+		<PlanPrices />
+		<p class="fit">Más IGV. <a href="/precios">Compara los planes</a></p>
+	</Section>
+
+	<Closing title="Pon a vender tu WhatsApp" />
 </Site>
 
 <style>
-	img {
-		display: block;
-		width: 100%;
-		height: auto;
-	}
-
 	p {
 		color: var(--fg-muted);
+	}
+
+
+	.fit {
+		max-width: 60ch;
+		margin-block-start: var(--space-6);
 		text-wrap: pretty;
 	}
 
-	ul {
-		margin-block-start: var(--space-4);
-		border-block-end: 1px solid var(--border);
-	}
-
-	li {
-		padding-block: var(--space-3);
-		border-block-start: 1px solid var(--border);
-		color: var(--fg-muted);
+	a {
+		color: var(--fg);
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
 	}
 </style>

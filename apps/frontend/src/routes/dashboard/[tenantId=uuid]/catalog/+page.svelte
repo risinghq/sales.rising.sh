@@ -19,7 +19,7 @@ let isCreating = $state(false);
 const kind = $derived(businessKindProfile(auth.openTenant?.business_kind));
 </script>
 
-<Page title="Catálogo">
+<Page icon="box" title="Catálogo" width="list">
 	{#snippet actions()}
 		{#if auth.canEditCatalog}
 			<Button size="sm" onclick={() => { isImporting = true; }}>Importar</Button>
@@ -29,13 +29,8 @@ const kind = $derived(businessKindProfile(auth.openTenant?.business_kind));
 
 	<ProductTable products={data.products} />
 
-	<p><a href={businessPath("/catalog/promociones")}>Promociones</a></p>
-
 	{#if auth.canEditCatalog}
-		<p>
-			<a href={businessPath("/catalog/faltantes")}>Mira lo que tus clientes piden y no tienes</a>
-		</p>
-		<ShopifyConnection />
+		<div class="shopify"><ShopifyConnection /></div>
 	{/if}
 </Page>
 
@@ -46,8 +41,7 @@ const kind = $derived(businessKindProfile(auth.openTenant?.business_kind));
 {/if}
 
 <style>
-	a {
-		text-decoration: underline;
-		text-underline-offset: 0.2em;
+	.shopify {
+		padding-inline: var(--space-4);
 	}
 </style>

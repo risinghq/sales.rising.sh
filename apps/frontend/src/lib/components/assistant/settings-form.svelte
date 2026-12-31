@@ -22,9 +22,16 @@ type Props = {
   versions: AssistantVersions;
   locations: StockLocation[];
   canEdit: boolean;
+  /** Told to the page, whose test chat answers with what is saved. */
+  isUnsaved?: boolean;
 };
 
-let { versions, locations, canEdit }: Props = $props();
+let {
+  versions,
+  locations,
+  canEdit,
+  isUnsaved = $bindable(false),
+}: Props = $props();
 
 const TEXTS = [
   {
@@ -76,6 +83,10 @@ let busy = $state<"save" | "publish" | null>(null);
 const boxes: Partial<
   Record<(typeof TEXTS)[number]["key"], HTMLTextAreaElement>
 > = {};
+
+$effect(() => {
+  isUnsaved = JSON.stringify(form) !== JSON.stringify(fieldsOf(newest()));
+});
 
 const locationOptions = $derived([
   { value: NO_LOCATION, label: "Sin elegir" },
@@ -174,6 +185,7 @@ async function discard(): Promise<boolean> {
 </script>
 
 <form onsubmit={publish} novalidate>
+	<div class="fields">
 	{#each TEXTS as { key, label, description, placeholder } (key)}
 		<TextareaField
 			{label}
@@ -209,6 +221,7 @@ async function discard(): Promise<boolean> {
 			/>
 		{/if}
 	</div>
+	</div>
 
 	<footer>
 		{#if canEdit}
@@ -240,9 +253,30 @@ async function discard(): Promise<boolean> {
 
 <style>
 	form {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-height: 0;
+	}
+
+	.fields {
 		display: grid;
+		flex: 1;
 		gap: var(--space-6);
-		max-width: 40rem;
+		align-content: start;
+		min-height: 0;
+		padding: var(--space-6) var(--space-4);
+		overflow-y: auto;
+
+		& > * {
+			max-width: 44rem;
+		}
+
+		& :global(textarea) {
+			min-height: 7rem;
+			max-height: 24rem;
+			field-sizing: content;
+		}
 	}
 
 	.choices {
@@ -252,9 +286,15 @@ async function discard(): Promise<boolean> {
 		align-items: start;
 	}
 
+	/* Stays in reach while the texts above scroll. */
 	footer {
-		display: grid;
-		gap: var(--space-3);
+		display: flex;
+		flex: none;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2) var(--space-4);
+		padding: var(--space-3) var(--space-4);
+		border-block-start: 1px solid var(--border);
 	}
 
 	.actions {

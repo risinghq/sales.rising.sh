@@ -147,10 +147,10 @@ routes/
       providers/                    Consulta de crédito: one DNI lookup
       ajustes/                      Power BI and the provider switches
     [tenantId=uuid]/                one business, named by the URL
-      +page.svelte                  home: setup checklist and warnings
+      +page.svelte                  home: what waits for a person, money and setup
       conversations/  [phone]/      inbox and one conversation
       asistente/                    the assistant's settings: a draft and what is published
-        probar/                     the simulator: admin, developer
+        probar/                     every test chat: admin, developer
         registro/                   the assistant's model calls: admin, developer
       clientes/  [customerId]/      customers and one customer
       catalog/  inventory/[id]/     products; one product and its variants

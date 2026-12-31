@@ -16,6 +16,7 @@ import TemplateDialog from "#lib/components/campaigns/template-dialog.svelte";
 import TemplateTable from "#lib/components/campaigns/template-table.svelte";
 import Page from "#lib/components/shared/page.svelte";
 import QueueTabs from "#lib/components/shared/queue-tabs.svelte";
+import ViewPanel from "#lib/components/shared/view-panel.svelte";
 import { auth } from "#lib/state/auth.svelte.js";
 import { businessPath } from "#lib/state/business.svelte.js";
 import type { PageData } from "./$types";
@@ -82,23 +83,25 @@ function openTemplate({ id }: MessageTemplate) {
 }
 </script>
 
-<Page title="Campañas" actions={auth.canManageCampaigns ? actions : undefined}>
-	<QueueTabs label="Vistas de campañas" {tabs} />
-
+<Page icon="megaphone" title="Campañas" width="list" actions={auth.canManageCampaigns ? actions : undefined}>
 	{#if view === "campanas"}
-		<CampaignTable rows={data.campaigns} onopen={openCampaign} first={firstCampaign} />
+		<CampaignTable views={viewTabs} rows={data.campaigns} onopen={openCampaign} first={firstCampaign} />
 	{:else if view === "plantillas"}
-		<TemplateTable rows={data.templates} onopen={openTemplate} />
+		<TemplateTable views={viewTabs} rows={data.templates} onopen={openTemplate} />
 	{:else}
-		<RemindersForm settings={data.reminders} templates={data.templates} />
+		<ViewPanel views={viewTabs} width="narrow">
+			<RemindersForm settings={data.reminders} templates={data.templates} />
+		</ViewPanel>
 	{/if}
 </Page>
 
+{#snippet viewTabs()}<QueueTabs label="Vistas de campañas" {tabs} />{/snippet}
+
 {#snippet actions()}
 	{#if view === "campanas" && usable.length > 0}
-		<Button variant="primary" onclick={() => (isCampaignOpen = true)}>Nueva campaña</Button>
+		<Button size="sm" variant="primary" onclick={() => (isCampaignOpen = true)}>Nueva campaña</Button>
 	{:else if view === "plantillas"}
-		<Button variant="primary" onclick={() => (isTemplateOpen = true)}>Nueva plantilla</Button>
+		<Button size="sm" variant="primary" onclick={() => (isTemplateOpen = true)}>Nueva plantilla</Button>
 	{/if}
 {/snippet}
 

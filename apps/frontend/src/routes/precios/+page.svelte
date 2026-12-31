@@ -1,65 +1,23 @@
 <script lang="ts">
-import { CallToAction, FAQ, Pricing } from "@risinghq/ui/svelte/blocks";
+import { FAQ, Pricing } from "@risinghq/ui/svelte/blocks";
 import { LinkButton } from "@risinghq/ui/svelte/button";
 import { Comparison } from "@risinghq/ui/svelte/comparison";
 import { Copy, Heading, Lead, Section } from "@risinghq/ui/svelte/section";
-import Contact from "#lib/components/marketing/contact.svelte";
+import Brush from "#lib/components/marketing/brush.svelte";
+import Closing from "#lib/components/marketing/closing.svelte";
 import MessageCosts from "#lib/components/marketing/message-costs.svelte";
 import PageHead from "#lib/components/marketing/page-head.svelte";
 import Site from "#lib/components/marketing/site.svelte";
+import { PLANS } from "#lib/marketing/plans.js";
 import type { PageData } from "./$types";
 
 let { data }: { data: PageData } = $props();
 
-const plans = [
-  {
-    name: "Emprende",
-    price: "S/ 99",
-    period: "al mes + IGV",
-    description: "Para empezar a vender por WhatsApp.",
-    features: [
-      "1 número de WhatsApp",
-      "Hasta 300 productos",
-      "2 usuarios del equipo",
-      "Asistente, pedidos y stock",
-      "Links de pago TAYPI",
-      "Importa tu catálogo desde Excel",
-    ],
-    action: start,
-  },
-  {
-    name: "Crece",
-    price: "S/ 249",
-    period: "al mes + IGV",
-    description: "Para una tienda que ya vende todos los días.",
-    features: [
-      "Todo lo de Emprende",
-      "Hasta 3 números de WhatsApp",
-      "Productos ilimitados",
-      "6 usuarios del equipo",
-      "Reportes de ventas",
-      "Campañas y recordatorios",
-      "Mensajes y comentarios de Instagram",
-    ],
-    action: startFeatured,
-    featured: true,
-    badge: "Recomendado",
-  },
-  {
-    name: "Escala",
-    price: "S/ 599",
-    period: "al mes + IGV",
-    description: "Para operar varias tiendas o canales.",
-    features: [
-      "Todo lo de Crece",
-      "Números y usuarios ilimitados",
-      "Sincronización con Shopify",
-      "Ventas por anuncio de Meta",
-      "Soporte prioritario",
-    ],
-    action: start,
-  },
-];
+const plans = PLANS.map((plan) => ({
+  ...plan,
+  period: "al mes + IGV",
+  action: plan.featured ? startFeatured : start,
+}));
 
 const comparison = [
   {
@@ -139,17 +97,11 @@ const questions = [
 	<LinkButton href="/registro" variant="primary">Crear cuenta gratis</LinkButton>
 {/snippet}
 
-{#snippet startLarge()}
-	<LinkButton href="/registro" variant="primary" size="lg">Crear cuenta gratis</LinkButton>
-{/snippet}
-
-{#snippet contact()}Escríbenos por <Contact />.{/snippet}
-
 <Site user={data.user}>
 	<Section>
 		<Copy>
-			<Heading level={1}>Precios</Heading>
-			<Lead>En soles, por mes, más IGV. Empieza con 14 días gratis, sin tarjeta.</Lead>
+			<Heading level={1}>Un precio al mes, <Brush>en soles</Brush></Heading>
+			<Lead>Más IGV. Los primeros 14 días son gratis y no pedimos tarjeta.</Lead>
 		</Copy>
 	</Section>
 
@@ -166,5 +118,5 @@ const questions = [
 
 	<FAQ title="Preguntas frecuentes" items={questions} />
 
-	<CallToAction title="¿Te queda una duda?" lead={contact} actions={startLarge} />
+	<Closing title="Pon a vender tu WhatsApp" prices={false} />
 </Site>

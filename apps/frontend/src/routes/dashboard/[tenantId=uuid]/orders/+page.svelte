@@ -1,7 +1,9 @@
 <script lang="ts">
 import { LinkButton } from "@risinghq/ui/svelte/button";
-import { Badge, EmptyState } from "@risinghq/ui/svelte/elements";
+import { EmptyState } from "@risinghq/ui/svelte/elements";
 import { type Column, DataTable } from "@risinghq/ui/svelte/data-table";
+import { Person } from "@risinghq/ui/svelte/avatar";
+import OrderStatus from "#lib/components/orders/order-status.svelte";
 import OrderQueues from "#lib/components/orders/order-queues.svelte";
 import Page from "#lib/components/shared/page.svelte";
 import { auth } from "#lib/state/auth.svelte.js";
@@ -9,11 +11,7 @@ import { businessPath } from "#lib/state/business.svelte.js";
 import { ListView } from "#lib/state/list-view.svelte.js";
 import { formatDateTime, formatRecent } from "#lib/utils/formatters.js";
 import { formatCents } from "#lib/utils/money.js";
-import {
-  orderLabel,
-  orderStatusLabel,
-  orderStatusTone,
-} from "#lib/utils/order-status.js";
+import { orderLabel } from "#lib/utils/order-status.js";
 import type { PageData } from "./$types";
 
 type Order = PageData["orders"][number];
@@ -30,7 +28,7 @@ const view = new ListView({
 
 const columns: Column<Order>[] = [
   { key: "number", header: "Pedido", line: 1, cell: numberCell },
-  { key: "customer_name", header: "Cliente", line: 1 },
+  { key: "customer_name", header: "Cliente", line: 1, cell: customerCell },
   { key: "status", header: "Estado", line: 2, cell: statusCell },
   { key: "payment_state", header: "Pago", line: 2, cell: paymentCell },
   {
@@ -50,17 +48,17 @@ const columns: Column<Order>[] = [
 ];
 </script>
 
-<Page title="Pedidos">
+<Page icon="bag" title="Pedidos" width="list">
 	{#snippet actions()}
 		{#if auth.canTakeOrders}
 			<LinkButton size="sm" variant="primary" href={businessPath("/orders/nuevo")}>Nuevo pedido</LinkButton>
 		{/if}
 	{/snippet}
 
-	<OrderQueues current={data.view.queue} counts={data.counts} />
-
 	<DataTable
+		variant="flush"
 		label="Pedidos"
+		{views}
 		rows={data.orders}
 		{columns}
 		rowKey={(order) => order.id}
@@ -77,10 +75,14 @@ const columns: Column<Order>[] = [
 	/>
 </Page>
 
+{#snippet views()}<OrderQueues current={data.view.queue} counts={data.counts} />{/snippet}
+
+{#snippet customerCell(order: Order)}<Person name={order.customer_name} />{/snippet}
+
 {#snippet numberCell(order: Order)}{orderLabel(order.number)}{/snippet}
 
 {#snippet statusCell(order: Order)}
-	<Badge tone={orderStatusTone(order.status)}>{orderStatusLabel(order.status)}</Badge>
+	<OrderStatus status={order.status} />
 {/snippet}
 
 {#snippet paymentCell(order: Order)}

@@ -5,6 +5,7 @@ import { Badge, EmptyState } from "@risinghq/ui/svelte/elements";
 import { Select } from "@risinghq/ui/svelte/select";
 import { PRODUCT_STATUS } from "#lib/catalog/product-status.js";
 import Icon from "#lib/components/ui/icon.svelte";
+import CatalogTabs from "./catalog-tabs.svelte";
 import { businessPath } from "#lib/state/business.svelte.js";
 import { pluralize } from "#lib/utils/formatters.js";
 import { searchable } from "#lib/utils/search-text.js";
@@ -56,7 +57,9 @@ function matches(product: Product, query: string) {
 </script>
 
 <DataTable
+	variant="flush"
 	label="Productos"
+	{views}
 	rows={shown}
 	{columns}
 	rowKey={(product) => product.id}
@@ -68,6 +71,8 @@ function matches(product: Product, query: string) {
 	stack
 	{empty}
 />
+
+{#snippet views()}<CatalogTabs />{/snippet}
 
 {#snippet statusFilter()}
 	<Select
@@ -122,8 +127,8 @@ function matches(product: Product, query: string) {
 	img,
 	.no-photo {
 		flex: none;
-		width: 1.5rem;
-		height: 1.5rem;
+		width: 1.75rem;
+		height: 1.75rem;
 		border-radius: var(--radius-sm);
 	}
 

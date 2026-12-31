@@ -1,8 +1,8 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import { Logo } from "@risinghq/ui/svelte/shell";
 import { WordsProvider } from "@risinghq/ui/svelte/words";
 import { SPANISH } from "@risinghq/ui/words/es";
+import Brand from "./brand.svelte";
 
 let {
   title,
@@ -25,7 +25,7 @@ let {
 <WordsProvider words={SPANISH}>
 	<div class="ground">
 		<header>
-			<Logo href="/">vendeya</Logo>
+			<Brand href="/" />
 			{@render corner?.()}
 		</header>
 

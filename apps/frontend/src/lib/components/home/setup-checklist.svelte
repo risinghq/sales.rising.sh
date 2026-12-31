@@ -70,32 +70,39 @@ const steps = $derived([
   },
 ]);
 
-const doneCount = $derived(steps.filter(({ isDone }) => isDone).length);
-const next = $derived(steps.find(({ isDone }) => !isDone));
+const left = $derived(steps.filter(({ isDone }) => !isDone));
+const done = $derived(steps.filter(({ isDone }) => isDone));
 </script>
 
-<RecordSection title="Pon a vender tu negocio" summary="{doneCount} de {steps.length} listos">
-	<ol>
-		{#each steps as step, index (step.href)}
-			<li data-done={step.isDone || undefined} aria-current={step === next ? "step" : undefined}>
-				<span class="mark" aria-hidden="true">
-					{#if step.isDone}<Icon name="check" />{:else}{index + 1}{/if}
-				</span>
+<RecordSection title="Pon a vender tu negocio" summary="{done.length} de {steps.length} listos">
+	<div class="box">
+		<div class="bar" aria-hidden="true">
+			{#each steps as { href, isDone } (href)}<span data-done={isDone || undefined}></span>{/each}
+		</div>
 
-				{#if step === next}
-					<div class="next">
+		<ol>
+			{#each left as step, index (step.href)}
+				<li aria-current={index === 0 ? "step" : undefined}>
+					<span class="mark" aria-hidden="true"></span>
+					{#if index === 0}
 						<p>{step.label}<small>{step.hint}</small></p>
 						<LinkButton variant="primary" href={businessPath(step.href)}>{step.action}</LinkButton>
-					</div>
-				{:else}
-					<a href={businessPath(step.href)}>
-						{step.label}
-						{#if step.isDone}<span class="ui-visually-hidden">, listo</span>{/if}
-					</a>
-				{/if}
-			</li>
-		{/each}
-	</ol>
+					{:else}
+						<a href={businessPath(step.href)}>{step.label}</a>
+					{/if}
+				</li>
+			{/each}
+		</ol>
+
+		{#if done.length > 0}
+			<p class="done">
+				<Icon name="check" />
+				<span>Listo:
+					{#each done as { href, label }, index (href)}{index > 0 ? ", " : ""}<a href={businessPath(href)}>{label[0]?.toLowerCase()}{label.slice(1)}</a>{/each}
+				</span>
+			</p>
+		{/if}
+	</div>
 
 	<p class="optional">
 		Opcional: <a href={businessPath("/admin/users")}>invita a tu equipo</a>{#if !status.calidda_configured}{" o "}<a
@@ -105,85 +112,75 @@ const next = $derived(steps.find(({ isDone }) => !isDone));
 </RecordSection>
 
 <style>
+	.box {
+		overflow: hidden;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-lg);
+	}
+
+	.bar {
+		display: flex;
+		gap: 2px;
+
+		& span {
+			flex: 1;
+			height: 3px;
+			background: var(--surface-active);
+
+			&[data-done] {
+				background: var(--accent);
+			}
+		}
+	}
+
 	ol {
 		margin: 0;
 		padding: 0;
-		border-block: 1px solid var(--border);
 		list-style: none;
 	}
 
 	li {
 		display: flex;
-		align-items: flex-start;
-		gap: var(--space-3);
-		padding-inline: var(--space-2);
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2) var(--space-3);
+		min-height: 2.75rem;
+		padding: var(--space-1) var(--space-4);
 
 		& + & {
 			border-block-start: 1px solid var(--border);
 		}
-	}
-
-	.mark {
-		display: grid;
-		flex: none;
-		place-items: center;
-		width: 1.25rem;
-		height: 1.25rem;
-		margin-block-start: var(--space-3);
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-full);
-		color: var(--fg-muted);
-		font-size: var(--text-xs);
-		font-variant-numeric: tabular-nums;
-	}
-
-	.mark > :global(svg) {
-		width: 0.75rem;
-		height: 0.75rem;
-	}
-
-	[aria-current] .mark {
-		border-color: var(--fg);
-		color: var(--fg);
-	}
-
-	[data-done] .mark {
-		border-color: transparent;
-		background: var(--accent-soft);
-		color: var(--accent);
-	}
-
-	li > a {
-		display: flex;
-		flex: 1;
-		align-items: center;
-		min-height: 2.75rem;
-		color: var(--fg);
-		text-decoration: none;
-
-		&:hover {
-			text-decoration: underline;
-		}
-	}
-
-	[data-done] > a {
-		color: var(--fg-muted);
-	}
-
-	.next {
-		display: flex;
-		flex: 1;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-2) var(--space-4);
-		min-width: 0;
-		padding-block: var(--space-3);
 
 		& p {
 			flex: 1 1 14rem;
 			font-weight: var(--weight-medium);
 		}
+
+		& a:not([data-slot]) {
+			color: var(--fg);
+			text-decoration: none;
+
+			&:hover {
+				text-decoration: underline;
+			}
+		}
+	}
+
+	[aria-current] {
+		padding-block: var(--space-3);
+	}
+
+	.mark {
+		flex: none;
+		width: 1rem;
+		height: 1rem;
+		border: 1.5px dashed var(--border-strong);
+		border-radius: var(--radius-full);
+	}
+
+	[aria-current] .mark {
+		border-color: var(--accent);
+		border-style: solid;
 	}
 
 	small {
@@ -193,9 +190,33 @@ const next = $derived(steps.find(({ isDone }) => !isDone));
 		font-weight: var(--weight-regular);
 	}
 
+	.done {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--space-3);
+		padding: var(--space-3) var(--space-4);
+		border-block-start: 1px solid var(--border);
+		background: var(--surface-sunken);
+		color: var(--fg-muted);
+		font-size: var(--text-sm);
+
+		& > :global(svg) {
+			margin-block-start: 0.15em;
+			color: var(--accent);
+		}
+
+		& a {
+			color: inherit;
+			text-decoration: none;
+
+			&:hover {
+				text-decoration: underline;
+			}
+		}
+	}
+
 	.optional {
 		margin-block-start: var(--space-3);
-		padding-inline: var(--space-2);
 		color: var(--fg-muted);
 		font-size: var(--text-sm);
 

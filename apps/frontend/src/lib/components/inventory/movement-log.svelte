@@ -1,17 +1,19 @@
 <script lang="ts">
 import type { StockLocation, StockMovement, StockRow } from "@vendeya/types";
+import type { Snippet } from "svelte";
 import { type Column, DataTable } from "@risinghq/ui/svelte/data-table";
-import RecordSection from "#lib/components/shared/record-section.svelte";
+import { EmptyState } from "@risinghq/ui/svelte/elements";
 import { formatRecent } from "#lib/utils/formatters.js";
 import { movementLabels, variantLabel } from "#lib/utils/stock.js";
 
 type Props = {
+  views: Snippet;
   movements: StockMovement[];
   rows: StockRow[];
   locations: StockLocation[];
 };
 
-let { movements, rows, locations }: Props = $props();
+let { views, movements, rows, locations }: Props = $props();
 
 const variantNames = $derived(
   new Map(rows.map((row) => [row.variant_id, variantLabel(row)])),
@@ -41,9 +43,20 @@ const columns = $derived<Column<StockMovement>[]>([
 ]);
 </script>
 
-<RecordSection title="Últimos movimientos" summary="Un error se corrige con otro movimiento">
-	<DataTable label="Movimientos" rows={movements} {columns} rowKey={({ id }) => id} stack />
-</RecordSection>
+<DataTable
+	variant="flush"
+	label="Últimos movimientos"
+	{views}
+	rows={movements}
+	{columns}
+	rowKey={({ id }) => id}
+	stack
+	{empty}
+/>
+
+{#snippet empty()}
+	<EmptyState title="Todavía no hay movimientos" description="Cada entrada, salida o ajuste queda aquí. Un error se corrige con otro movimiento." />
+{/snippet}
 
 {#snippet variantCell({ variant_id }: StockMovement)}{variantNames.get(variant_id) ?? "–"}{/snippet}
 

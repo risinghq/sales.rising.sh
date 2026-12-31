@@ -7,6 +7,7 @@ let { data, params }: PageProps = $props();
 </script>
 
 <Page
+	icon="activity"
 	title="Historial"
 	note="Lo que hizo el equipo, lo más reciente primero."
 	width="narrow"

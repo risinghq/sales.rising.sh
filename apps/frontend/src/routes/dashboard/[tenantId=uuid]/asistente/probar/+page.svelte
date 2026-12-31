@@ -6,7 +6,10 @@ import { toast } from "@risinghq/ui/svelte/toast";
 import { goto, invalidateAll } from "$app/navigation";
 import AssistantTabs from "#lib/components/assistant/assistant-tabs.svelte";
 import SimulationChat from "#lib/components/assistant/simulation-chat.svelte";
-import { simulationName } from "#lib/components/assistant/simulation.js";
+import {
+  simulationName,
+  startSimulation,
+} from "#lib/components/assistant/simulation.js";
 import ConversationItem from "#lib/components/conversations/conversation-item.svelte";
 import ConfirmDialog from "#lib/components/shared/confirm-dialog.svelte";
 import ListDetail from "#lib/components/shared/list-detail.svelte";
@@ -29,11 +32,7 @@ const addressOf = ({ phone_number }: Conversation) =>
 
 async function start() {
   try {
-    const created = await fetchApi<Conversation>(
-      "/api/simulator/conversations",
-      { method: "POST" },
-    );
-    await goto(addressOf(created), { refreshAll: true });
+    await goto(addressOf(await startSimulation()), { refreshAll: true });
   } catch {
     toast.error("No se pudo crear la simulación. Intenta de nuevo.");
   }
@@ -69,6 +68,7 @@ async function remove({ phone_number }: Conversation): Promise<boolean> {
 
 <Page
 	title={opened ? simulationName(opened.conversation) : "Asistente"}
+	icon={opened ? undefined : "bot"}
 	back={opened ? { href: SIMULATOR, label: "Simulaciones" } : undefined}
 	width="fill"
 >

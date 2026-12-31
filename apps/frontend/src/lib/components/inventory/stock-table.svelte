@@ -4,12 +4,14 @@ import { LinkButton } from "@risinghq/ui/svelte/button";
 import { type Column, DataTable } from "@risinghq/ui/svelte/data-table";
 import { Badge, EmptyState } from "@risinghq/ui/svelte/elements";
 import { Select } from "@risinghq/ui/svelte/select";
+import type { Snippet } from "svelte";
 import { businessPath } from "#lib/state/business.svelte.js";
 import { formatCents } from "#lib/utils/money.js";
 import { searchable } from "#lib/utils/search-text.js";
 import { variantLabel } from "#lib/utils/stock.js";
 
 type Props = {
+  views: Snippet;
   rows: StockRow[];
   locations: StockLocation[];
   /** The location counted, or null for all of them together. */
@@ -20,8 +22,15 @@ type Props = {
   onopen?: (row: StockRow) => void;
 };
 
-let { rows, locations, locationId, isPending, onlocation, onopen }: Props =
-  $props();
+let {
+  views,
+  rows,
+  locations,
+  locationId,
+  isPending,
+  onlocation,
+  onopen,
+}: Props = $props();
 
 const ALL = "all";
 
@@ -73,6 +82,8 @@ function matches(row: StockRow, query: string) {
 </script>
 
 <DataTable
+	variant="flush"
+	{views}
 	label="Stock"
 	{rows}
 	{columns}
