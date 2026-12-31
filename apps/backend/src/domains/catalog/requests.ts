@@ -10,6 +10,51 @@ function itemKey(wanted: string): string {
   return searchWords(wanted).join(" ");
 }
 
+type RequestRow = {
+  item_key: string;
+  wanted: string;
+  asked_at: number;
+  phone_number: string;
+  channel_account_id: string;
+  product_id: string | null;
+  product_name: string | null;
+  variant_name: string | null;
+  customer_name: string | null;
+  available: number | null;
+};
+
+/** The item a row is about, with nobody asking for it yet. */
+function itemOf(row: RequestRow): ProductRequest {
+  // A variant's own name, since each customer words it their way.
+  const name = [row.product_name, row.variant_name].filter(Boolean).join(", ");
+
+  return {
+    key: row.item_key,
+    name: name || row.wanted,
+    product_id: row.product_id,
+    available: row.product_id ? Math.max(0, row.available ?? 0) : null,
+    customers: [],
+  };
+}
+
+/** One item per key, holding each customer who asked, in the order of the rows. */
+function groupByItem(rows: RequestRow[]): ProductRequest[] {
+  const items = new Map<string, ProductRequest>();
+
+  for (const row of rows) {
+    const item = items.get(row.item_key) ?? itemOf(row);
+    item.customers.push({
+      phone_number: row.phone_number,
+      channel_account_id: row.channel_account_id,
+      name: row.customer_name,
+      asked_at: row.asked_at,
+    });
+    items.set(row.item_key, item);
+  }
+
+  return [...items.values()];
+}
+
 export const ProductRequests = {
   /**
    * Notes that a customer wanted something they could not buy. Asking again
@@ -97,29 +142,8 @@ export const ProductRequests = {
       .limit(READ_LIMIT)
       .execute();
 
-    const items = new Map<string, ProductRequest>();
-    for (const row of rows) {
-      const item = items.get(row.item_key) ?? {
-        key: row.item_key,
-        // A variant's own name, since each customer words it their way.
-        name: row.product_name
-          ? [row.product_name, row.variant_name].filter(Boolean).join(", ")
-          : row.wanted,
-        product_id: row.product_id,
-        available: row.product_id ? Math.max(0, row.available ?? 0) : null,
-        customers: [],
-      };
-      item.customers.push({
-        phone_number: row.phone_number,
-        channel_account_id: row.channel_account_id,
-        name: row.customer_name,
-        asked_at: row.asked_at,
-      });
-      items.set(row.item_key, item);
-    }
-
     // The sort keeps the newest first among items asked for equally.
-    return [...items.values()].toSorted(
+    return groupByItem(rows).toSorted(
       (a, b) => b.customers.length - a.customers.length,
     );
   },
