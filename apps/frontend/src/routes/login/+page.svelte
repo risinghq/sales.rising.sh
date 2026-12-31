@@ -32,7 +32,7 @@ function refusalOf(error: unknown): string {
   const status = error instanceof ApiError ? error.status : null;
   if (status === 401) return "El correo o la contraseña no son correctos.";
   if (status === 429) return "Demasiados intentos. Espera un minuto.";
-  return "No pudimos conectar con vendeya. Revisa tu conexión e inténtalo de nuevo.";
+  return "No pudimos conectar con VendeYa. Revisa tu conexión e inténtalo de nuevo.";
 }
 
 async function enter(event: SubmitEvent) {
@@ -84,6 +84,6 @@ onMount(() => {
 	</form>
 
 	{#snippet footer()}
-		<p>¿Tu negocio aún no usa vendeya? <a href="/registro">Crea una cuenta</a></p>
+		<p>¿Tu negocio aún no usa VendeYa? <a href="/registro">Crea una cuenta</a></p>
 	{/snippet}
 </Entrance>

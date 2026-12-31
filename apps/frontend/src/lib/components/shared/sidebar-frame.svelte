@@ -10,7 +10,6 @@ import { page } from "$app/state";
 import Icon from "#lib/components/ui/icon.svelte";
 import { auth } from "#lib/state/auth.svelte.js";
 import { roleLabel } from "#lib/utils/roles.js";
-import { SUPPORT } from "#lib/utils/support.js";
 import Brand from "./brand.svelte";
 import NavIcon from "./nav-icon.svelte";
 import { isCurrent, type NavSection } from "./navigation.js";
@@ -75,12 +74,7 @@ const role = $derived(
 				{auth.isAvailable ? "Disponible" : "No disponible"}
 			</button>
 		{/if}
-		<a
-			href={SUPPORT.whatsappUrl}
-			target="_blank"
-			rel="noopener noreferrer"
-			title="WhatsApp {SUPPORT.phoneDisplay} · {SUPPORT.email}"
-		>
+		<a href="/ayuda" target="_blank" rel="noopener">
 			<Icon name="help" />
 			Ayuda
 		</a>

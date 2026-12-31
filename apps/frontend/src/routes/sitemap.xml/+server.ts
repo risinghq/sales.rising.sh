@@ -1,9 +1,17 @@
+import { GUIDES, guidePath } from "#lib/help/guides.js";
 import { SHOP_TYPES, shopPath } from "#lib/marketing/shop-types.js";
 import type { RequestHandler } from "./$types";
 
 /** The public pages worth finding in a search. */
 export const GET: RequestHandler = ({ url }) => {
-  const paths = ["/", "/precios", ...SHOP_TYPES.map(shopPath)];
+  const paths = [
+    "/",
+    "/precios",
+    ...SHOP_TYPES.map(shopPath),
+    "/ayuda",
+    ...GUIDES.map(guidePath),
+    "/privacidad",
+  ];
   const entries = paths
     .map((path) => `<url><loc>${url.origin}${path}</loc></url>`)
     .join("");

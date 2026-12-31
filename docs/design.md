@@ -85,7 +85,10 @@ Sign-up, login, invitations and payment links use
 
 ## The public pages
 
-The public pages look like a shop front. They render inside
+The help guides (`/ayuda`) are data in
+[`lib/help/guides.ts`](../apps/frontend/src/lib/help/guides.ts); see
+[Dashboard](./dashboard.md#the-help-guides). The public pages look like a shop
+front. They render inside
 [`Site`](../apps/frontend/src/lib/components/marketing/site.svelte), which hangs
 the awning under the header. The rest of the look comes from a few parts in
 [`lib/components/marketing/`](../apps/frontend/src/lib/components/marketing/):

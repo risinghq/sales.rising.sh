@@ -1,0 +1,67 @@
+<script lang="ts">
+import type { Guide } from "#lib/help/guides.js";
+import GuidePicture from "./guide-picture.svelte";
+import PanelText from "./panel-text.svelte";
+
+let { steps }: Pick<Guide, "steps"> = $props();
+</script>
+
+<ol>
+	{#each steps as { title, text, picture }, i (title)}
+		<li>
+			<span aria-hidden="true">{i + 1}</span>
+			<div>
+				<h2>{title}</h2>
+				<p><PanelText {text} /></p>
+				{#if picture}<GuidePicture {...picture} />{/if}
+			</div>
+		</li>
+	{/each}
+</ol>
+
+<style>
+	ol {
+		display: grid;
+		gap: var(--space-12);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	li {
+		display: grid;
+		grid-template-columns: 3rem minmax(0, 1fr);
+		gap: var(--space-4);
+	}
+
+	span {
+		color: light-dark(#d95a08, #ff8a2b);
+		font-family: var(--font-display);
+		font-size: 4.5rem;
+		font-weight: 800;
+		line-height: 0.75;
+	}
+
+	h2 {
+		font-family: var(--font-sans);
+		font-size: var(--text-xl);
+		font-weight: 600;
+		letter-spacing: -0.01em;
+		line-height: 1.3;
+	}
+
+	p {
+		margin-block-start: var(--space-2);
+		color: var(--fg-muted);
+		font-size: var(--text-md, 1.0625rem);
+		line-height: 1.65;
+		text-wrap: pretty;
+	}
+
+	@media (max-width: 40rem) {
+		li {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--space-5);
+		}
+	}
+</style>

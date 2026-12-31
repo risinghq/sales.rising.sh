@@ -88,7 +88,7 @@ async function create(event: SubmitEvent) {
 <PageTitle title="Crear cuenta" />
 
 <Entrance
-	title="Crea tu negocio en vendeya"
+	title="Crea tu negocio en VendeYa"
 	lead="Quedas como administrador. Luego cargas tu catálogo, pruebas el asistente y conectas tu WhatsApp."
 >
 	<form onsubmit={create} novalidate>
@@ -114,6 +114,7 @@ async function create(event: SubmitEvent) {
 
 	{#snippet footer()}
 		<p>¿Ya tienes cuenta? <a href="/login">Inicia sesión</a></p>
+		<p>Mira <a href="/privacidad">qué datos guardamos</a>.</p>
 		<p>
 			¿Dudas? Escríbenos por
 			<a href={SUPPORT.whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp al {SUPPORT.phoneDisplay}</a>
