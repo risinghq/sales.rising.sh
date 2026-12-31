@@ -42,3 +42,10 @@ const kind = $derived(businessKindProfile(auth.openTenant?.business_kind));
 	<!-- The new product's page is where its variants and photos are added. -->
 	<ProductDialog bind:open={isCreating} {kind} onsaved={({ id }) => goto(businessPath(`/catalog/inventory/${id}`))} />
 {/if}
+
+<style>
+	a {
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+</style>
