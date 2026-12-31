@@ -17,6 +17,7 @@ import process from "node:process";
 import { Hono } from "hono";
 import * as XLSX from "xlsx";
 import { run } from "./helpers/db.ts";
+import { handOff } from "../src/conversation/store.ts";
 import { TenantSecrets } from "../src/domains/settings/tenant-secrets.ts";
 
 import {
@@ -130,6 +131,21 @@ describe("report routes", () => {
   });
 
   describe("the activity report", () => {
+    it("says in words why a conversation went to a person", async () => {
+      await customerWrote(Date.parse("2026-09-19T09:00:00-05:00"));
+      await handOff(tenant.ref(CUSTOMER), "turn_failed");
+
+      const [row] = await sheetRows(
+        await get(
+          "/api/reports/activity?startDate=2026-09-19&endDate=2026-09-19",
+        ),
+      );
+
+      expect(row?.["Motivo de derivación"]).toBe(
+        "El asistente no pudo responder al cliente",
+      );
+    });
+
     it("keeps a customer who wrote again after the range, with the messages inside it", async () => {
       await customerWrote(Date.parse("2026-09-19T09:00:00-05:00"));
       await customerWrote(Date.parse("2026-09-19T10:00:00-05:00"));

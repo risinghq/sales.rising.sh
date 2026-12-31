@@ -18,8 +18,6 @@ import {
 } from "../../conversation/store.ts";
 import { batch, db } from "../../db/index.ts";
 
-const MANUAL_TAKEOVER_REASON = "Manual takeover by agent";
-
 export type WriteResult = {
   success: boolean;
   error?: string;
@@ -62,7 +60,7 @@ export async function takeoverHeld(
   // answers. A bot escalation does not come through here, so the "an advisor
   // will contact you" text it queued still goes out.
   const results = await batch([
-    handOffUpdate(ref, MANUAL_TAKEOVER_REASON),
+    handOffUpdate(ref),
     byRef(
       db
         .updateTable("conversations")

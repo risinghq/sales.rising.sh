@@ -1,4 +1,5 @@
 <script lang="ts">
+import { IDLE_HOLD_HOURS } from "@vendeya/types";
 import { Button } from "@risinghq/ui/svelte/button";
 import { Note } from "@risinghq/ui/svelte/elements";
 import { toast } from "@risinghq/ui/svelte/toast";
@@ -105,10 +106,7 @@ async function decline() {
 >
 	{#snippet actions()}
 		{#if auth.canAccessSimulator}
-			<Button size="sm" variant="ghost" onclick={tryIt}>Probar en simulador</Button>
-		{/if}
-		{#if isHeld && !isOffered}
-			<Button size="sm" onclick={() => releaseConversation(context)}>Devolver al asistente</Button>
+			<Button size="sm" variant="ghost" onclick={tryIt}>Simular</Button>
 		{/if}
 	{/snippet}
 
@@ -126,7 +124,12 @@ async function decline() {
 				<Button variant="primary" onclick={() => acceptAssignment(context)}>Aceptar</Button>
 			</div>
 		{:else if isHeld}
-			<MessageInput bind:value={() => drafts[key] ?? "", (text) => (drafts[key] = text)} onSend={send} />
+			<MessageInput bind:value={() => drafts[key] ?? "", (text) => (drafts[key] = text)} onSend={send}>
+				<div class="paused">
+					<p>El asistente está en pausa. Vuelve solo si nadie escribe en {IDLE_HOLD_HOURS} horas.</p>
+					<Button size="sm" onclick={() => releaseConversation(context)}>Devolver al asistente</Button>
+				</div>
+			</MessageInput>
 		{:else}
 			<div class="next">
 				<p>El asistente responde esta conversación.</p>
@@ -148,6 +151,18 @@ async function decline() {
 		border-block-start: 1px solid var(--border);
 
 		& > :first-child {
+			flex: 1 1 12rem;
+		}
+	}
+
+	.paused {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2);
+
+		& > p {
 			flex: 1 1 12rem;
 		}
 	}

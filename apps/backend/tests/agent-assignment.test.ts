@@ -407,7 +407,7 @@ describe("conversation assignment", () => {
           assignedAgent: null,
           notifiedAt: null,
           status: "human_takeover",
-          handoverReason: "agent_assigned",
+          handoverReason: null,
         });
       });
 

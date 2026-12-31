@@ -1,5 +1,9 @@
 <script lang="ts">
-import type { Conversation, ConversationMessage } from "@vendeya/types";
+import {
+  type Conversation,
+  type ConversationMessage,
+  handoverText,
+} from "@vendeya/types";
 import { Button, LinkButton } from "@risinghq/ui/svelte/button";
 import { TypingIndicator } from "@risinghq/ui/svelte/chat";
 import { Checkbox } from "@risinghq/ui/svelte/checkbox";
@@ -130,7 +134,7 @@ async function send() {
 {:else if isWithTeam && !edited && !sent}
 	<div class="notice">
 		<Note title="El asistente la pasó al equipo">
-			{conversation.handover_reason ? `${conversation.handover_reason}. ` : ""}Para seguir probando, edita un mensaje o reinicia la simulación.
+			{conversation.handover_reason ? `${handoverText(conversation.handover_reason)}. ` : ""}Para seguir probando, edita un mensaje o reinicia la simulación.
 		</Note>
 	</div>
 {:else}

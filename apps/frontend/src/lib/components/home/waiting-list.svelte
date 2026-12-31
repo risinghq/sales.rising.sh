@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { Conversation } from "@vendeya/types";
+import { type Conversation, handoverText } from "@vendeya/types";
 import { businessPath } from "#lib/state/business.svelte.js";
 import { formatPhone, formatRecent } from "#lib/utils/formatters.js";
 
@@ -15,7 +15,7 @@ let { conversations }: Props = $props();
 				<span class="name">{conversation.customer_name || formatPhone(conversation.phone_number)}</span>
 				<time>{formatRecent(conversation.last_activity_at)}</time>
 				{#if conversation.handover_reason}
-					<span class="reason">{conversation.handover_reason}</span>
+					<span class="reason">{handoverText(conversation.handover_reason)}</span>
 				{/if}
 			</a>
 		</li>

@@ -1,4 +1,4 @@
-import type { DomainEvent } from "@vendeya/types";
+import { type DomainEvent, handoverText } from "@vendeya/types";
 import { templates } from "./templates.ts";
 
 export type NotificationRule = {
@@ -63,29 +63,13 @@ export const notificationRules: NotificationRule[] = [
     condition: (event) => event.type === "escalation_triggered",
     template: (event) => {
       if (event.type !== "escalation_triggered") return "";
-      let reason = event.payload.reason;
-
-      const map: Record<string, string> = {
-        customer_question_during_objection:
-          "Pregunta durante manejo de objeción",
-        multiple_objections: "Cliente rechazó múltiples ofertas",
-        customer_question_requires_human:
-          "Pregunta del cliente requiere atención humana",
-        reply_undeliverable: "No se pudo entregar una respuesta al cliente",
-        turn_failed: "El bot no pudo responder al cliente",
-      };
-
-      if (map[reason]) {
-        reason = map[reason]!;
-      }
-
       return templates.escalation(
         {
           tenantId: event.tenantId,
           phoneNumber: event.payload.phoneNumber,
           channelAccountId: event.channelAccountId,
         },
-        reason,
+        handoverText(event.payload.reason),
       );
     },
   },
