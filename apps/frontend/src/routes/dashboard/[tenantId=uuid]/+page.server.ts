@@ -1,4 +1,8 @@
-import type { Conversation, OrderMetrics } from "@vendeya/types";
+import type {
+  Conversation,
+  OrderMetrics,
+  ProductRequest,
+} from "@vendeya/types";
 import type { SetupStatus } from "#lib/components/home/setup-checklist.svelte";
 import { readApi } from "#lib/server/read-api.js";
 import { PENDING_WORK } from "#lib/state/pending-work.js";
@@ -9,14 +13,16 @@ export const load: PageServerLoad = async ({ depends, fetch, locals }) => {
   // The lists stay in step with the counts beside them.
   depends(PENDING_WORK);
   const mayFinishSetup = mayRole(locals.user?.role, "administer");
+  const mayStock = mayRole(locals.user?.role, "editCatalog");
 
-  const [waiting, metrics, setup] = await Promise.all([
+  const [waiting, metrics, setup, requests] = await Promise.all([
     readApi<Conversation[]>(fetch, "/api/conversations?waiting=1"),
     readApi<OrderMetrics>(fetch, "/api/orders/metrics"),
     mayFinishSetup
       ? readApi<SetupStatus>(fetch, "/api/admin/setup-status")
       : null,
+    mayStock ? readApi<ProductRequest[]>(fetch, "/api/catalog/requests") : null,
   ]);
 
-  return { waiting, metrics, setup };
+  return { waiting, metrics, setup, missing: requests?.length ?? 0 };
 };

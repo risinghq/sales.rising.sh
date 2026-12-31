@@ -8,9 +8,11 @@ type Props = {
   /** Conversations the assistant left and nobody has taken. */
   waiting: number;
   metrics: OrderMetrics;
+  /** Products customers asked for that the business does not have. */
+  missing: number;
 };
 
-let { waiting, metrics }: Props = $props();
+let { waiting, metrics, missing }: Props = $props();
 
 const rows = $derived([
   {
@@ -34,6 +36,16 @@ const rows = $derived([
     count: metrics.byQueue.collect,
     href: "/orders?queue=collect",
   },
+  // Worth a line only once somebody has asked for something.
+  ...(missing > 0
+    ? [
+        {
+          label: "Productos que te piden y no tienes",
+          count: missing,
+          href: "/catalog/faltantes",
+        },
+      ]
+    : []),
 ]);
 </script>
 

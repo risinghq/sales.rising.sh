@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { jsonObject, pathParam, type JsonBody } from "../lib/http.ts";
 import { ProductService } from "../domains/catalog/index.ts";
+import { ProductRequests } from "../domains/catalog/requests.ts";
 import {
   parseVariantFields,
   VariantService,
@@ -31,6 +32,20 @@ const INVALID_STATUS = "status must be draft, active or archived";
 
 catalog.use("/*", requireTenantScope);
 catalog.route("/import", catalogImport);
+
+// ============ WHAT CUSTOMERS COULD NOT BUY ============
+
+catalog.get("/requests", requireCatalogWrite, async (c) => {
+  return c.json(await ProductRequests.list(activeTenantId(c)));
+});
+
+catalog.delete("/requests", requireCatalogWrite, async (c) => {
+  const key = c.req.query("key");
+  if (!key) return c.json({ error: "key is required" }, 400);
+
+  await ProductRequests.settle(activeTenantId(c), key);
+  return c.json({ success: true });
+});
 
 // ============ PRODUCTS (base templates) ============
 

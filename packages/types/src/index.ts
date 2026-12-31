@@ -216,6 +216,24 @@ export type PendingWork = {
   orders: number;
 };
 
+/** Something customers wanted and could not buy, with who asked for it. */
+export type ProductRequest = {
+  /** Names the item when it is taken off the list. */
+  key: string;
+  name: string;
+  /** Null when the business does not sell it. */
+  product_id: string | null;
+  /** Units for sale now, over every location. Null without a product. */
+  available: number | null;
+  /** Newest first. */
+  customers: {
+    phone_number: string;
+    channel_account_id: string;
+    name: string | null;
+    asked_at: number;
+  }[];
+};
+
 /** Why the API refused an action on a conversation, beside its English text. */
 export type ConversationRefusal =
   | "taken"

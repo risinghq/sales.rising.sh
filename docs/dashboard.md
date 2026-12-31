@@ -152,6 +152,7 @@ routes/
         registro/                   the assistant's model calls: admin, developer
       clientes/  [customerId]/      customers and one customer
       catalog/  inventory/[id]/     products; one product and its variants
+        faltantes/                  what customers asked for and could not buy
       inventario/                   stock per variant and the movement ledger
       orders/  [orderId]/
       envios/                       delivery zones and shipments

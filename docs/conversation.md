@@ -228,6 +228,7 @@ so the model cannot state a price or a stock level it did not read:
 | `search_products`      | Finds active products by text or category.                  |
 | `get_product`          | Reads a product's variants, prices and stock.               |
 | `send_product_photos`  | Sends a product's photos after the reply.                   |
+| `note_missing_product` | Records what the customer wanted and could not buy.         |
 | `list_delivery_zones`  | Reads the delivery zones and their fees.                    |
 | `list_payment_methods` | Reads the payment methods and their instructions.           |
 | `get_customer`         | Reads the customer's saved record and addresses.            |
@@ -235,6 +236,12 @@ so the model cannot state a price or a stock level it did not read:
 | `create_order`         | Files the order, and the customer if the business has none. |
 | `hand_off`             | Passes the conversation to a person, with a reason.         |
 | `check_calidda_credit` | Checks a DNI's Cálidda credit line.                         |
+
+What `note_missing_product` records is a list in the catalog, at
+`/catalog/faltantes`: each item, who asked for it, and whether it has units now,
+so staff can stock it and write back. A customer counts once per item. Taking an
+item off the list deletes its requests, and a customer who asks again puts it
+back.
 
 A business gets `check_calidda_credit` only with a Cálidda login, and the prompt
 then tells the model to ask for a DNI only to pay with Cálidda credit. Without a
