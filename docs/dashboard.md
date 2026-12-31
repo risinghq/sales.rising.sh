@@ -112,6 +112,17 @@ builds a link inside the open business. The switcher in
 [`app-sidebar.svelte`](../apps/frontend/src/lib/components/shared/app-sidebar.svelte)
 moves to the same section in another business with `samePageIn`.
 
+## Counts in the menu
+
+Conversaciones and Pedidos show how much waits for a person: conversations the
+assistant left and nobody has taken, and orders to confirm. `GET /api/pending`
+counts both within what the reader may see. The business layout loads them and
+counts again every 20 seconds while the tab is on screen, through the
+`PENDING_WORK` dependency in
+[`lib/state/pending-work.ts`](../apps/frontend/src/lib/state/pending-work.ts). A
+load that depends on it, such as the home page's, refreshes with the counts.
+When the count fails, the menu shows none and the page still opens.
+
 ## Route layout
 
 ```text
@@ -141,6 +152,7 @@ routes/
         registro/                   the assistant's model calls: admin, developer
       clientes/  [customerId]/      customers and one customer
       catalog/  inventory/[id]/     products; one product and its variants
+        faltantes/                  what customers asked for and could not buy
       inventario/                   stock per variant and the movement ledger
       orders/  [orderId]/
       envios/                       delivery zones and shipments

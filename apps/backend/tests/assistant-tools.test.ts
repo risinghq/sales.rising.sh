@@ -157,6 +157,33 @@ describe("the assistant's tools", () => {
       ]);
     });
 
+    it.each([
+      ["a plural", "polos"],
+      ["no accent", "polo algodon"],
+      ["capitals and filler words", "un POLO de ALGODÓN"],
+      ["a variant", "polo talla M"],
+    ])("finds a product asked for with %s", async (_, query) => {
+      const { result } = await call("search_products", { query });
+      expect(result).toEqual({
+        products: [expect.objectContaining({ name: "Polo algodón" })],
+      });
+    });
+
+    it("gives the closest products, and says so, when none has every word", async () => {
+      const { result } = await call("search_products", {
+        query: "polo fosforescente",
+      });
+      expect(result).toEqual({
+        products: [expect.objectContaining({ name: "Polo algodón" })],
+        note: expect.stringContaining("closest"),
+      });
+    });
+
+    it("finds nothing when no word matches", async () => {
+      const { result } = await call("search_products", { query: "bicicleta" });
+      expect(result).toEqual({ products: [] });
+    });
+
     it("treats % and _ as plain characters", async () => {
       const { result } = await call("search_products", { query: "%" });
       expect(result).toEqual({ products: [] });

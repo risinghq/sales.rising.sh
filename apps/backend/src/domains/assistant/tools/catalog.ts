@@ -1,6 +1,8 @@
 import type { StockRow } from "@vendeya/types";
 import { db } from "../../../db/index.ts";
 import { ProductImageService } from "../../catalog/images.ts";
+import { ProductRequests } from "../../catalog/requests.ts";
+import { searchActiveProducts } from "../../catalog/search.ts";
 import {
   DeliveryZoneService,
   PaymentMethodService,
@@ -14,8 +16,14 @@ import { answer, type Tool } from "./types.ts";
 
 /** Most products one search returns, so a broad query stays a short reply. */
 const SEARCH_LIMIT = 8;
+/** Said when no product has every word of a search. */
+const CLOSEST =
+  "No product matches every word. These are the closest: check that one is " +
+  "what the customer wants before you offer it.";
 /** Most photos one call sends to the customer. */
 const PHOTO_LIMIT = 3;
+/** Most characters kept of an item a customer could not buy. */
+const WANTED_LENGTH = 80;
 
 /**
  * The location the assistant sells from: the one its settings name, or the
@@ -28,10 +36,6 @@ export async function assistantLocation(
   const settings = await AssistantSettingsService.get(tenantId);
   if (settings.stock_location_id) return settings.stock_location_id;
   return (await StockService.defaultLocation(tenantId))?.id;
-}
-
-function escapeLike(word: string): string {
-  return word.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
 async function stockFor(
@@ -47,7 +51,8 @@ const searchProducts: Tool = {
   name: "search_products",
   description:
     "Search the catalog by words in the product's name, brand, model, " +
-    "category or description. Pass null to list products. Returns at most " +
+    "category, description or variants. Accents and plurals do not matter. " +
+    "Pass null to list products. Returns at most " +
     `${SEARCH_LIMIT} products for sale, each with its lowest price and ` +
     "whether any unit is available.",
   parameters: {
@@ -57,30 +62,13 @@ const searchProducts: Tool = {
     additionalProperties: false,
   },
   run: async (ctx, args) => {
-    const words = (optionalText(args, "query") ?? "")
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((w) => `%${escapeLike(w)}%`);
-    let query = db
-      .selectFrom("products")
-      .select(["id", "name", "brand", "category", "description"])
-      .where("tenant_id", "=", ctx.tenantId)
-      .where("status", "=", "active");
-    for (const word of words) {
-      query = query.where((eb) =>
-        eb.or(
-          (["name", "brand", "model", "category", "description"] as const).map(
-            (column) => eb(column, "like", eb.val(word)),
-          ),
-        ),
-      );
-    }
     // Products are filtered to those with a variant for sale after the read,
     // so the read takes more than it returns.
-    const products = await query
-      .orderBy("name")
-      .limit(SEARCH_LIMIT * 3)
-      .execute();
+    const { products, matchesAll } = await searchActiveProducts(
+      ctx.tenantId,
+      optionalText(args, "query") ?? "",
+      SEARCH_LIMIT * 3,
+    );
     const stock = await stockFor(
       ctx.tenantId,
       products.map((p) => p.id),
@@ -100,7 +88,10 @@ const searchProducts: Tool = {
         },
       ];
     });
-    return answer({ products: found.slice(0, SEARCH_LIMIT) });
+    return answer({
+      products: found.slice(0, SEARCH_LIMIT),
+      ...(found.length > 0 && !matchesAll && { note: CLOSEST }),
+    });
   },
 };
 
@@ -191,6 +182,58 @@ const sendProductPhotos: Tool = {
   },
 };
 
+const noteMissingProduct: Tool = {
+  name: "note_missing_product",
+  description:
+    "Record that the customer wants something they cannot buy: the catalog " +
+    "does not have it, or the variant they want has no units. Search with " +
+    "other words first. Call it once per item, then offer what you do have. " +
+    "It does not reserve or order anything, so promise no date.",
+  parameters: {
+    type: "object",
+    properties: {
+      wanted: {
+        type: "string",
+        description:
+          "The item in a few Spanish words, singular, with the colour or size " +
+          'that matters, such as "zapatilla blanca talla 38".',
+      },
+      variant_id: {
+        type: ["string", "null"],
+        description: "The variant without units. Null when it is not sold.",
+      },
+    },
+    required: ["wanted", "variant_id"],
+    additionalProperties: false,
+  },
+  run: async (ctx, args) => {
+    const wanted = text(args, "wanted").slice(0, WANTED_LENGTH);
+    const variantId = optionalText(args, "variant_id");
+
+    if (variantId) {
+      const variant = await db
+        .selectFrom("product_variants")
+        .select("id")
+        .where("tenant_id", "=", ctx.tenantId)
+        .where("id", "=", variantId)
+        .executeTakeFirst();
+      if (!variant) return answer({ error: "variant not found" });
+    }
+
+    if (!ctx.simulated) {
+      await ProductRequests.note(
+        {
+          tenantId: ctx.tenantId,
+          channelAccountId: ctx.channelAccountId,
+          phoneNumber: ctx.phone,
+        },
+        { wanted, variantId },
+      );
+    }
+    return answer({ noted: true });
+  },
+};
+
 const listDeliveryZones: Tool = {
   name: "list_delivery_zones",
   description:
@@ -246,6 +289,7 @@ export const catalogTools = [
   searchProducts,
   getProduct,
   sendProductPhotos,
+  noteMissingProduct,
   listDeliveryZones,
   listPaymentMethods,
 ];

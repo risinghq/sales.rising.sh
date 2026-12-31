@@ -50,7 +50,7 @@ const role = $derived(
 	{#each visible as section (section.title)}
 		<SidebarSection title={section.title ?? undefined}>
 			{#each section.items as item (item.href)}
-				<SidebarLink href={item.href} current={isCurrent(item, page.url.pathname)}>
+				<SidebarLink href={item.href} current={isCurrent(item, page.url.pathname)} count={item.count}>
 					{#snippet icon()}<Icon name={item.icon} />{/snippet}
 					{item.label}
 				</SidebarLink>

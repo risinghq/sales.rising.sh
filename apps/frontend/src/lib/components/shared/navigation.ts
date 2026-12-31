@@ -8,6 +8,8 @@ export type NavItem = {
   match?: string;
   /** Current only on `href` itself, not on the pages below it. */
   exact?: boolean;
+  /** How much waits for a person behind the item. Nothing shows at zero. */
+  count?: number;
 };
 
 export type NavSection = { title: string | null; items: NavItem[] };

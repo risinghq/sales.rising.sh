@@ -371,6 +371,16 @@ export interface ProductImagesTable {
   shopify_image_id: string | null;
 }
 
+export interface ProductRequestsTable {
+  tenant_id: string;
+  channel_account_id: string;
+  phone_number: string;
+  item_key: string;
+  wanted: string;
+  variant_id: string | null;
+  asked_at: number;
+}
+
 export interface ProductVariantsTable {
   id: string;
   tenant_id: string;
@@ -591,6 +601,7 @@ export interface Database {
   payments: PaymentsTable;
   product_image_variants: ProductImageVariantsTable;
   product_images: ProductImagesTable;
+  product_requests: ProductRequestsTable;
   product_variants: ProductVariantsTable;
   products: ProductsTable;
   push_subscriptions: PushSubscriptionsTable;
@@ -641,6 +652,7 @@ export const TENANT_TABLES: ReadonlySet<string> = new Set([
   "payments",
   "product_image_variants",
   "product_images",
+  "product_requests",
   "product_variants",
   "products",
   "push_subscriptions",

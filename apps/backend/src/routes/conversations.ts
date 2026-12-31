@@ -83,7 +83,10 @@ conversations.get("/", async (c) => {
     return c.json({ error: "Unknown status" }, 400);
   }
 
-  const rows = await ConversationRead.listConversations(scope, status);
+  const rows = await ConversationRead.listConversations(scope, {
+    status,
+    isWaiting: c.req.query("waiting") === "1",
+  });
   return c.json(rows);
 });
 

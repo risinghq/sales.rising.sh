@@ -360,7 +360,12 @@ describe("the composite reference itself", () => {
       }
     }
 
-    expect(referencing.sort()).toEqual(["messages", "outbox", "unread_alerts"]);
+    expect(referencing.sort()).toEqual([
+      "messages",
+      "outbox",
+      "product_requests",
+      "unread_alerts",
+    ]);
 
     for (const table of referencing) {
       const keys = (
@@ -389,6 +394,7 @@ describe("the composite reference itself", () => {
       "messages",
       "orders",
       "outbox",
+      "product_requests",
       "unread_alerts",
     ]);
 

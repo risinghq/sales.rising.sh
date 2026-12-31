@@ -1,0 +1,149 @@
+import type { ConversationRef, ProductRequest } from "@vendeya/types";
+import { sql } from "kysely";
+import { db } from "../../db/index.ts";
+import { searchWords } from "./search.ts";
+
+/** Most rows one reading takes, newest first. */
+const READ_LIMIT = 1000;
+
+/** "Zapatillas  Blancas" and "zapatilla blanca" are one item. */
+function itemKey(wanted: string): string {
+  return searchWords(wanted).join(" ");
+}
+
+/** The name of the customer who made request `r`. */
+const CUSTOMER_NAME = sql<string | null>`(
+  SELECT name FROM customers WHERE tenant_id = r.tenant_id AND phone = r.phone_number LIMIT 1
+)`;
+/** The units of variant `v` left to sell, over every location. */
+const UNITS_LEFT = sql<number | null>`(
+  SELECT SUM(on_hand - reserved) FROM stock_levels WHERE tenant_id = v.tenant_id AND variant_id = v.id
+)`;
+
+type RequestRow = {
+  item_key: string;
+  wanted: string;
+  asked_at: number;
+  phone_number: string;
+  channel_account_id: string;
+  product_id: string | null;
+  product_name: string | null;
+  variant_name: string | null;
+  customer_name: string | null;
+  available: number | null;
+};
+
+/** The item a row is about, with nobody asking for it yet. */
+function itemOf(row: RequestRow): ProductRequest {
+  // A variant's own name, since each customer words it their way.
+  const name = [row.product_name, row.variant_name].filter(Boolean).join(", ");
+
+  return {
+    key: row.item_key,
+    name: name || row.wanted,
+    product_id: row.product_id,
+    available: row.product_id ? Math.max(0, row.available ?? 0) : null,
+    customers: [],
+  };
+}
+
+/** One item per key, holding each customer who asked, in the order of the rows. */
+function groupByItem(rows: RequestRow[]): ProductRequest[] {
+  const items = new Map<string, ProductRequest>();
+
+  for (const row of rows) {
+    const item = items.get(row.item_key) ?? itemOf(row);
+    item.customers.push({
+      phone_number: row.phone_number,
+      channel_account_id: row.channel_account_id,
+      name: row.customer_name,
+      asked_at: row.asked_at,
+    });
+    items.set(row.item_key, item);
+  }
+
+  return [...items.values()];
+}
+
+export const ProductRequests = {
+  /**
+   * Notes that a customer wanted something they could not buy. Asking again
+   * moves the request to now, so a customer counts once per item.
+   */
+  note: async (
+    ref: ConversationRef,
+    item: { wanted: string; variantId: string | null },
+  ): Promise<void> => {
+    const { wanted, variantId } = item;
+    const askedAt = Date.now();
+
+    await db
+      .insertInto("product_requests")
+      .values({
+        tenant_id: ref.tenantId,
+        channel_account_id: ref.channelAccountId,
+        phone_number: ref.phoneNumber,
+        item_key: variantId ?? itemKey(wanted),
+        wanted,
+        variant_id: variantId,
+        asked_at: askedAt,
+      })
+      .onConflict((oc) =>
+        oc
+          .columns([
+            "tenant_id",
+            "item_key",
+            "channel_account_id",
+            "phone_number",
+          ])
+          .doUpdateSet({ wanted, asked_at: askedAt }),
+      )
+      .execute();
+  },
+
+  /** Each item with who asked for it: the most wanted first, then the newest. */
+  list: async (tenantId: string): Promise<ProductRequest[]> => {
+    const rows = await db
+      .selectFrom("product_requests as r")
+      .leftJoin("product_variants as v", (join) =>
+        join
+          .onRef("v.id", "=", "r.variant_id")
+          .onRef("v.tenant_id", "=", "r.tenant_id"),
+      )
+      .leftJoin("products as p", (join) =>
+        join
+          .onRef("p.id", "=", "v.product_id")
+          .onRef("p.tenant_id", "=", "v.tenant_id"),
+      )
+      .select([
+        "r.item_key",
+        "r.wanted",
+        "r.asked_at",
+        "r.phone_number",
+        "r.channel_account_id",
+        "p.id as product_id",
+        "p.name as product_name",
+        "v.name as variant_name",
+        CUSTOMER_NAME.as("customer_name"),
+        UNITS_LEFT.as("available"),
+      ])
+      .where("r.tenant_id", "=", tenantId)
+      .orderBy("r.asked_at", "desc")
+      .limit(READ_LIMIT)
+      .execute();
+
+    // The sort keeps the newest first among items asked for equally.
+    return groupByItem(rows).toSorted(
+      (a, b) => b.customers.length - a.customers.length,
+    );
+  },
+
+  /** Takes an item off the list. A customer who asks again puts it back. */
+  settle: async (tenantId: string, key: string): Promise<void> => {
+    await db
+      .deleteFrom("product_requests")
+      .where("tenant_id", "=", tenantId)
+      .where("item_key", "=", key)
+      .execute();
+  },
+};
