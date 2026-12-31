@@ -2,8 +2,8 @@
 import type { StockRow } from "@vendeya/types";
 import SearchPick from "#lib/components/shared/search-pick.svelte";
 import { formatCents } from "#lib/utils/money.js";
-import { variantLabel } from "#lib/utils/order-draft.js";
 import { searchable } from "#lib/utils/search-text.js";
+import { variantLabel } from "#lib/utils/stock.js";
 
 type Props = {
   /** Stock of the order's location. */

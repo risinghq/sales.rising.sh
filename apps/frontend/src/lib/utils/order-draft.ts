@@ -1,4 +1,5 @@
 import { parseCents, type DeliveryZone, type StockRow } from "@vendeya/types";
+import { variantLabel } from "./stock.ts";
 
 /** One line of a new order, its price as typed so an input can bind it. */
 export type DraftLine = {
@@ -44,12 +45,6 @@ export function emptyDraft(customerId: string | null = null): OrderDraft {
     locationId: "",
     notes: "",
   };
-}
-
-export function variantLabel(row: StockRow): string {
-  return row.variant_name
-    ? `${row.product_name} · ${row.variant_name}`
-    : row.product_name;
 }
 
 /** Adds one unit of `row`, on its existing line when there is one. */
