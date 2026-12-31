@@ -1,8 +1,8 @@
 <script lang="ts">
 import { onMount } from "svelte";
-import Button from "#lib/components/ui/button.svelte";
-import SectionShell from "#lib/components/ui/section-shell.svelte";
+import { Button } from "@risinghq/ui/svelte/button";
 import { toast } from "@risinghq/ui/svelte/toast";
+import RecordSection from "#lib/components/shared/record-section.svelte";
 import { fetchApi } from "#lib/utils/api.js";
 
 type PushState =
@@ -13,15 +13,14 @@ type PushState =
   | "unsubscribed";
 
 let pushState: PushState = $state("loading");
-let busy = $state(false);
 
 const descriptions: Record<PushState, string> = {
   loading: "Comprobando este navegador…",
   unsupported:
-    "Este navegador no admite notificaciones. En iPhone instala VendeYa desde Compartir → Añadir a pantalla de inicio.",
+    "Este navegador no puede mostrar avisos. En iPhone, instala VendeYa desde Compartir → Añadir a pantalla de inicio.",
   denied:
-    "El navegador tiene las notificaciones bloqueadas para este sitio. Actívalas en sus ajustes y vuelve.",
-  subscribed: "Este teléfono recibe avisos de este negocio.",
+    "Bloqueaste las notificaciones de este sitio. Permítelas en los ajustes del navegador y recarga la página.",
+  subscribed: "Este dispositivo recibe los avisos de este negocio.",
   unsubscribed:
     "Te avisamos cuando un cliente necesita atención o llega un pedido nuevo.",
 };
@@ -53,15 +52,12 @@ onMount(async () => {
 });
 
 async function enable() {
-  busy = true;
   try {
     const { publicKey } = await fetchApi<{ publicKey: string | null }>(
       "/api/push/vapid-public-key",
     );
     if (!publicKey) {
-      toast.error(
-        "Las notificaciones aún no están configuradas en el servidor",
-      );
+      toast.error("Los avisos aún no están disponibles.");
       return;
     }
     const registration = await navigator.serviceWorker.ready;
@@ -77,20 +73,17 @@ async function enable() {
       body: JSON.stringify(subscription.toJSON()),
     });
     pushState = "subscribed";
-    toast.success("Notificaciones activadas en este teléfono");
+    toast.success("Avisos activados en este dispositivo");
   } catch {
     if (Notification.permission === "denied") {
       pushState = "denied";
     } else {
-      toast.error("No se pudieron activar las notificaciones");
+      toast.error("No se pudieron activar los avisos");
     }
-  } finally {
-    busy = false;
   }
 }
 
 async function disable() {
-  busy = true;
   try {
     const registration = await navigator.serviceWorker.ready;
     const subscription = await registration.pushManager.getSubscription();
@@ -103,28 +96,26 @@ async function disable() {
       await subscription.unsubscribe();
     }
     pushState = "unsubscribed";
-    toast.success("Notificaciones desactivadas");
+    toast.success("Avisos desactivados");
   } catch {
-    toast.error("No se pudieron desactivar las notificaciones");
-  } finally {
-    busy = false;
+    toast.error("No se pudieron desactivar los avisos");
   }
 }
 </script>
 
-<SectionShell
-	title="Notificaciones en este teléfono"
-	description={descriptions[pushState]}
->
-	<div class="flex items-center justify-end gap-3 p-4">
-		{#if pushState === "subscribed"}
-			<Button variant="secondary" size="sm" disabled={busy} onclick={disable}>
-				{busy ? "Desactivando…" : "Desactivar"}
-			</Button>
-		{:else if pushState === "unsubscribed"}
-			<Button size="sm" disabled={busy} onclick={enable}>
-				{busy ? "Activando…" : "Activar"}
-			</Button>
-		{/if}
-	</div>
-</SectionShell>
+<RecordSection title="Avisos en este dispositivo">
+	<p>{descriptions[pushState]}</p>
+	{#if pushState === "subscribed"}
+		<Button onclick={disable}>Desactivar</Button>
+	{:else if pushState === "unsubscribed"}
+		<Button onclick={enable}>Activar</Button>
+	{/if}
+</RecordSection>
+
+<style>
+	p {
+		max-width: 28rem;
+		margin-block-end: var(--space-3);
+		color: var(--fg-muted);
+	}
+</style>

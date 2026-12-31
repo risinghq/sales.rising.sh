@@ -27,7 +27,7 @@ invitations.post("/", async (c) => {
   );
   if (!result.ok) {
     return c.json(
-      { error: result.error.message, reason: result.error.reason },
+      { error: result.error.message, code: result.error.reason },
       result.error.reason === "already_member" ? 409 : 400,
     );
   }

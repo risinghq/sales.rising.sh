@@ -161,11 +161,11 @@ channel is apart from the business's WhatsApp numbers, so a simulated number
 never meets a real customer's thread. A deleted conversation never frees a
 number another simulation holds.
 
-Without an OpenAI key, the simulator answers 409 with
-`{"reason":"no_openai_key"}` and the page asks for the key. Each tenant brings
-its own key: the admin enters it on the business's Ajustes page
-(`/dashboard/<tenant id>/admin/settings`), under OpenAI. A turn that fails after
-that answers 500 with `{"status":"failed","error":"..."}`.
+Without an OpenAI key, the simulator answers 409 with `{"code":"no_openai_key"}`
+and the page asks for the key. Each tenant brings its own key: the admin enters
+it on the business's Ajustes page (`/dashboard/<tenant id>/admin/settings`),
+under OpenAI. A turn that fails after that answers 500 with
+`{"status":"failed","error":"..."}`.
 
 The `vendeya` command line drives the same routes: `simulate start`, then
 `simulate say <phone> <message>` prints the assistant's replies

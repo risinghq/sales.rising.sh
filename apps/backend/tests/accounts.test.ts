@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { newId } from "@vendeya/utils";
 import { getAll, getOne, run } from "./helpers/db.ts";
-import type { AccountErrorReason } from "../src/domains/accounts/errors.ts";
+import type { AccountRefusal } from "@vendeya/types";
 import { AccountService } from "../src/domains/accounts/index.ts";
 import {
   MembershipService,
@@ -52,7 +52,7 @@ describe("accounts", () => {
     ).map((row) => row.email);
   }
 
-  function reasonOf<T>(result: Result<T, { reason: AccountErrorReason }>) {
+  function reasonOf<T>(result: Result<T, { reason: AccountRefusal }>) {
     return result.ok ? null : result.error.reason;
   }
 

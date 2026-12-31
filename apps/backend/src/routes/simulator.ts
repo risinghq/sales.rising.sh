@@ -157,7 +157,7 @@ simulator.post("/message", async (c) => {
 
   if (!(await hasOpenAiApiKey(activeTenantId(c)))) {
     return c.json(
-      { error: "The business has no OpenAI key", reason: "no_openai_key" },
+      { error: "The business has no OpenAI key", code: "no_openai_key" },
       409,
     );
   }

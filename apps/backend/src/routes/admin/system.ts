@@ -137,7 +137,7 @@ system.post("/settings", async (c) => {
     return c.json(
       {
         error: "OpenAI rechazó la clave. Revisa que esté completa y activa.",
-        reason: "invalid_openai_key",
+        code: "invalid_openai_key",
       },
       400,
     );

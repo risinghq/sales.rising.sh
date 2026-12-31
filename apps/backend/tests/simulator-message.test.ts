@@ -75,7 +75,7 @@ describe("a simulated message", () => {
     const response = await send();
 
     expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({ reason: "no_openai_key" });
+    expect(await response.json()).toMatchObject({ code: "no_openai_key" });
     expect(model.requests).toHaveLength(0);
   });
 

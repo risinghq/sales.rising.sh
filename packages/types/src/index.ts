@@ -143,7 +143,7 @@ export {
   ORDER_TRANSITIONS,
   paymentState,
 } from "./orders.ts";
-export { MIN_PASSWORD_LENGTH } from "./accounts.ts";
+export { type AccountRefusal, MIN_PASSWORD_LENGTH } from "./accounts.ts";
 export type { AssistantModel, AssistantSettings } from "./assistant.ts";
 export {
   ASSISTANT_MODELS,

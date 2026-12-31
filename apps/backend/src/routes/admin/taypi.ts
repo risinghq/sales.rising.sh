@@ -60,7 +60,7 @@ taypi.put("/", async (c) => {
         {
           error:
             "TAYPI rechazó las claves. Cópialas otra vez desde Integraciones en tu panel de TAYPI.",
-          reason: "taypi_rejected_keys",
+          code: "taypi_rejected_keys",
         },
         400,
       );

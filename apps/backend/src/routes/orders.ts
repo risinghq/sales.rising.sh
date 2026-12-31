@@ -296,7 +296,7 @@ app.post("/:id/taypi-link", requireOrderDesk, async (c) => {
   if ("refused" in opened) {
     const status = opened.refused === "not_found" ? 404 : 400;
     return c.json(
-      { error: CHARGE_REFUSALS[opened.refused], reason: opened.refused },
+      { error: CHARGE_REFUSALS[opened.refused], code: opened.refused },
       status,
     );
   }

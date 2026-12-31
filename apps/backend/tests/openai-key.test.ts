@@ -180,7 +180,7 @@ describe("the key through the settings API", () => {
 
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({
-      reason: "invalid_openai_key",
+      code: "invalid_openai_key",
     });
     expect(await openAiApiKey(tenant.tenantId)).toBeNull();
     expect(
