@@ -1,7 +1,6 @@
 <script lang="ts">
 import { CallToAction, FAQ, Pricing } from "@risinghq/ui/svelte/blocks";
 import { LinkButton } from "@risinghq/ui/svelte/button";
-import { Badge } from "@risinghq/ui/svelte/elements";
 import { Copy, Heading, Lead, Section } from "@risinghq/ui/svelte/section";
 import Contact from "#lib/components/marketing/contact.svelte";
 import Site from "#lib/components/marketing/site.svelte";
@@ -10,7 +9,6 @@ import type { PageData } from "./$types";
 
 let { data }: { data: PageData } = $props();
 
-// The snippets below hold the features that carry a label.
 const plans = [
   {
     name: "Emprende",
@@ -38,8 +36,8 @@ const plans = [
       "Productos ilimitados",
       "6 usuarios del equipo",
       "Reportes de ventas",
-      campaigns,
-      instagram,
+      "Campañas y recordatorios",
+      "Mensajes y comentarios de Instagram",
     ],
     action: startFeatured,
     featured: true,
@@ -53,8 +51,8 @@ const plans = [
     features: [
       "Todo lo de Crece",
       "Números y usuarios ilimitados",
-      shopify,
-      adSales,
+      "Sincronización con Shopify",
+      "Ventas por anuncio de Meta",
       "Soporte prioritario",
     ],
     action: start,
@@ -107,11 +105,6 @@ const questions = [
 	<meta property="og:locale" content="es_PE" />
 	<meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
-
-{#snippet campaigns()}Campañas y recordatorios <Badge>Pronto</Badge>{/snippet}
-{#snippet instagram()}Instagram <Badge>Pronto</Badge>{/snippet}
-{#snippet shopify()}Sincronización con Shopify <Badge>Pronto</Badge>{/snippet}
-{#snippet adSales()}Ventas por anuncio de Meta <Badge>Pronto</Badge>{/snippet}
 
 {#snippet start()}
 	<LinkButton href="/registro">Crear cuenta gratis</LinkButton>
