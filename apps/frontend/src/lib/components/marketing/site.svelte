@@ -11,6 +11,7 @@ import {
 } from "@risinghq/ui/svelte/shell";
 import { WordsProvider } from "@risinghq/ui/svelte/words";
 import { SPANISH } from "@risinghq/ui/words/es";
+import { SHOP_TYPES, shopLabel, shopPath } from "#lib/marketing/shop-types.js";
 import { SUPPORT } from "#lib/utils/support.js";
 
 let { user, children }: { user?: App.Locals["user"]; children: Snippet } =
@@ -37,7 +38,7 @@ let { user, children }: { user?: App.Locals["user"]; children: Snippet } =
 	<p>Un asistente que vende por tu WhatsApp.</p>
 {/snippet}
 
-<!-- The frame of the public pages: `/` and `/precios`. -->
+<!-- The frame of the public pages: `/`, `/precios` and `/para/…`. -->
 <WordsProvider words={SPANISH}>
 	<div data-context="site">
 		<SkipLink />
@@ -49,6 +50,11 @@ let { user, children }: { user?: App.Locals["user"]; children: Snippet } =
 					<li><a href="/precios">Precios</a></li>
 					<li><a href="/registro">Crear cuenta gratis</a></li>
 					<li><a href="/login">Entrar</a></li>
+				</FooterSection>
+				<FooterSection title="Para tu tienda">
+					{#each SHOP_TYPES as shop (shop.slug)}
+						<li><a href={shopPath(shop)}>{shopLabel(shop)}</a></li>
+					{/each}
 				</FooterSection>
 				<FooterSection title="Contacto">
 					<li>

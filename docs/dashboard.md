@@ -130,6 +130,8 @@ routes/
   +page.server.ts                   sends a signed-in user to /dashboard
   +page.svelte                      the public landing page
   precios/                          the public pricing page
+  para/  [tipo]/                    a page per type of shop, with an example to try
+  sitemap.xml/                      the public pages, for search engines
   login/                            sign-in form, prerendered
   registro/                         opens a business and its admin's account
   invitacion/  [token]/             joins a business by invitation

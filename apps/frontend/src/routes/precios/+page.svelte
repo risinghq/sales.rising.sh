@@ -5,8 +5,8 @@ import { Comparison } from "@risinghq/ui/svelte/comparison";
 import { Copy, Heading, Lead, Section } from "@risinghq/ui/svelte/section";
 import Contact from "#lib/components/marketing/contact.svelte";
 import MessageCosts from "#lib/components/marketing/message-costs.svelte";
+import PageHead from "#lib/components/marketing/page-head.svelte";
 import Site from "#lib/components/marketing/site.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
 import type { PageData } from "./$types";
 
 let { data }: { data: PageData } = $props();
@@ -125,23 +125,11 @@ const questions = [
 ];
 </script>
 
-<PageTitle title="Precios" />
-<svelte:head>
-	<meta
-		name="description"
-		content="Precios de VendeYa en soles: Emprende S/ 99, Crece S/ 249 y Escala S/ 599 al mes más IGV. 14 días gratis, sin tarjeta."
-	/>
-	<meta property="og:title" content="Precios | VendeYa" />
-	<meta
-		property="og:description"
-		content="Planes desde S/ 99 al mes más IGV para vender por WhatsApp con un asistente. 14 días gratis, sin tarjeta."
-	/>
-	<meta property="og:type" content="website" />
-	<meta property="og:url" content="https://sales.rising.sh/precios" />
-	<meta property="og:image" content="https://sales.rising.sh/landing/og.png" />
-	<meta property="og:locale" content="es_PE" />
-	<meta name="twitter:card" content="summary_large_image" />
-</svelte:head>
+<PageHead
+	title="Precios"
+	description="Precios de VendeYa en soles: Emprende S/ 99, Crece S/ 249 y Escala S/ 599 al mes más IGV. 14 días gratis, sin tarjeta."
+	path="/precios"
+/>
 
 {#snippet start()}
 	<LinkButton href="/registro">Crear cuenta gratis</LinkButton>
