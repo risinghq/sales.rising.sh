@@ -14,6 +14,23 @@ const DAY_MS = 86_400_000;
 export const conversationKey = (conversation: Conversation) =>
   `${conversation.channel_account_id}:${conversation.phone_number}`;
 
+/** The address of a customer's file. A tag that loads it can send no header. */
+export function attachmentPath(message: ConversationMessage, id: string) {
+  const query = new URLSearchParams({
+    channel: message.channel_account_id,
+    business: message.tenant_id,
+  });
+  return `/api/conversations/${message.phone_number}/attachments/${id}?${query}`;
+}
+
+/** An attachment's message opens with its kind: "[Foto] ¿la tienen en rojo?". */
+const KIND_LABEL =
+  /^\[(Foto|Video|Nota de voz(?: sin palabras)?|Documento(?:: [^\]]*)?)\]\s*/;
+
+/** The caption or the transcript that follows the kind. */
+export const attachmentWords = (content: string) =>
+  content.replace(KIND_LABEL, "");
+
 export const channelQueryOf = (conversation: Conversation) =>
   `?${new URLSearchParams({ channel: conversation.channel_account_id })}`;
 
@@ -23,6 +40,13 @@ export const waitsForPerson = (conversation: Conversation) =>
   (!conversation.assigned_agent ||
     Boolean(conversation.assignment_notified_at));
 
+function previewText(content: string): string {
+  const kind = KIND_LABEL.exec(content)?.[1];
+  if (!kind) return content;
+  const words = attachmentWords(content);
+  return words ? `${kind}: ${words}` : kind;
+}
+
 /** The newest message on one line of the inbox. */
 export function previewOf(conversation: Partial<ConversationListItem>): string {
   if (!conversation.last_message_type) return "";
@@ -30,7 +54,7 @@ export function previewOf(conversation: Partial<ConversationListItem>): string {
   const text =
     conversation.last_message_type === "image"
       ? "Imagen"
-      : (conversation.last_message ?? "");
+      : previewText(conversation.last_message ?? "");
   return conversation.last_message_direction === "outbound"
     ? `Tú: ${text}`
     : text;

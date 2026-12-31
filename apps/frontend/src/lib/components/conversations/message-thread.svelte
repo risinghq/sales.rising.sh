@@ -3,7 +3,7 @@ import type { ConversationMessage } from "@vendeya/types";
 import type { Snippet } from "svelte";
 import { Chat } from "@risinghq/ui/svelte/chat";
 import Icon from "#lib/components/ui/icon.svelte";
-import { messageDays } from "#lib/utils/conversation.js";
+import { attachmentPath, messageDays } from "#lib/utils/conversation.js";
 import MessageBubble from "./message-bubble.svelte";
 
 type Props = {
@@ -44,6 +44,8 @@ const days = $derived(messageDays(messages));
 					content={message.content}
 					status={message.status}
 					createdAt={message.created_at}
+					attachment={message.attachment}
+					fileSrc={message.attachment && attachmentPath(message, message.attachment.id)}
 					{currentUserSide}
 					actions={onedit && message.direction === "inbound" && message.type === "text" ? edit : undefined}
 				/>

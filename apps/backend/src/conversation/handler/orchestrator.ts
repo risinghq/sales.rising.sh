@@ -12,6 +12,7 @@ import {
   runAgent,
 } from "../../domains/assistant/agent.ts";
 import type { ToolEffect } from "../../domains/assistant/tools/index.ts";
+import { transcribeVoiceNotes } from "../../domains/attachments/voice-notes.ts";
 import { CustomerService } from "../../domains/customers/index.ts";
 import { assignNextAgentHeld } from "../../domains/conversations/assignment.ts";
 import { openAiApiKey } from "../../domains/settings/openai.ts";
@@ -85,6 +86,9 @@ export async function answerMessage(message: IncomingMessage): Promise<void> {
   if (real) {
     await WhatsAppService.markAsRead(ref, messageId, { typing: !held });
   }
+
+  // Before a held conversation is left to its person, who reads the words too.
+  await transcribeVoiceNotes(ref);
 
   // Set once the turn is recorded. A failure before it is passed on: the
   // caller owns the queue rows and decides whether to try again. A failure

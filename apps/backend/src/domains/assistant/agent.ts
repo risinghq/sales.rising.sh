@@ -8,6 +8,7 @@ import type { ConversationRef } from "@vendeya/types";
 import { db } from "../../db/index.ts";
 import { classifyLLMError } from "../../intelligence/llm-errors.ts";
 import { trackLLMCall } from "../../intelligence/tracker.ts";
+import { photosForModel } from "../attachments/photos.ts";
 import { ChannelAccountService } from "../channels/accounts.ts";
 import { CustomerService } from "../customers/index.ts";
 import { caliddaLogin } from "../settings/calidda.ts";
@@ -57,13 +58,15 @@ export class AssistantUnavailableError extends Error {
  * left out because the customer never saw it.
  */
 async function loadHistory(ref: ConversationRef): Promise<AgentMessage[]> {
+  const since = Date.now() - HISTORY_WINDOW_MS;
+  const photos = await photosForModel(ref, since);
   const rows = await db
     .selectFrom("messages")
-    .select(["direction", "type", "content"])
+    .select(["id", "direction", "type", "content"])
     .where("tenant_id", "=", ref.tenantId)
     .where("channel_account_id", "=", ref.channelAccountId)
     .where("phone_number", "=", ref.phoneNumber)
-    .where("created_at", ">=", Date.now() - HISTORY_WINDOW_MS)
+    .where("created_at", ">=", since)
     .where((eb) =>
       eb.or([eb("direction", "=", "inbound"), eb("status", "!=", "failed")]),
     )
@@ -74,9 +77,11 @@ async function loadHistory(ref: ConversationRef): Promise<AgentMessage[]> {
 
   return rows.reverse().map((row): AgentMessage => {
     if (row.direction === "inbound") {
+      const photo = photos.get(row.id);
       return {
         role: "user",
-        content: row.type === "image" ? "[sent a photo]" : (row.content ?? ""),
+        content: row.content ?? "",
+        ...(photo && { images: [photo] }),
       };
     }
     return {

@@ -6,6 +6,7 @@ import type {
 import { sql } from "kysely";
 import { WhatsAppService } from "../../adapters/whatsapp/index.ts";
 import { refOf } from "../../conversation/store.ts";
+import { attachmentsByMessage } from "../attachments/index.ts";
 import { db, tenantScope } from "../../db/index.ts";
 import {
   assignedAgentScope,
@@ -125,10 +126,19 @@ export async function lookupConversation(
 
 export async function getConversationDetail(conv: Conversation) {
   const ref = refOf(conv);
-  const messages = await WhatsAppService.getMessageHistory(ref, 100);
+  const messages = (
+    await WhatsAppService.getMessageHistory(ref, 100)
+  ).reverse();
+  const attachments = await attachmentsByMessage(
+    ref,
+    messages[0]?.created_at ?? 0,
+  );
 
   return {
     conversation: conv,
-    messages: messages.reverse(),
+    messages: messages.map((message) => ({
+      ...message,
+      attachment: attachments.get(message.id),
+    })),
   };
 }

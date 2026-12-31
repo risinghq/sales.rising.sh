@@ -206,6 +206,19 @@ export interface MarketingSendsTable {
   message_id: string;
 }
 
+export interface MessageAttachmentsTable {
+  id: string;
+  tenant_id: string;
+  message_id: string;
+  kind: "image" | "audio" | "video" | "document";
+  provider_media_id: string;
+  file_name: string | null;
+  content_type: string | null;
+  byte_size: number | null;
+  storage_key: string | null;
+  created_at: Generated<number>;
+}
+
 export interface MessageInboxTable {
   id: Generated<number>;
   tenant_id: string;
@@ -566,6 +579,7 @@ export interface Database {
   llm_calls: LlmCallsTable;
   marketing_opt_outs: MarketingOptOutsTable;
   marketing_sends: MarketingSendsTable;
+  message_attachments: MessageAttachmentsTable;
   message_inbox: MessageInboxTable;
   message_templates: MessageTemplatesTable;
   messages: MessagesTable;
@@ -615,6 +629,7 @@ export const TENANT_TABLES: ReadonlySet<string> = new Set([
   "llm_calls",
   "marketing_opt_outs",
   "marketing_sends",
+  "message_attachments",
   "message_inbox",
   "message_templates",
   "messages",

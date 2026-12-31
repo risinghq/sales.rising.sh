@@ -14,6 +14,7 @@ type Answer =
 /** One request the turn sent to the model, as OpenAI received it. */
 export type ModelRequest = {
   model: string;
+  /** `content` is a list of parts when the message carries a photo. */
   messages: { role: string; content: string | null; tool_call_id?: string }[];
   tool_choice: string;
   tools: { function: { name: string } }[];
@@ -52,8 +53,14 @@ function completion(answer: Answer): Record<string, unknown> {
   };
 }
 
+function transcriptionReply(words: string | undefined): Response {
+  return words === undefined
+    ? Response.json({ error: { message: "bad audio" } }, { status: 400 })
+    : Response.json({ text: words });
+}
+
 /**
- * Stands in for OpenAI's chat completions. It wraps the `fetch` installed when
+ * Stands in for OpenAI's chat completions and transcriptions. It wraps the `fetch` installed when
  * it is called, answers requests to api.openai.com from the script, and
  * passes every other request through, so it sits on top of a test's Graph
  * fake. Restore it before the fake beneath it.
@@ -61,6 +68,7 @@ function completion(answer: Answer): Record<string, unknown> {
 export function fakeModel() {
   const requests: ModelRequest[] = [];
   const script: Answer[] = [];
+  const heard: string[] = [];
   const inner = globalThis.fetch;
   let hook: (call: number) => Promise<void> | void = () => {};
 
@@ -68,6 +76,9 @@ export function fakeModel() {
     const request = new Request(input, init);
     if (new URL(request.url).origin !== OPENAI_ORIGIN) {
       return inner(input, init);
+    }
+    if (new URL(request.url).pathname === "/v1/audio/transcriptions") {
+      return transcriptionReply(heard.shift());
     }
     requests.push((await request.json()) as ModelRequest);
     await hook(requests.length);
@@ -86,6 +97,10 @@ export function fakeModel() {
     /** The next model call answers the customer with `content`. */
     says(content: string) {
       script.push({ content });
+    },
+    /** The next voice note says `words`. An unscripted one is refused. */
+    hears(words: string) {
+      heard.push(words);
     },
     /** The next model call asks for these tools. */
     calls(

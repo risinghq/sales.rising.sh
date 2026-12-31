@@ -3,10 +3,13 @@ import type {
   ConversationRef,
   IncomingMessage,
 } from "@vendeya/types";
+import { newId } from "@vendeya/utils";
 import { WhatsAppService } from "../adapters/whatsapp/index.ts";
+import { MessageStore } from "../adapters/whatsapp/message-store.ts";
 import { recordAd } from "../domains/ads/index.ts";
+import { attachmentStatement } from "../domains/attachments/index.ts";
 import { ATTRIBUTION_DAYS } from "../domains/campaigns/campaigns.ts";
-import { db } from "../db/index.ts";
+import { batch, db } from "../db/index.ts";
 import { createLogger } from "../lib/logger.ts";
 import { isQueued, storeIncomingMessage } from "./message-inbox.ts";
 import { ensureConversation } from "./store.ts";
@@ -16,12 +19,13 @@ const logger = createLogger("webhook");
 
 /**
  * Handle one message on the account it arrived on. Returns what became of it,
- * and the conversation to wake when it was queued.
+ * the conversation to wake when it was queued, and the id its message was
+ * stored under when its file is still to be copied.
  */
 export async function handleInbound(
   account: ChannelAccount,
   message: IncomingMessage,
-): Promise<{ status: string; queued?: ConversationRef }> {
+): Promise<{ status: string; queued?: ConversationRef; withFile?: string }> {
   const phoneNumber = message.from;
 
   if (!phoneNumber || phoneNumber === "0") {
@@ -103,13 +107,20 @@ export async function handleInbound(
     await recordAd(ref, message.referral, message.timestamp);
   }
 
-  await WhatsAppService.logMessage(
-    ref,
-    "inbound",
-    "text",
-    message.body,
-    "received",
-  );
+  const messageId = newId();
+  await batch([
+    MessageStore.logStatement(
+      messageId,
+      ref,
+      "inbound",
+      "text",
+      message.body,
+      "received",
+    ),
+    ...(message.attachment
+      ? [attachmentStatement(ref.tenantId, messageId, message.attachment)]
+      : []),
+  ]);
 
   await storeIncomingMessage(ref, message);
 
@@ -130,7 +141,11 @@ export async function handleInbound(
     )
     .execute();
 
-  return { status: "received", queued: ref };
+  return {
+    status: "received",
+    queued: ref,
+    ...(message.attachment && { withFile: messageId }),
+  };
 }
 
 /** Starts each queued conversation's turn after the webhook has answered. */

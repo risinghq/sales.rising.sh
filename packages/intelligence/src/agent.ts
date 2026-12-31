@@ -1,6 +1,8 @@
 /** A conversation as the assistant model reads it, provider-neutral. */
 export type AgentMessage =
-  | { role: "system" | "user"; content: string }
+  | { role: "system"; content: string }
+  /** `images` are data URLs. */
+  | { role: "user"; content: string; images?: string[] }
   | { role: "assistant"; content: string | null; toolCalls?: ToolCall[] }
   | { role: "tool"; toolCallId: string; content: string };
 

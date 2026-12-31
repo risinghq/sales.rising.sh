@@ -183,6 +183,7 @@ tenant's id. The keys come from
 | `<tenant>/images/<id>.jpg` | catalog images, named by random id | anyone, at `/media/<key>`, cached for a year, because Meta fetches image links with no credentials |
 | `<tenant>/contracts/...`   | signed contracts                   | nobody directly. Only `GET /api/assets/:id`, after checking the caller's tenant                    |
 | `<tenant>/recordings/...`  | call recordings                    | nobody directly. Only `GET /api/assets/:id`, after checking the caller's tenant                    |
+| `<tenant>/attachments/...` | files customers sent in a chat     | whoever may read the conversation, at `GET /api/conversations/:phone/attachments/:id`              |
 
 The `IMAGES` binding fits an uploaded catalog image inside 1024 × 1024 px,
 without enlarging it, and stores it as JPEG. A request body is limited by the
