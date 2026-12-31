@@ -34,14 +34,30 @@ describe("a promotion's form", () => {
   it("shows what one product costs with it", () => {
     expect(promotionExample(pack, [POLO])).toEqual({
       text: "2 × Polo · M: S/ 80.00 en vez de S/ 100.00.",
-      saves: true,
+      warns: false,
     });
   });
 
   it("warns when the pack costs more than the units apart", () => {
     expect(promotionExample({ ...pack, price: "120" }, [POLO])).toEqual({
       text: "2 × Polo · M ya cuesta S/ 100.00. Con «2 por S/ 120» nadie ahorra.",
-      saves: false,
+      warns: true,
+    });
+  });
+
+  it("warns about the product that loses more than half its price", () => {
+    const jacket = {
+      ...POLO,
+      variant_id: "v2",
+      product_id: "p2",
+      product_name: "Casaca",
+      price_cents: 19000,
+    };
+    expect(
+      promotionExample({ ...pack, coversAll: true }, [POLO, jacket]),
+    ).toEqual({
+      text: "2 × Casaca · M: S/ 80.00 en vez de S/ 380.00. Es menos de la mitad: revisa el precio y los productos.",
+      warns: true,
     });
   });
 
