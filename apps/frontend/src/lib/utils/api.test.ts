@@ -24,6 +24,13 @@ describe("fetchApi", () => {
     expect(error.message).toBe("Forbidden");
     expect(error.status).toBe(403);
   });
+
+  it("accepts an answer with no body, as a delete gives", async () => {
+    globalThis.fetch = (async () =>
+      new Response(null, { status: 204 })) as unknown as typeof fetch;
+
+    expect(await fetchApi("/api/customers/1")).toBeUndefined();
+  });
 });
 
 describe("the business a page is in", () => {

@@ -66,7 +66,7 @@ export function limaDateString(timestamp: number = Date.now()): string {
 }
 
 export function formatPhone(phone: string): string {
-  const cleaned = phone.startsWith("51") ? phone.slice(2) : phone;
+  const cleaned = phone.replace(/^\+?51(?=\d{9}$)/, "");
   if (cleaned.length === 9) {
     return `${cleaned.slice(0, 3)} ${cleaned.slice(3, 6)} ${cleaned.slice(6, 9)}`;
   }

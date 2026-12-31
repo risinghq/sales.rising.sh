@@ -27,6 +27,9 @@ export type CustomerSummary = Customer & {
   spent_cents: number;
 };
 
+/** A page of customers, and how many match in all. */
+export type CustomerPage = { customers: CustomerSummary[]; total: number };
+
 export type CustomerAddress = {
   id: string;
   customer_id: string;

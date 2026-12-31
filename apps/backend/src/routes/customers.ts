@@ -1,3 +1,4 @@
+import type { CustomerPage } from "@vendeya/types";
 import { Hono } from "hono";
 import { jsonObject, pathParam, queryLimit, queryOffset } from "../lib/http.ts";
 import {
@@ -28,13 +29,19 @@ const requireCustomerDelete = requireRole("admin", "supervisor");
 customers.use("/*", requireTenantScope);
 
 customers.get("/", async (c) => {
-  return c.json(
-    await CustomerService.list(activeTenantId(c), {
-      search: c.req.query("search") || undefined,
+  const tenantId = activeTenantId(c);
+  const filters = { search: c.req.query("search") };
+
+  const [found, total] = await Promise.all([
+    CustomerService.list(tenantId, filters, {
       limit: queryLimit(c, 50),
       offset: queryOffset(c),
     }),
-  );
+    CustomerService.count(tenantId, filters),
+  ]);
+
+  const page: CustomerPage = { customers: found, total };
+  return c.json(page);
 });
 
 customers.get("/:id", async (c) => {

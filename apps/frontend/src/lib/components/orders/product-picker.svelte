@@ -1,8 +1,9 @@
 <script lang="ts">
 import type { StockRow } from "@vendeya/types";
-import Input from "#lib/components/ui/input.svelte";
+import SearchPick from "#lib/components/shared/search-pick.svelte";
 import { formatCents } from "#lib/utils/money.js";
 import { variantLabel } from "#lib/utils/order-draft.js";
+import { searchable } from "#lib/utils/search-text.js";
 
 type Props = {
   /** Stock of the order's location. */
@@ -17,14 +18,22 @@ const SHOWN = 8;
 let query = $state("");
 
 const matches = $derived.by(() => {
-  const q = query.trim().toLowerCase();
-  if (!q) return [];
-  return rows
-    .filter(
-      (r) =>
-        r.is_active && `${variantLabel(r)} ${r.sku}`.toLowerCase().includes(q),
-    )
-    .slice(0, SHOWN);
+  const wanted = searchable(query.trim());
+  if (!wanted) return [];
+
+  return rows.filter(
+    (row) =>
+      row.is_active &&
+      searchable(`${variantLabel(row)} ${row.sku}`).includes(wanted),
+  );
+});
+
+const message = $derived.by(() => {
+  if (!query.trim()) return undefined;
+  if (matches.length === 0) return "Ningún producto activo coincide.";
+  if (matches.length > SHOWN)
+    return `Hay ${matches.length} que coinciden. Escribe más para encontrarlo.`;
+  return undefined;
 });
 
 function add(row: StockRow) {
@@ -33,30 +42,45 @@ function add(row: StockRow) {
 }
 </script>
 
-<Input id="order-product" bind:value={query} placeholder="Buscar producto o SKU" autocomplete="off" />
-{#if matches.length > 0}
-	<ul class="mt-2 divide-y divide-border-subtle rounded-md border border-border-subtle">
-		{#each matches as row (row.variant_id)}
-			<li>
-				<button
-					type="button"
-					class="flex w-full items-center justify-between gap-3 px-3 py-2 text-left transition-colors hover:bg-hover pointer-coarse:min-h-11"
-					onclick={() => add(row)}
-				>
-					<span class="min-w-0">
-						<span class="block truncate text-fg">{variantLabel(row)}</span>
-						<span class="block font-mono text-sm text-fg-muted">{row.sku}</span>
-					</span>
-					<span class="shrink-0 text-right">
-						<span class="block tabular-nums text-fg">{formatCents(row.price_cents)}</span>
-						<span class="block text-sm {row.available > 0 ? 'text-fg-muted' : 'text-danger-text'}">
-							{row.available > 0 ? `${row.available} disponibles` : "Sin stock"}
-						</span>
-					</span>
-				</button>
-			</li>
-		{/each}
-	</ul>
-{:else if query.trim()}
-	<p class="mt-2 text-sm text-fg-muted">Ningún producto activo coincide.</p>
-{/if}
+<SearchPick
+	label="Agregar producto"
+	placeholder="Nombre o SKU"
+	bind:query
+	results={matches.slice(0, SHOWN)}
+	keyOf={(row) => row.variant_id}
+	onpick={add}
+	{message}
+>
+	{#snippet row(match)}
+		<span>{variantLabel(match)}<small>{match.sku}</small></span>
+		<span class="price">
+			S/ {formatCents(match.price_cents)}
+			<small data-out={match.available > 0 ? undefined : ""}>
+				{match.available > 0 ? `${match.available} disponibles` : "Sin stock"}
+			</small>
+		</span>
+	{/snippet}
+</SearchPick>
+
+<style>
+	span {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.price {
+		flex: none;
+		font-variant-numeric: tabular-nums;
+		text-align: end;
+	}
+
+	small {
+		display: block;
+		color: var(--fg-muted);
+		font-size: var(--text-sm);
+	}
+
+	[data-out] {
+		color: var(--danger);
+	}
+</style>

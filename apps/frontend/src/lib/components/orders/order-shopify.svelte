@@ -1,8 +1,8 @@
 <script lang="ts">
 import type { OrderDetail, ShopifyOrderSync } from "@vendeya/types";
 import { formatDateTime } from "#lib/utils/formatters.js";
-import Facts, { type Fact } from "./facts.svelte";
-import RecordSection from "./record-section.svelte";
+import Facts, { type Fact } from "#lib/components/shared/facts.svelte";
+import RecordSection from "#lib/components/shared/record-section.svelte";
 
 let { order }: { order: OrderDetail } = $props();
 

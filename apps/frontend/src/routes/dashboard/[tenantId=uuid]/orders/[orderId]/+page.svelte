@@ -1,17 +1,17 @@
 <script lang="ts">
 import { ORDER_TRANSITIONS, type OrderStatus } from "@vendeya/types";
-import { Note } from "@risinghq/ui/svelte/elements";
+import { Badge, Note } from "@risinghq/ui/svelte/elements";
 import { invalidateAll } from "$app/navigation";
 import CancelOrder from "#lib/components/orders/cancel-order.svelte";
-import Facts, { type Fact } from "#lib/components/orders/facts.svelte";
+import Facts, { type Fact } from "#lib/components/shared/facts.svelte";
 import OrderLines from "#lib/components/orders/order-lines.svelte";
 import OrderMoves from "#lib/components/orders/order-moves.svelte";
 import OrderPayments from "#lib/components/orders/order-payments.svelte";
 import OrderProgress from "#lib/components/orders/order-progress.svelte";
 import OrderShopify from "#lib/components/orders/order-shopify.svelte";
-import RecordSection from "#lib/components/orders/record-section.svelte";
+import Record from "#lib/components/shared/record.svelte";
+import RecordSection from "#lib/components/shared/record-section.svelte";
 import Page from "#lib/components/shared/page.svelte";
-import { Badge } from "@risinghq/ui/svelte/elements";
 import { auth } from "#lib/state/auth.svelte.js";
 import { businessPath } from "#lib/state/business.svelte.js";
 import { toast } from "@risinghq/ui/svelte/toast";
@@ -155,16 +155,8 @@ function decide(paymentId: string, action: "confirm" | "reject") {
 		{/if}
 	{/snippet}
 
-	<div class="record" data-has-moves={moves.length > 0 || undefined}>
-		<div class="progress">
-			{#if order.status === "cancelled"}
-				<Note title="Pedido cancelado">Las unidades reservadas volvieron al stock.</Note>
-			{:else}
-				<OrderProgress status={order.status} isPickup={!order.shipment} />
-			{/if}
-		</div>
-
-		<div class="work">
+	<div data-has-moves={moves.length > 0 || undefined}>
+		<Record {lead} {about}>
 			<RecordSection title="Productos">
 				<OrderLines {order} />
 			</RecordSection>
@@ -179,49 +171,32 @@ function decide(paymentId: string, action: "confirm" | "reject") {
 					ondecide={decide}
 				/>
 			</RecordSection>
-		</div>
-
-		<div class="about">
-			<RecordSection title="Cliente"><Facts facts={customer} /></RecordSection>
-			<RecordSection title="Entrega"><Facts facts={delivery} /></RecordSection>
-			<OrderShopify {order} />
-			<RecordSection title="Registro"><Facts facts={record} /></RecordSection>
-			{#if canCancel}
-				<CancelOrder oncancel={() => move("cancelled")} />
-			{/if}
-		</div>
+		</Record>
 	</div>
 </Page>
 
+{#snippet lead()}
+	{#if order.status === "cancelled"}
+		<Note title="Pedido cancelado">Las unidades reservadas volvieron al stock.</Note>
+	{:else}
+		<OrderProgress status={order.status} isPickup={!order.shipment} />
+	{/if}
+{/snippet}
+
+{#snippet about()}
+	<RecordSection title="Cliente"><Facts facts={customer} /></RecordSection>
+	<RecordSection title="Entrega"><Facts facts={delivery} /></RecordSection>
+	<OrderShopify {order} />
+	<RecordSection title="Registro"><Facts facts={record} /></RecordSection>
+	{#if canCancel}
+		<CancelOrder oncancel={() => move("cancelled")} />
+	{/if}
+{/snippet}
+
 <style>
-	.record {
-		display: grid;
-		gap: var(--space-8);
-		max-width: 64rem;
-	}
-
-	.work,
-	.about {
-		display: grid;
-		align-content: start;
-		gap: var(--space-8);
-		min-width: 0;
-	}
-
-	@media (min-width: 64rem) {
-		.record {
-			grid-template-columns: minmax(0, 1fr) 20rem;
-			column-gap: var(--space-12);
-		}
-
-		.progress {
-			grid-column: 1 / -1;
-		}
-	}
-
 	/* Room for the next step, which is fixed over the page's end. */
 	@media (max-width: 47.99rem) {
-		.record[data-has-moves] {
+		[data-has-moves] {
 			padding-block-end: 5rem;
 		}
 	}

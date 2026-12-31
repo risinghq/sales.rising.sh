@@ -144,15 +144,37 @@ function withUniquePhone<T>(phone: string | null | undefined) {
   };
 }
 
+export type CustomerFilters = { search?: string };
+
+/**
+ * The customers of `tenantId` that answer `search`: part of a name, or of a
+ * phone typed with or without its spaces.
+ */
+function matchingCustomers(tenantId: string, filters: CustomerFilters) {
+  const search = filters.search?.trim();
+  const phone = search && /^[+\d\s-]+$/.test(search) ? search : "";
+  const digits = phone.replace(/\D/g, "");
+
+  return db
+    .selectFrom("customers as c")
+    .where(tenantScope(tenantId, "c.tenant_id"))
+    .$if(Boolean(search), (q) =>
+      q.where((eb) =>
+        digits
+          ? eb("c.phone", "like", `%${digits}%`)
+          : eb("c.name", "like", `%${search}%`),
+      ),
+    );
+}
+
 export const CustomerService = {
-  /** Newest first. `search` matches part of the name or the phone. */
+  /** Newest first. */
   list: async (
     tenantId: string,
-    options: { search?: string; limit: number; offset: number },
-  ): Promise<CustomerSummary[]> => {
-    const search = options.search?.trim();
-    return (await db
-      .selectFrom("customers as c")
+    filters: CustomerFilters,
+    { limit, offset }: { limit: number; offset: number },
+  ): Promise<CustomerSummary[]> =>
+    (await matchingCustomers(tenantId, filters)
       .selectAll("c")
       .select((eb) => [
         eb
@@ -173,19 +195,20 @@ export const CustomerService = {
           .where("o.status", "!=", "cancelled")
           .as("spent_cents"),
       ])
-      .where(tenantScope(tenantId, "c.tenant_id"))
-      .$if(Boolean(search), (q) =>
-        q.where((eb) =>
-          eb.or([
-            eb("c.name", "like", `%${search}%`),
-            eb("c.phone", "like", `%${search}%`),
-          ]),
-        ),
-      )
       .orderBy("c.id", "desc")
-      .limit(options.limit)
-      .offset(options.offset)
-      .execute()) as CustomerSummary[];
+      .limit(limit)
+      .offset(offset)
+      .execute()) as CustomerSummary[],
+
+  /** How many customers `list` finds in all its pages. */
+  count: async (
+    tenantId: string,
+    filters: CustomerFilters,
+  ): Promise<number> => {
+    const { total } = await matchingCustomers(tenantId, filters)
+      .select((eb) => eb.fn.countAll<number>().as("total"))
+      .executeTakeFirstOrThrow();
+    return total;
   },
 
   get: async (tenantId: string, id: string): Promise<Customer | null> =>

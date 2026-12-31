@@ -1,15 +1,12 @@
 <script lang="ts">
-import { Badge } from "@risinghq/ui/svelte/elements";
+import { LinkButton } from "@risinghq/ui/svelte/button";
+import { Badge, EmptyState } from "@risinghq/ui/svelte/elements";
 import { type Column, DataTable } from "@risinghq/ui/svelte/data-table";
-import type { TableView } from "@risinghq/ui/table-view";
-import { onDestroy } from "svelte";
-import { goto } from "$app/navigation";
 import OrderQueues from "#lib/components/orders/order-queues.svelte";
 import Page from "#lib/components/shared/page.svelte";
-import Button from "#lib/components/ui/button.svelte";
-import EmptyState from "#lib/components/ui/empty-state.svelte";
 import { auth } from "#lib/state/auth.svelte.js";
 import { businessPath } from "#lib/state/business.svelte.js";
+import { ListView } from "#lib/state/list-view.svelte.js";
 import { formatDateTime, formatRecent } from "#lib/utils/formatters.js";
 import { formatCents } from "#lib/utils/money.js";
 import {
@@ -21,17 +18,15 @@ import type { PageData } from "./$types";
 
 type Order = PageData["orders"][number];
 
-const TYPING_PAUSE_MS = 250;
-
 let { data }: { data: PageData } = $props();
 
-// What the seller asked for while its page loads. The address holds the rest.
-let asked = $state.raw<TableView | null>(null);
-let typingPause: ReturnType<typeof setTimeout> | undefined;
-
-const view = $derived<TableView>(
-  asked ?? { page: data.view.page, query: data.view.search },
-);
+const view = new ListView({
+  loaded: () => data.view,
+  addressOf(params) {
+    if (data.view.queue) params.set("queue", data.view.queue);
+    return businessPath(`/orders?${params}`);
+  },
+});
 
 const columns: Column<Order>[] = [
   { key: "number", header: "Pedido", line: 1, cell: numberCell },
@@ -53,42 +48,12 @@ const columns: Column<Order>[] = [
     cell: dateCell,
   },
 ];
-
-function addressOf({ page, query }: TableView): string {
-  const params = new URLSearchParams();
-  if (data.view.queue) params.set("queue", data.view.queue);
-  if (query.trim()) params.set("search", query.trim());
-  if (page > 1) params.set("page", String(page));
-
-  return businessPath(params.size > 0 ? `/orders?${params}` : "/orders");
-}
-
-function show(next: TableView) {
-  const isTyping = next.query !== view.query;
-  asked = next;
-  clearTimeout(typingPause);
-  typingPause = setTimeout(
-    () => open(next, isTyping),
-    isTyping ? TYPING_PAUSE_MS : 0,
-  );
-}
-
-async function open(next: TableView, isTyping: boolean) {
-  await goto(addressOf(next), {
-    replace: isTyping,
-    reset: false,
-  });
-  if (!isTyping) document.getElementById("main")?.scrollTo({ top: 0 });
-  if (asked === next) asked = null;
-}
-
-onDestroy(() => clearTimeout(typingPause));
 </script>
 
 <Page title="Pedidos">
 	{#snippet actions()}
 		{#if auth.canTakeOrders}
-			<Button size="sm" href={businessPath("/orders/nuevo")}>Nuevo pedido</Button>
+			<LinkButton size="sm" variant="primary" href={businessPath("/orders/nuevo")}>Nuevo pedido</LinkButton>
 		{/if}
 	{/snippet}
 
@@ -102,9 +67,9 @@ onDestroy(() => clearTimeout(typingPause));
 		rowHref={(order) => businessPath(`/orders/${order.id}`)}
 		total={data.total}
 		pageSize={data.pageSize}
-		{view}
-		onViewChange={show}
-		pending={asked !== null}
+		view={view.current}
+		onViewChange={view.show}
+		pending={view.isPending}
 		search
 		searchPlaceholder="Buscar por cliente o número"
 		stack

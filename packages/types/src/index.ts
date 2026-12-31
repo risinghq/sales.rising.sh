@@ -115,6 +115,7 @@ export { parseCents } from "./money.ts";
 export type {
   Customer,
   CustomerAddress,
+  CustomerPage,
   CustomerSummary,
   DeliveryZone,
   DocumentType,
