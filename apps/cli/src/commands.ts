@@ -635,9 +635,9 @@ export const COMMANDS: Command[] = [
   },
   {
     words: "assistant set",
-    usage: "assistant set <setting> [model | location id | none]",
+    usage: "assistant set <setting> [location id | none]",
     summary:
-      "Change in the draft: instructions, faq or policies (text on stdin), model, or location.",
+      "Change in the draft: instructions, faq or policies (text on stdin), or location.",
     run: async (ctx) => {
       const field = need(ctx.args[0], "setting");
       if (ASSISTANT_TEXT_FIELDS.includes(field)) {
@@ -648,9 +648,6 @@ export const COMMANDS: Command[] = [
       }
       noMoreArgs(ctx, 2);
       const value = need(ctx.args[1], "value");
-      if (field === "model") {
-        return ctx.call("PUT", "/api/assistant/draft", { model: value });
-      }
       if (field === "location") {
         return ctx.call("PUT", "/api/assistant/draft", {
           stock_location_id: value === "none" ? null : value,
