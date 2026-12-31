@@ -152,6 +152,7 @@ routes/
         registro/                   the assistant's model calls: admin, developer
       clientes/  [customerId]/      customers and one customer
       catalog/  inventory/[id]/     products; one product and its variants
+        promociones/                discounts, packs and 3x2
         faltantes/                  what customers asked for and could not buy
       inventario/                   stock per variant and the movement ledger
       orders/  [orderId]/
@@ -334,11 +335,25 @@ in [Tenancy](./tenancy.md).
 | `PATCH /api/orders/:id/shipment`                                              | Change the address, carrier or tracking                  |
 | `/api/customers[?search=&limit=&offset=]`                                     | One page and its `total`; create, update and delete      |
 | `/api/delivery-zones`, `/api/payment-methods`                                 | List, create, update and delete                          |
+| `/api/promotions`                                                             | List, create, update and delete                          |
 
 The Pedidos page sorts orders into queues by what they wait for (`queue`): to
 confirm, to dispatch or to collect. It also searches them. Reportes exports them
 by date. One order's page shows its lines, shipment and payments, and offers the
 next moves the caller's role allows.
+
+### Promotions
+
+A promotion is a percentage, a pack price or a "take 3, pay 2", over some
+products or the whole catalog, between two Lima dates that may be open.
+[`discounts`](../packages/types/src/promotions.ts) works out what the running
+ones take off, and the API, the assistant's quote and the new order page all
+call it, so they agree.
+
+A line uses one promotion: its best percentage, unless one by quantity saves
+more. A price typed by hand takes none. The order line keeps the discount and
+the promotion's name, so ending or deleting a promotion changes no order.
+Shopify gets the sum as one discount code, `PROMOCION`.
 
 ### Product photos
 

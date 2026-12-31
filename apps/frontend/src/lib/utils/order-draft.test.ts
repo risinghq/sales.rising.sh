@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 
 import { describe, it, expect } from "bun:test";
-import type { DeliveryZone, StockRow } from "@vendeya/types";
+import type { DeliveryZone, Promotion, StockRow } from "@vendeya/types";
 import {
   addVariant,
   draftProblems,
@@ -40,6 +40,8 @@ describe("an order draft", () => {
     expect(lines).toEqual([
       {
         variantId: "v1",
+        productId: "p1",
+        catalogCents: 4990,
         label: "Polo · M",
         sku: "POLO-M",
         price: "49.90",
@@ -57,13 +59,40 @@ describe("an order draft", () => {
       zoneId: "z1",
     };
 
-    expect(draftTotals(draft, [ZONE])).toEqual({
+    expect(draftTotals(draft, [ZONE], [])).toEqual({
       subtotal: 4990,
+      discount: 0,
       fee: 1000,
       total: 5990,
     });
-    expect(draftTotals({ ...draft, delivery: "pickup" }, [ZONE]).total).toBe(
-      4990,
+    expect(
+      draftTotals({ ...draft, delivery: "pickup" }, [ZONE], []).total,
+    ).toBe(4990);
+  });
+
+  it("takes promotions off, except where the price was typed over", () => {
+    const draft = { ...emptyDraft("c1"), lines: addVariant([], POLO) };
+    const tenOff: Promotion = {
+      kind: "percent",
+      units: 1,
+      percent: 10,
+      id: "x",
+      covers_all: true,
+      product_ids: [],
+      starts_on: null,
+      ends_on: null,
+      is_active: true,
+      created_at: 0,
+    };
+    expect(draftTotals(draft, [], [tenOff])).toMatchObject({
+      subtotal: 4990,
+      discount: 499,
+      total: 4491,
+    });
+
+    const typed = draft.lines.map((line) => ({ ...line, price: "45" }));
+    expect(draftTotals({ ...draft, lines: typed }, [], [tenOff])).toMatchObject(
+      { discount: 0, total: 4500 },
     );
   });
 
