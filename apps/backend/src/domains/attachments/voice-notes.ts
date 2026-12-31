@@ -1,13 +1,11 @@
-import {
-  createTranscription,
-  TRANSCRIPTION_MODEL,
-} from "@vendeya/intelligence";
+import { type Transcription, TRANSCRIPTION_MODEL } from "@vendeya/intelligence";
 import type { ConversationRef } from "@vendeya/types";
+import { transcribe } from "../../adapters/ai/workers-ai.ts";
 import { privateFileStorage } from "../../adapters/storage/private-files.ts";
 import { db } from "../../db/index.ts";
 import { classifyLLMError } from "../../intelligence/llm-errors.ts";
 import { trackLLMCall } from "../../intelligence/tracker.ts";
-import { openAiApiKey } from "../settings/openai.ts";
+import { assistantPause } from "../../intelligence/usage.ts";
 import {
   ensureStored,
   recentAttachments,
@@ -22,9 +20,8 @@ const WORDLESS_VOICE_NOTE = "[Nota de voz sin palabras]";
 const MAX_PER_TURN = 5;
 const WINDOW_MS = 24 * 60 * 60 * 1000;
 
-async function transcribe(
+async function writeWords(
   ref: ConversationRef,
-  apiKey: string,
   note: RecentAttachment,
 ): Promise<void> {
   const stored = await ensureStored(ref, note);
@@ -39,9 +36,9 @@ async function transcribe(
     prompt: "",
     userMessage: VOICE_NOTE,
   };
-  let words: string;
+  let heard: Transcription;
   try {
-    words = await createTranscription(apiKey)(audio, note.content_type);
+    heard = await transcribe(audio);
   } catch (error) {
     const { type, message } = classifyLLMError(error);
     await trackLLMCall({
@@ -55,14 +52,17 @@ async function transcribe(
   }
   await trackLLMCall({
     ...call,
-    response: words,
+    response: heard.text,
     status: "success",
     latencyMs: Date.now() - started,
+    neurons: heard.neurons,
   });
 
   await db
     .updateTable("messages")
-    .set({ content: words ? `${VOICE_NOTE} ${words}` : WORDLESS_VOICE_NOTE })
+    .set({
+      content: heard.text ? `${VOICE_NOTE} ${heard.text}` : WORDLESS_VOICE_NOTE,
+    })
     .where("tenant_id", "=", ref.tenantId)
     .where("id", "=", note.message_id)
     .execute();
@@ -85,7 +85,6 @@ export async function transcribeVoiceNotes(
   const unheard = notes.filter((note) => note.content === VOICE_NOTE);
   if (unheard.length === 0) return;
 
-  const apiKey = await openAiApiKey(ref.tenantId);
-  if (!apiKey) return;
-  await Promise.all(unheard.map((note) => transcribe(ref, apiKey, note)));
+  if (await assistantPause(ref.tenantId, "replies")) return;
+  await Promise.all(unheard.map((note) => writeWords(ref, note)));
 }

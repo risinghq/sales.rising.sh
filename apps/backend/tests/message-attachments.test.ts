@@ -11,7 +11,7 @@ import {
 } from "../src/platform/auth/session.ts";
 import { getAll, getOne } from "./helpers/db.ts";
 import { fakeGraph, withAccessToken } from "./helpers/graph.ts";
-import { type FakeModel, fakeModel, withOpenAiKey } from "./helpers/model.ts";
+import { type FakeModel, fakeModel } from "./helpers/model.ts";
 import {
   createMember,
   createTenantFixture,
@@ -33,7 +33,6 @@ beforeEach(async () => {
   model = fakeModel();
   tenant = await createTenantFixture("attachments");
   await withAccessToken(tenant);
-  await withOpenAiKey(tenant.tenantId);
 });
 
 afterEach(() => {

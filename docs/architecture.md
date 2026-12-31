@@ -11,7 +11,7 @@ flow is in [How a conversation runs](./conversation.md).
 | `apps/backend`          | The backend Worker: the Hono API, the webhook, the conversation Durable Object, the cron sweep, provider calls, authentication and tenancy. |
 | `apps/frontend`         | The dashboard Worker: SvelteKit 3 with Svelte 5 on `@sveltejs/adapter-cloudflare`, and its server-side session check.                       |
 | `apps/cli`              | The `vendeya` command line: an API client that acts with an API token, for people and agents.                                               |
-| `packages/intelligence` | The model call: `createCompletion` sends messages and tool definitions to OpenAI and returns the reply or tool calls.                       |
+| `packages/intelligence` | The model call: `createCompletion` sends messages and tool definitions to Workers AI and returns the reply or tool calls.                   |
 | `packages/types`        | Types shared by the applications and packages.                                                                                              |
 | `packages/utils`        | The trace-id helper.                                                                                                                        |
 | `packages/tsconfig`     | TypeScript configuration bases used by the workspaces.                                                                                      |
@@ -270,7 +270,7 @@ deployment.
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | What the assistant can do             | A tool in [`apps/backend/src/domains/assistant/tools/`](../apps/backend/src/domains/assistant/tools/)    |
 | The assistant's fixed rules           | [`apps/backend/src/domains/assistant/prompt.ts`](../apps/backend/src/domains/assistant/prompt.ts)        |
-| Models a business may pick            | `ASSISTANT_MODELS` in [`packages/types/src/assistant.ts`](../packages/types/src/assistant.ts)            |
+| The model, and what a plan includes   | `ASSISTANT_MODEL` in `packages/intelligence`, and [`plans.ts`](../packages/types/src/plans.ts)           |
 | Provider behavior or result selection | [`apps/backend/src/domains/eligibility/`](../apps/backend/src/domains/eligibility/)                      |
 | WhatsApp transport                    | [`apps/backend/src/adapters/whatsapp/`](../apps/backend/src/adapters/whatsapp/)                          |
 | API endpoint                          | [`apps/backend/src/routes/`](../apps/backend/src/routes/)                                                |

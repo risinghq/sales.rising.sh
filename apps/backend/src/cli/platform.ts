@@ -58,7 +58,11 @@ export async function withPlatform<T>(
   // Wrangler logs its notices on stdout, which is the script's answer: `token
   // create` pipes a token into `vendeya login`. Its warnings go to stderr.
   process.env.WRANGLER_LOG ??= "warn";
-  const proxy = await getPlatformProxy<Env>({ configPath });
+  const proxy = await getPlatformProxy<Env>({
+    configPath,
+    // Only the model is remote, and no account command calls it.
+    remoteBindings: false,
+  });
   const env: Env = { ...proxy.env, ...overrides };
 
   const pending: Promise<unknown>[] = [];

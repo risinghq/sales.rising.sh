@@ -1,6 +1,5 @@
 <script lang="ts">
 import { Button } from "@risinghq/ui/svelte/button";
-import { Badge } from "@risinghq/ui/svelte/elements";
 import Entrance from "#lib/components/shared/entrance.svelte";
 import PageTitle from "#lib/components/shared/page-title.svelte";
 import { auth } from "#lib/state/auth.svelte.js";
@@ -26,9 +25,6 @@ const nothing = $derived(
 				<li>
 					<a href="/dashboard/{tenant.id}">
 						<span>{tenant.name}</span>
-						{#if auth.isPlatformOperator && !tenant.ai_configured}
-							<Badge tone="warning">Sin clave de OpenAI</Badge>
-						{/if}
 					</a>
 				</li>
 			{/each}

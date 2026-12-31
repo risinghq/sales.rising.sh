@@ -25,6 +25,7 @@
     "clean": "bun run clean:deps && bun run --cwd apps/backend clean",
     "clean:deps": "bun x shx rm -rf apps/*/node_modules packages/*/node_modules node_modules",
     "dev": "bun run --parallel --no-exit-on-error dev:backend dev:frontend",
+    "dev:ai": "bun run --cwd apps/backend dev:ai",
     "dev:backend": "bun run --cwd apps/backend dev",
     "dev:frontend": "bun run --cwd apps/frontend dev"
   },

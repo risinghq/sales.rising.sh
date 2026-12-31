@@ -9,7 +9,7 @@ const MAX_PHOTOS = 3;
 /** WhatsApp allows 5 MB for a photo. */
 const MAX_BYTES = 5 * 1024 * 1024;
 
-/** What both WhatsApp sends as a photo and OpenAI reads. */
+/** What both WhatsApp sends as a photo and the model reads. */
 const READABLE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 /** The newest photos since `since` as data URLs, by the id of their message. */

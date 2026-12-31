@@ -22,7 +22,7 @@ import type { OutboxRow } from "../src/conversation/outbox.ts";
 import { ProductImageService } from "../src/domains/catalog/images.ts";
 import { ProductService } from "../src/domains/catalog/products.ts";
 import { ChannelAccountService } from "../src/domains/channels/accounts.ts";
-import { type FakeModel, fakeModel, withOpenAiKey } from "./helpers/model.ts";
+import { type FakeModel, fakeModel } from "./helpers/model.ts";
 
 const CUSTOMER = "51900666001";
 const HOUR = 60 * 60 * 1000;
@@ -145,7 +145,6 @@ describe("a turn whose first reply could not be sent", () => {
       );
     }) as unknown as typeof globalThis.fetch;
     model = fakeModel();
-    await withOpenAiKey(tenant.tenantId);
   });
 
   afterEach(async () => {

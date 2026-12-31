@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { listLLMCalls } from "../intelligence/tracker.ts";
+import { assistantUsage } from "../intelligence/usage.ts";
 import { jsonObject, queryLimit, queryOffset } from "../lib/http.ts";
 import {
   AssistantSettingsService,
@@ -23,6 +24,11 @@ assistant.use("/*", requireTenantScope);
 assistant.get("/settings", async (c) => {
   return c.json(await AssistantSettingsService.versions(activeTenantId(c)));
 });
+
+/** What the business used of its plan this month. */
+assistant.get("/usage", async (c) =>
+  c.json(await assistantUsage(activeTenantId(c))),
+);
 
 /** Who changes the assistant, as a draft or for customers. */
 const tunes = requireRole("admin", "developer", "supervisor");

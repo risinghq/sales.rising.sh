@@ -1,18 +1,13 @@
-import {
-  ASSISTANT_MODELS,
-  type AssistantModel,
-  MODEL_PRICES,
-  type ReportAd,
-  type ReportBusiness,
-  type ReportSummary,
-} from "@vendeya/types";
+import type { ReportAd, ReportBusiness, ReportSummary } from "@vendeya/types";
 import { type ExpressionBuilder, sql } from "kysely";
 import { db, inOpenTenants, tenantScope } from "../../db/index.ts";
 import type { Database } from "../../db/schema.ts";
 import { limaDateSql, limaDates, limaDateString } from "../../db/query.ts";
-import { OPENAI_API_KEY_SETTING } from "../settings/openai.ts";
 
 const TOP_PRODUCTS = 5;
+
+/** https://developers.cloudflare.com/workers-ai/platform/pricing/ */
+const USD_PER_MILLION_NEURONS = 11;
 
 const limaDate = (column: string) =>
   sql<string>`${sql.raw(limaDateSql(column))}`;
@@ -59,24 +54,6 @@ function ordersIn({ tenantId, startMs, endMs }: Range) {
     .where("o.created_at", "<=", endMs);
 }
 
-const isModel = (model: string): model is AssistantModel =>
-  (ASSISTANT_MODELS as readonly string[]).includes(model);
-
-/** USD at list price, or null for a model with no known price. */
-function costUsd(
-  model: string,
-  tokensPrompt: number,
-  tokensCompletion: number,
-): number | null {
-  if (!isModel(model)) return null;
-  const price = MODEL_PRICES[model];
-  return (
-    (tokensPrompt * price.inputUsdPerMillion +
-      tokensCompletion * price.outputUsdPerMillion) /
-    1_000_000
-  );
-}
-
 /**
  * Contacts, orders, revenue and AI spend over `[startMs, endMs]`. A null
  * `tenantId` spans every open business and adds a line per business.
@@ -89,12 +66,11 @@ export async function reportSummary(range: Range): Promise<ReportSummary> {
     contactsByTenant,
     ordersByDay,
     buyersByTenant,
-    llmByModel,
+    modelCalls,
     topProducts,
     tenants,
     ordersByAd,
     conversationsByAd,
-    openAiKeys,
   ] = await Promise.all([
     inboundContacts(range)
       .select([limaDate("m.created_at").as("date"), contactCount.as("n")])
@@ -133,16 +109,16 @@ export async function reportSummary(range: Range): Promise<ReportSummary> {
       .selectFrom("llm_calls as l")
       .select((eb) => [
         "l.tenant_id",
-        "l.model",
         eb.fn.countAll<number>().as("calls"),
         sumWhen(sql`l.status = 'error'`, sql`1`).as("errors"),
         sql<number>`coalesce(sum(l.tokens_prompt), 0)`.as("prompt"),
         sql<number>`coalesce(sum(l.tokens_completion), 0)`.as("completion"),
+        sql<number>`coalesce(sum(l.neurons), 0)`.as("neurons"),
       ])
       .where(scoped(tenantId, "l.tenant_id"))
       .where("l.created_at", ">=", startMs)
       .where("l.created_at", "<=", endMs)
-      .groupBy(["l.tenant_id", "l.model"])
+      .groupBy("l.tenant_id")
       .execute(),
     db
       .selectFrom("order_lines as ol")
@@ -218,17 +194,8 @@ export async function reportSummary(range: Range): Promise<ReportSummary> {
           .groupBy("c.ad_source_id")
           .execute()
       : Promise.resolve([]),
-    tenantId
-      ? Promise.resolve([])
-      : db
-          .selectFrom("tenant_secrets")
-          .select("tenant_id")
-          .where((eb) => inOpenTenants(eb))
-          .where("key", "=", OPENAI_API_KEY_SETTING)
-          .execute(),
   ]);
 
-  const keyed = new Set(openAiKeys.map((row) => row.tenant_id));
   const businesses = new Map<string, ReportBusiness>(
     tenants.map((tenant) => [
       tenant.id,
@@ -241,7 +208,6 @@ export async function reportSummary(range: Range): Promise<ReportSummary> {
         aiCalls: 0,
         aiErrors: 0,
         aiCostUsd: 0,
-        hasOpenAiKey: keyed.has(tenant.id),
       },
     ]),
   );
@@ -299,21 +265,19 @@ export async function reportSummary(range: Range): Promise<ReportSummary> {
     tokensPrompt: 0,
     tokensCompletion: 0,
     costUsd: 0,
-    unpricedCalls: 0,
   };
-  for (const row of llmByModel) {
+  for (const row of modelCalls) {
     ai.calls += row.calls;
     ai.errors += row.errors;
     ai.tokensPrompt += row.prompt;
     ai.tokensCompletion += row.completion;
-    const cost = costUsd(row.model, row.prompt, row.completion);
-    if (cost === null) ai.unpricedCalls += row.calls;
-    else ai.costUsd += cost;
+    const cost = (row.neurons * USD_PER_MILLION_NEURONS) / 1_000_000;
+    ai.costUsd += cost;
     const business = businesses.get(row.tenant_id);
     if (business) {
       business.aiCalls += row.calls;
       business.aiErrors += row.errors;
-      business.aiCostUsd += cost ?? 0;
+      business.aiCostUsd += cost;
     }
   }
 

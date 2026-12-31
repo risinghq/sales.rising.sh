@@ -1,4 +1,5 @@
 import type {
+  AssistantUsage,
   AssistantVersions,
   Conversation,
   StockLocation,
@@ -22,14 +23,14 @@ export const load: PageServerLoad = async ({ fetch, locals }) => {
 
 /** The latest simulation, to go on with it beside the settings. */
 async function readTrial(fetch: typeof globalThis.fetch) {
-  const [simulations, status] = await Promise.all([
+  const [simulations, usage] = await Promise.all([
     readApi<Conversation[]>(fetch, "/api/simulator/conversations"),
-    readApi<{ hasOpenAiKey: boolean }>(fetch, "/api/simulator/status"),
+    readApi<AssistantUsage>(fetch, "/api/assistant/usage"),
   ]);
   const latest = simulations[0];
 
   return {
-    hasKey: status.hasOpenAiKey,
+    usage,
     opened: latest
       ? await readApi<Simulation>(
           fetch,

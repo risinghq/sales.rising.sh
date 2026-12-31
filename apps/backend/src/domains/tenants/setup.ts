@@ -1,5 +1,4 @@
 import { db } from "../../db/index.ts";
-import { hasOpenAiApiKey } from "../settings/openai.ts";
 import { TenantSettings } from "../settings/system.ts";
 import { TenantSecrets } from "../settings/tenant-secrets.ts";
 
@@ -7,8 +6,7 @@ import { TenantSecrets } from "../settings/tenant-secrets.ts";
  * What a business still needs before it can sell, in the order the dashboard
  * walks a new business through it. Each flag is read from the same rows the
  * feature itself checks, so the checklist and the running system can never
- * disagree: the assistant's OpenAI key, an active product with an active
- * variant it can sell, units of such a variant the assistant can reserve, an
+ * disagree: an active product with an active variant it can sell, units of such a variant the assistant can reserve, an
  * active payment method the assistant can offer and an order can be paid
  * with, a conversation in the simulator, and a number that can receive (app
  * secret) and answer (access token).
@@ -18,7 +16,6 @@ import { TenantSecrets } from "../settings/tenant-secrets.ts";
  * signed up already works the conversations.
  */
 export type TenantSetupStatus = {
-  openai_configured: boolean;
   has_catalog: boolean;
   has_stock: boolean;
   has_payment_methods: boolean;
@@ -50,7 +47,6 @@ export async function tenantSetupStatus(
   tenantId: string,
 ): Promise<TenantSetupStatus> {
   const [
-    openai,
     products,
     stock,
     paymentMethods,
@@ -59,7 +55,6 @@ export async function tenantSetupStatus(
     caliddaPassword,
     caliddaUsername,
   ] = await Promise.all([
-    hasOpenAiApiKey(tenantId),
     exists(sellableVariants(tenantId).select("v.id")),
     exists(
       sellableVariants(tenantId)
@@ -104,7 +99,6 @@ export async function tenantSetupStatus(
   ]);
 
   const required = {
-    openai_configured: openai,
     has_catalog: products,
     has_stock: stock,
     has_payment_methods: paymentMethods,

@@ -3,6 +3,14 @@
 
 import type { Generated } from "kysely";
 
+export interface AiUsageTable {
+  tenant_id: string;
+  day: string;
+  replies: Generated<number>;
+  trials: Generated<number>;
+  neurons: Generated<number>;
+}
+
 export interface AssetsTable {
   id: string;
   tenant_id: string;
@@ -20,7 +28,6 @@ export interface AssistantDraftsTable {
   instructions: string;
   faq: string;
   policies: string;
-  model: string;
   stock_location_id: string | null;
   updated_by: string | null;
   updated_at: number;
@@ -31,7 +38,6 @@ export interface AssistantSettingsTable {
   instructions: Generated<string>;
   faq: Generated<string>;
   policies: Generated<string>;
-  model: string;
   stock_location_id: string | null;
   updated_by: string | null;
   updated_at: Generated<number>;
@@ -201,6 +207,7 @@ export interface LlmCallsTable {
   tokens_total: number | null;
   context_metadata: string | null;
   created_at: Generated<number>;
+  neurons: number | null;
 }
 
 export interface MarketingOptOutsTable {
@@ -585,6 +592,7 @@ export interface TenantsTable {
   created_at: Generated<number>;
   updated_at: Generated<number>;
   business_kind: "clothing" | "accessories" | "beauty" | "electronics" | "pets" | "food" | "hardware" | "services" | "other" | null;
+  plan: Generated<"emprende" | "crece" | "escala">;
 }
 
 export interface UnreadAlertsTable {
@@ -607,6 +615,7 @@ export interface UsersTable {
 }
 
 export interface Database {
+  ai_usage: AiUsageTable;
   assets: AssetsTable;
   assistant_drafts: AssistantDraftsTable;
   assistant_settings: AssistantSettingsTable;
@@ -661,6 +670,7 @@ export interface Database {
 
 /** Tables with a tenant_id column. db/tenant-scope.ts requires a predicate on each. */
 export const TENANT_TABLES: ReadonlySet<string> = new Set([
+  "ai_usage",
   "assets",
   "assistant_drafts",
   "assistant_settings",

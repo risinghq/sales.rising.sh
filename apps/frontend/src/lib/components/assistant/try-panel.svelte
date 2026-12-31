@@ -1,5 +1,9 @@
 <script lang="ts">
-import type { Conversation, ConversationMessage } from "@vendeya/types";
+import type {
+  AssistantUsage,
+  Conversation,
+  ConversationMessage,
+} from "@vendeya/types";
 import { Button } from "@risinghq/ui/svelte/button";
 import { toast } from "@risinghq/ui/svelte/toast";
 import { invalidateAll } from "$app/navigation";
@@ -13,13 +17,13 @@ type Props = {
     conversation: Conversation;
     messages: ConversationMessage[];
   } | null;
-  hasKey: boolean;
+  usage: AssistantUsage;
   hasDraft: boolean;
   /** The form holds text the assistant here has not received. */
   isUnsaved: boolean;
 };
 
-let { opened, hasKey, hasDraft, isUnsaved }: Props = $props();
+let { opened, usage, hasDraft, isUnsaved }: Props = $props();
 
 let isStarting = $state(false);
 
@@ -49,7 +53,7 @@ async function start() {
 
 	{#if opened}
 		{#key opened.conversation.phone_number}
-			<SimulationChat {...opened} {hasKey} {hasDraft} />
+			<SimulationChat {...opened} {usage} {hasDraft} />
 		{/key}
 	{:else}
 		<p class="none">Conversa con tu asistente como si fueras un cliente. Nadie recibe estos mensajes.</p>

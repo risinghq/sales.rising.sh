@@ -9,7 +9,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@vendeya/types": "workspace:*",
-    "openai": "^7.83.0"
+    "@vendeya/types": "workspace:*"
   }
 }

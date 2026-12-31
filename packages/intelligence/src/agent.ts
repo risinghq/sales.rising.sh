@@ -20,18 +20,25 @@ export type ToolSpec = {
 };
 
 export type CompletionRequest = {
-  model: string;
   messages: AgentMessage[];
   tools: readonly ToolSpec[];
   /** False makes the model answer in text without calling a tool. */
   allowTools: boolean;
 };
 
+/** `neurons` is the unit Cloudflare bills Workers AI in. */
+export type ModelUsage = {
+  prompt: number;
+  completion: number;
+  total: number;
+  neurons: number;
+};
+
 export type Completion = {
   content: string | null;
   toolCalls: ToolCall[];
-  usage: { prompt: number; completion: number; total: number } | null;
+  usage: ModelUsage | null;
 };
 
-/** One model call. Throws what the provider throws: no key, refused key, outage. */
+/** One model call. Throws what Workers AI throws. */
 export type CompleteFn = (request: CompletionRequest) => Promise<Completion>;

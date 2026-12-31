@@ -6,7 +6,7 @@
 
 import { describe, it, expect, beforeEach } from "vitest";
 import { Hono } from "hono";
-import { ASSISTANT_MODELS, type AssistantVersions } from "@vendeya/types";
+import type { AssistantVersions } from "@vendeya/types";
 
 import { requireAuth } from "../src/middleware/auth.ts";
 import { errorHandler } from "../src/middleware/error.ts";
@@ -74,7 +74,6 @@ describe("the assistant's settings", () => {
         instructions: "",
         faq: "",
         policies: "",
-        model: ASSISTANT_MODELS[0],
         stock_location_id: null,
         updated_at: null,
       },
@@ -84,12 +83,12 @@ describe("the assistant's settings", () => {
 
   it("gather changes in a draft and leave the published ones alone", async () => {
     await saveDraft({ instructions: "  Trata de usted.  ", faq: "En 48 h" });
-    const { published, draft } = await saveDraft({ model: "gpt-5" });
+    const { published, draft } = await saveDraft({ policies: "7 días" });
 
     expect(draft).toMatchObject({
       instructions: "Trata de usted.",
       faq: "En 48 h",
-      model: "gpt-5",
+      policies: "7 días",
       updated_at: expect.any(Number),
     });
     expect(published).toMatchObject({ instructions: "", updated_at: null });
@@ -132,9 +131,7 @@ describe("the assistant's settings", () => {
     expect(after).toMatchObject({ published: { faq: "" }, draft: null });
   });
 
-  it("refuse an unknown model and another business's location", async () => {
-    expect((await admin("PUT", "draft", { model: "gpt-2" })).status).toBe(400);
-
+  it("refuse another business's location", async () => {
     const other = await createTenantFixture("assistant-settings-other");
     const elsewhere = await StockService.createLocation(other.tenantId, "Otro");
     expect(

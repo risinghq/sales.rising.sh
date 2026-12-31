@@ -53,6 +53,7 @@ the values in `wrangler.jsonc`.
 | `GRAPH_API_VERSION`, `GRAPH_API_BASE_URL` | variable | see [WhatsApp](./whatsapp.md#connecting-whatsapp)                                                                                                            |
 | `INSTAGRAM_GRAPH_BASE_URL`                | variable | see [Instagram](./instagram.md#metas-side)                                                                                                                   |
 | `BOT_RESPONSE_DELAY_MS`                   | variable | 2300                                                                                                                                                         |
+| `AI_DAILY_NEURONS`                        | variable | the assistant never pauses for the day. See [The plan and its replies](./tenancy.md#the-plan-and-its-replies)                                                |
 | `PLATFORM_OPS_PHONE_NUMBER_ID`            | variable | alerts with no tenant have no number, unless the platform setting `platform_ops_channel_account_id` names one                                                |
 | `WHATSAPP_GROUP_DEV`                      | variable | system alerts with no tenant setting have no target. See [Alerts](#alerts)                                                                                   |
 | `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT`       | variable | Web Push is off: the Cuenta opt-in answers no key and every push send fails. Generate the pair with `bun scripts/generate-vapid-keys.ts` from `apps/backend` |
@@ -61,9 +62,9 @@ the values in `wrangler.jsonc`.
 | `VAPID_PRIVATE_KEY`                       | secret   | Web Push is off: the VAPID signature cannot be made. Optional — the deploy does not require it                                                               |
 
 `SECRETS_KEY` is the only secret the Worker needs. It encrypts every credential
-stored in D1: each number's access token and app secret, each tenant's OpenAI
-key and Cálidda password. The credentials themselves are entered on the
-dashboard or the `account` command, not in `.dev.vars` or `wrangler secret`.
+stored in D1: each number's access token and app secret, and each tenant's
+Cálidda password. The credentials themselves are entered on the dashboard or the
+`account` command, not in `.dev.vars` or `wrangler secret`.
 
 In production `wrangler deploy` refuses to deploy while the secret is missing.
 
@@ -142,7 +143,6 @@ bun run account token create ops@example.com --name agent --remote | bun run ven
 bun run vendeya whoami
 bun run vendeya businesses create --name "Tienda Ejemplo"
 bun run vendeya businesses use <business id>
-printf '%s' "$OPENAI_KEY" | bun run vendeya secrets set openai_api_key
 bun run vendeya setup
 bun run vendeya products create --name "Polo básico" --category ropa
 bun run vendeya variants add <product id> POLO-M 49.90 --name M --cost 21
@@ -346,7 +346,7 @@ bunx wrangler d1 execute vendeya --remote \
 | Check                             | Where                                                                                        |
 | --------------------------------- | -------------------------------------------------------------------------------------------- |
 | Webhooks arrive at all            | the backend's logs: "Webhook POST rejected" or "refused" names the signature, size or secret |
-| The tenant's OpenAI key is set    | `_has_openai_api_key` in `GET /api/admin/settings`; the dashboard's status names it too      |
+| The assistant is not paused       | `pause` in `GET /api/assistant/usage`; the business's home page says it too                  |
 | The number is `active`            | `GET /api/admin/channels`                                                                    |
 | The tenant is not suspended       | `GET /api/tenants`                                                                           |
 | The turn failed                   | the log line "Message processing failed", and the dev alert                                  |

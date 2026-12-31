@@ -48,7 +48,6 @@ const aiCalls = $derived(
   [
     counted(ai.calls, "llamada", "llamadas"),
     ai.errors > 0 && `${count(ai.errors)} con error`,
-    ai.unpricedCalls > 0 && `${count(ai.unpricedCalls)} sin precio conocido`,
   ]
     .filter(Boolean)
     .join(" · "),

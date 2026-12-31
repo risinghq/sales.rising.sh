@@ -1,12 +1,13 @@
 /**
  * The simulator answers in the request, with no queue to retry the turn. A turn
  * that throws before it is recorded tells the caller instead of reporting the
- * message as processed, and a business without an OpenAI key is told so before
- * any turn runs.
+ * message as processed, and a business whose assistant is paused is told so
+ * before any turn runs.
  */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Hono } from "hono";
+import { MONTHLY_TRIALS } from "@vendeya/types";
 
 import { getAll } from "./helpers/db.ts";
 import { requireAuth } from "../src/middleware/auth.ts";
@@ -18,13 +19,14 @@ import { MessageStore } from "../src/adapters/whatsapp/message-store.ts";
 import { handOff } from "../src/conversation/store.ts";
 import { AssistantSettingsService } from "../src/domains/assistant/settings.ts";
 import simulatorRoutes from "../src/routes/simulator.ts";
-import { type FakeModel, fakeModel, withOpenAiKey } from "./helpers/model.ts";
+import { type FakeModel, fakeModel } from "./helpers/model.ts";
 import {
   createMember,
   insertConversation,
   insertTenant,
   simulatorRef,
 } from "./helpers/tenancy.ts";
+import { setUsage, usageOf } from "./helpers/usage.ts";
 
 const SIMULATOR_PHONE = "51999999999";
 
@@ -75,29 +77,23 @@ describe("a simulated message", () => {
     });
   }
 
-  it("answers 409 while the business has no OpenAI key", async () => {
+  it("answers 409 once the month of tries is used up", async () => {
+    await setUsage(tenantId, { trials: MONTHLY_TRIALS });
+
     const response = await send();
 
     expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({ code: "no_openai_key" });
+    expect(await response.json()).toMatchObject({ code: "ai_replies_used_up" });
     expect(model.requests).toHaveLength(0);
   });
 
-  it("reports whether the business has an OpenAI key", async () => {
-    const status = async () => {
-      const response = await app.request("/api/simulator/status", {
-        headers: { Cookie: cookie, "X-Tenant-Id": tenantId },
-      });
-      return response.json();
-    };
+  it("counts as a try and never as a reply of the plan", async () => {
+    await send();
 
-    expect(await status()).toEqual({ hasOpenAiKey: false });
-    await withOpenAiKey(tenantId);
-    expect(await status()).toEqual({ hasOpenAiKey: true });
+    expect(await usageOf(tenantId)).toMatchObject({ trials: 1, replies: 0 });
   });
 
   it("records the assistant's reply in the conversation", async () => {
-    await withOpenAiKey(tenantId);
     model.says("Claro, aquí estaré.");
 
     const response = await send();
@@ -114,7 +110,6 @@ describe("a simulated message", () => {
   });
 
   it("tries the draft of the assistant's settings", async () => {
-    await withOpenAiKey(tenantId);
     await AssistantSettingsService.saveDraft(
       tenantId,
       { instructions: "Ofrece la garantía." },
@@ -129,7 +124,6 @@ describe("a simulated message", () => {
   });
 
   it("answers failed with the reason when the model fails", async () => {
-    await withOpenAiKey(tenantId);
     model.fails();
 
     const response = await send();
@@ -142,7 +136,6 @@ describe("a simulated message", () => {
   });
 
   it("drops the message of a failed turn, so sending it again is not a repeat", async () => {
-    await withOpenAiKey(tenantId);
     model.fails();
 
     await send();
@@ -153,7 +146,6 @@ describe("a simulated message", () => {
   });
 
   it("sends a message again in place of itself and all that followed", async () => {
-    await withOpenAiKey(tenantId);
     const ref = await simulatorRef(tenantId, SIMULATOR_PHONE);
     await MessageStore.log(ref, "inbound", "text", "hola");
     const replaced = await MessageStore.log(ref, "inbound", "text", "un polo");
@@ -170,7 +162,6 @@ describe("a simulated message", () => {
   });
 
   it("replaces only a message the customer wrote in that simulation", async () => {
-    await withOpenAiKey(tenantId);
     const ref = await simulatorRef(tenantId, SIMULATOR_PHONE);
     const elsewhere = await simulatorRef(tenantId, "51900000009");
     await insertConversation(elsewhere, { isSimulation: true });

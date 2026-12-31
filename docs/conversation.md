@@ -48,10 +48,10 @@ and its `message_attachments` row, and the webhook copies the file from Meta
 after it has answered. A copy that fails is tried again when a turn needs the
 file or a person opens it. Meta keeps a file for 7 days.
 
-At the start of a turn, each new voice note is transcribed with the business's
-OpenAI key, and its words join the message. The model also gets the newest three
-photos of the recent history as pictures. It reads videos and documents only by
-their label. A turn whose file or transcription failed still answers.
+At the start of a turn, each new voice note is transcribed by a second model,
+and its words join the message. The model also gets the newest three photos of
+the recent history as pictures. It reads videos and documents only by their
+label. A turn whose file or transcription failed still answers.
 ([`domains/attachments`](../apps/backend/src/domains/attachments/index.ts))
 
 A message that arrives from a click-to-WhatsApp ad carries Meta's `referral`
@@ -211,10 +211,9 @@ included, and the new one takes its place.
 ## The assistant
 
 [`domains/assistant/agent.ts`](../apps/backend/src/domains/assistant/agent.ts)
-answers a turn with an OpenAI model and a set of tools. The business shapes it
-on the Asistente page: its instructions, FAQ and policies, the model
-(`gpt-5-mini` by default) and the stock location it sells from. Each model call
-sends the system prompt
+answers a turn with a Workers AI model and a set of tools. The business shapes
+it on the Asistente page: its instructions, FAQ and policies, and the stock
+location it sells from. Each model call sends the system prompt
 ([`prompt.ts`](../apps/backend/src/domains/assistant/prompt.ts)), which holds
 those texts, the business's name and the customer the business has on file with
 the conversation's phone number. It also sends up to the last 30 messages of the
@@ -272,9 +271,9 @@ most 6 tool calls; the next call allows none, so the model must answer in text.
 Every model call is a row in `llm_calls`, whether it answers or throws. The
 Asistente's Registro tab lists them.
 
-The assistant calls OpenAI with the tenant's own key, stored encrypted as the
-`openai_api_key` tenant secret. A real conversation of a business with no key is
-handed off with reason `no_openai_key`, since no retry can answer it. The
+A business whose plan has no replies left, or a day whose shared allowance is
+spent, gets a handoff instead of an answer
+([the plan and its replies](./tenancy.md#the-plan-and-its-replies)). The
 simulator answers 409 instead. A model call that fails throws, and the turn is
 retried and then handed off (see [the inbox](#the-inbox-and-the-aggregator)). If
 the turn had already filed an order, it is handed off at once with reason
@@ -394,7 +393,8 @@ hours, not a stored state.
 The conversation goes to a person when:
 
 - the assistant calls `hand_off`, with the reason it gives,
-- the business has no OpenAI key (`no_openai_key`),
+- the plan's replies for the month are used up (`ai_replies_used_up`),
+- the day's shared model allowance is spent (`ai_paused_today`),
 - the model fails after the turn filed an order (`assistant_unavailable`),
 - a reply cannot be delivered (`reply_undeliverable`),
 - a turn fails twice (`turn_failed`).

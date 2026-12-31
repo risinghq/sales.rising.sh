@@ -11,7 +11,7 @@ import { getOne, run } from "./helpers/db.ts";
 import { answerMessage } from "../src/conversation/handler/index.ts";
 import { checkAndReassignTimeouts } from "../src/domains/conversations/assignment.ts";
 import { eventBus } from "../src/shared/events/index.ts";
-import { type FakeModel, fakeModel, withOpenAiKey } from "./helpers/model.ts";
+import { type FakeModel, fakeModel } from "./helpers/model.ts";
 import {
   createMember,
   createTenantFixture,
@@ -91,7 +91,6 @@ describe("handing a conversation off", () => {
   beforeEach(async () => {
     tenant = await createTenantFixture("escalation-assignment");
     await insertConversation(ref());
-    await withOpenAiKey(tenant.tenantId);
     alerts = [];
     assignments = [];
     eventBus.on("escalation_triggered", onAlert);

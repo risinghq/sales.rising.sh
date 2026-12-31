@@ -1,7 +1,5 @@
 import {
-  ASSISTANT_MODELS,
   ASSISTANT_TEXT_LIMIT,
-  type AssistantModel,
   type AssistantSettings,
   type AssistantVersions,
 } from "@vendeya/types";
@@ -18,14 +16,9 @@ export function defaultAssistantSettings(): AssistantSettings {
     instructions: "",
     faq: "",
     policies: "",
-    model: ASSISTANT_MODELS[0],
     stock_location_id: null,
     updated_at: null,
   };
-}
-
-function isModel(value: unknown): value is AssistantModel {
-  return ASSISTANT_MODELS.includes(value as AssistantModel);
 }
 
 /** The fields an update sets, or the reason the body is refused. */
@@ -41,12 +34,6 @@ export function parseAssistantFields(
       return `${key} is longer than ${ASSISTANT_TEXT_LIMIT} characters`;
     }
     fields[key] = value.trim();
-  }
-  if (body.model !== undefined) {
-    if (!isModel(body.model)) {
-      return `model must be one of ${ASSISTANT_MODELS.join(", ")}`;
-    }
-    fields.model = body.model;
   }
   if (body.stock_location_id !== undefined) {
     const id = body.stock_location_id;
@@ -76,7 +63,6 @@ const COLUMNS = [
   "instructions",
   "faq",
   "policies",
-  "model",
   "stock_location_id",
 ] as const;
 
@@ -89,13 +75,7 @@ async function read(
     .select([...COLUMNS, "updated_at"])
     .where("tenant_id", "=", tenantId)
     .executeTakeFirst();
-  if (!row) return null;
-
-  // A model dropped from the list falls back to the default.
-  return {
-    ...row,
-    model: isModel(row.model) ? row.model : ASSISTANT_MODELS[0],
-  };
+  return row ?? null;
 }
 
 const draftOf = (tenantId: string) =>
@@ -138,7 +118,6 @@ function publishStatements(
         instructions: eb.ref("excluded.instructions"),
         faq: eb.ref("excluded.faq"),
         policies: eb.ref("excluded.policies"),
-        model: eb.ref("excluded.model"),
         stock_location_id: eb.ref("excluded.stock_location_id"),
         updated_by: eb.ref("excluded.updated_by"),
         updated_at: eb.ref("excluded.updated_at"),

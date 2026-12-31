@@ -24,7 +24,7 @@ import {
 } from "../src/platform/auth/session.ts";
 import conversationRoutes from "../src/routes/conversations.ts";
 import { TenantSettings } from "../src/domains/settings/system.ts";
-import { type FakeModel, fakeModel, withOpenAiKey } from "./helpers/model.ts";
+import { type FakeModel, fakeModel } from "./helpers/model.ts";
 import {
   createMember,
   createTenantFixture,
@@ -127,7 +127,6 @@ describe("writing to a conversation a person holds", () => {
       phoneNumber: CUSTOMER,
     };
     await insertConversation(ref);
-    await withOpenAiKey(tenant.tenantId);
     agent = (await createMember(tenant, "sales_agent")).userId;
     await TenantSettings.set(
       tenant.tenantId,

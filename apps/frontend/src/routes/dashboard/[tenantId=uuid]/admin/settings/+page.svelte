@@ -2,7 +2,7 @@
 import AdminTabs from "#lib/components/admin/admin-tabs.svelte";
 import BusinessDetails from "#lib/components/admin/business-details.svelte";
 import CaliddaCredit from "#lib/components/admin/calidda-credit.svelte";
-import OpenaiKey from "#lib/components/admin/openai-key.svelte";
+import PlanUsage from "#lib/components/assistant/plan-usage.svelte";
 import Page from "#lib/components/shared/page.svelte";
 import { auth } from "#lib/state/auth.svelte.js";
 import type { PageData } from "./$types";
@@ -17,7 +17,7 @@ let { data }: { data: PageData } = $props();
 		{#if auth.openTenant}
 			<BusinessDetails business={auth.openTenant} />
 		{/if}
-		<OpenaiKey hasKey={data.settings._has_openai_api_key === "true"} />
+		<PlanUsage usage={data.usage} />
 		<CaliddaCredit settings={data.settings} />
 	</div>
 </Page>

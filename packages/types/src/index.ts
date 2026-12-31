@@ -1,3 +1,4 @@
+import type { Plan } from "./plans.ts";
 import type { MessageAttachment, StoredMessageType } from "./whatsapp.ts";
 
 export type UserRole = "admin" | "developer" | "supervisor" | "sales_agent";
@@ -31,6 +32,7 @@ export type Tenant = {
   status: TenantStatus;
   /** Null until the owner answers the welcome step. */
   business_kind: BusinessKind | null;
+  plan: Plan;
   created_at: number;
   updated_at: number;
 };
@@ -160,16 +162,9 @@ export {
   type MemberRefusal,
   MIN_PASSWORD_LENGTH,
 } from "./accounts.ts";
-export type {
-  AssistantModel,
-  AssistantSettings,
-  AssistantVersions,
-} from "./assistant.ts";
-export {
-  ASSISTANT_MODELS,
-  ASSISTANT_TEXT_LIMIT,
-  MODEL_PRICES,
-} from "./assistant.ts";
+export type { AssistantSettings, AssistantVersions } from "./assistant.ts";
+export { ASSISTANT_TEXT_LIMIT } from "./assistant.ts";
+export * from "./plans.ts";
 export type {
   ReportAd,
   ReportBusiness,

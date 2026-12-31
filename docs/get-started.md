@@ -1,8 +1,8 @@
 # Get started
 
 This takes a fresh clone to a bot you can talk to in the dashboard's simulator.
-It needs no Cloudflare account, no WhatsApp number and no Cálidda credentials.
-The assistant answers once the business has an OpenAI key.
+It needs no WhatsApp number and no Cálidda credentials. Only the assistant's
+answers need a Cloudflare account, because the model runs there.
 
 ## Prerequisites
 
@@ -112,6 +112,11 @@ starts two servers, which reload on change:
 The dashboard reaches the backend through its `BACKEND` service binding, as in
 production. `bun run dev:backend` and `dev:frontend` start one at a time.
 
+The model only answers at Cloudflare, so `bun run dev` starts without it and a
+turn of the assistant fails. To talk to it, run `bunx wrangler login` once in
+`apps/backend`, then `bun run dev:ai` in place of `dev:backend`. Its answers
+count against that account's allowance.
+
 `wrangler dev` does not run the cron trigger on its own. To run the sweep that
 production runs every minute:
 
@@ -161,11 +166,9 @@ is apart from the business's WhatsApp numbers, so a simulated number never meets
 a real customer's thread. A deleted conversation never frees a number another
 simulation holds.
 
-Without an OpenAI key, the simulator answers 409 with `{"code":"no_openai_key"}`
-and the page asks for the key. Each tenant brings its own key: the admin enters
-it on the business's Configuración page
-(`/dashboard/<tenant id>/admin/settings`), under OpenAI. A turn that fails after
-that answers 500 with `{"status":"failed","error":"..."}`.
+When the month's 300 simulator answers are used up, the simulator answers 409
+with `{"code":"ai_replies_used_up"}`. A turn that fails answers 500 with
+`{"status":"failed","error":"..."}`.
 
 The `vendeya` command line drives the same routes: `simulate start`, then
 `simulate say <phone> <message>` prints the assistant's replies

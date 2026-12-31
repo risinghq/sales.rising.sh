@@ -4,7 +4,7 @@ import type { Context } from "hono";
 import { WhatsAppService } from "../adapters/whatsapp/index.ts";
 import { MessageStore } from "../adapters/whatsapp/message-store.ts";
 import { ChannelAccountService } from "../domains/channels/accounts.ts";
-import { hasOpenAiApiKey } from "../domains/settings/openai.ts";
+import { assistantPause } from "../intelligence/usage.ts";
 import {
   createConversation,
   ensureConversation,
@@ -139,11 +139,6 @@ simulator.post("/conversations", async (c) => {
   return c.json(await createSimulation(account));
 });
 
-// What the simulator needs before a message can get an answer.
-simulator.get("/status", async (c) =>
-  c.json({ hasOpenAiKey: await hasOpenAiApiKey(activeTenantId(c)) }),
-);
-
 /**
  * Takes the conversation back to just before one of the customer's messages,
  * with the assistant answering again. False when the message is not there.
@@ -182,11 +177,9 @@ simulator.post("/message", async (c) => {
     );
   }
 
-  if (!(await hasOpenAiApiKey(activeTenantId(c)))) {
-    return c.json(
-      { error: "The business has no OpenAI key", code: "no_openai_key" },
-      409,
-    );
+  const pause = await assistantPause(activeTenantId(c), "trials");
+  if (pause) {
+    return c.json({ error: "The assistant is paused", code: pause }, 409);
   }
 
   const ref = await simulatorRef(c, phoneNumber);

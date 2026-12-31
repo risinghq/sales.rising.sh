@@ -53,7 +53,6 @@ import {
   SystemSettings,
   TenantSettings,
 } from "../src/domains/settings/system.ts";
-import { TenantSecrets } from "../src/domains/settings/tenant-secrets.ts";
 import { MembershipService } from "../src/domains/tenants/index.ts";
 import { AssetService } from "../src/domains/assets/index.ts";
 import { ProductService } from "../src/domains/catalog/products.ts";
@@ -2005,6 +2004,28 @@ describe("HTTP authorization", () => {
     });
   });
 
+  it("lets only the platform operator change the plan of a business", async () => {
+    const operator = await login(
+      await createUser({ isPlatformOperator: true }),
+      null,
+    );
+    const path = `/api/tenants/${alpha.tenantId}`;
+
+    expect((await patch(path, alphaAdmin, { plan: "escala" })).status).toBe(
+      403,
+    );
+    expect((await patch(path, operator, { plan: "gratis" })).status).toBe(400);
+    expect(
+      await (await patch(path, operator, { plan: "crece" })).json(),
+    ).toMatchObject({ plan: "crece" });
+    expect(
+      await getOne(
+        "SELECT metadata FROM audit_log WHERE tenant_id = ? AND action = 'change_plan'",
+        [alpha.tenantId],
+      ),
+    ).toEqual({ metadata: JSON.stringify({ from: "emprende", to: "crece" }) });
+  });
+
   /**
    * The dashboard's setup checklist reads this one endpoint, and the brief
    * hides the checklist once every step is done. Each flag must come from the
@@ -2031,7 +2052,6 @@ describe("HTTP authorization", () => {
       const status = () => getJson("/api/admin/setup-status", operator);
 
       expect(await status()).toEqual({
-        openai_configured: false,
         has_catalog: false,
         has_stock: false,
         has_payment_methods: false,
@@ -2040,9 +2060,6 @@ describe("HTTP authorization", () => {
         calidda_configured: false,
         complete: false,
       });
-
-      await TenantSecrets.set(tenantId, "openai_api_key", "sk-test");
-      expect((await status()).openai_configured).toBe(true);
 
       // The assistant offers only an active product with an active variant,
       // so a product with nothing to sell stays pending.

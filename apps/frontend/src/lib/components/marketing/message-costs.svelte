@@ -27,8 +27,8 @@ const soles = (amount: number, decimals = 2) =>
 				{soles(PROMOTION_RATE, 4)}. Los mensajes que te escriben no se cobran.
 			</p>
 			<p>
-				<strong>El modelo lo cobra OpenAI.</strong> Cada tienda conecta su propia
-				clave y paga solo lo que usa. VendeYa no suma nada a ninguno de los dos.
+				<strong>El asistente ya está en tu plan.</strong> No pagas aparte por la
+				inteligencia artificial, y VendeYa no suma nada a lo que cobra Meta.
 			</p>
 		</Copy>
 
