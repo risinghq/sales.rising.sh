@@ -101,6 +101,7 @@ const asked = [
 	/* One bordered sheet whose cells share their rules. */
 	ul {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 1px;
 		margin: 0;
 		padding: 0;
@@ -144,6 +145,7 @@ const asked = [
 
 	.card {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-3);
 		padding: var(--space-3) var(--space-4);
@@ -151,8 +153,9 @@ const asked = [
 		background: var(--surface-raised);
 		box-shadow: var(--shadow-1);
 
-		& > span:nth-child(2) {
-			flex: 1;
+		/* On the narrowest phones what follows the name takes its own line. */
+		&:not(.stack) > span:nth-child(2) {
+			flex: 1 1 5rem;
 			min-width: 0;
 		}
 	}

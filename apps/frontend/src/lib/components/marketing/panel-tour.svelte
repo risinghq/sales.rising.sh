@@ -43,6 +43,11 @@ const views = [
 		background: var(--shell-ground);
 	}
 
+	/* The picture runs to the edge; the words do not. */
+	figcaption {
+		padding-inline-end: var(--space-6);
+	}
+
 	h3 {
 		font-size: var(--text-xl);
 		font-weight: 500;
@@ -77,6 +82,10 @@ const views = [
 			grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
 			gap: var(--space-10);
 			padding: var(--space-10) 0 0 var(--space-10);
+		}
+
+		figcaption {
+			padding-inline-end: 0;
 		}
 	}
 </style>
