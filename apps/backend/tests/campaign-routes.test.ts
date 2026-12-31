@@ -97,11 +97,17 @@ async function schedule(
 }
 
 async function addCustomers(count: number): Promise<void> {
-  for (let i = 0; i < count; i++)
-    await run(
-      "INSERT INTO customers (id, tenant_id, name, phone) VALUES (?, ?, ?, ?)",
-      [newId(), tenant.tenantId, `Cliente ${i}`, `519001${10_000 + i}`],
-    );
+  const customers = Array.from({ length: count }, (_, i) => ({
+    id: newId(),
+    name: `Cliente ${i}`,
+    phone: `519001${10_000 + i}`,
+  }));
+
+  await run(
+    `INSERT INTO customers (id, tenant_id, name, phone)
+     SELECT value ->> 'id', ?, value ->> 'name', value ->> 'phone' FROM json_each(?)`,
+    [tenant.tenantId, JSON.stringify(customers)],
+  );
 }
 
 async function sentBodies(): Promise<string[]> {
