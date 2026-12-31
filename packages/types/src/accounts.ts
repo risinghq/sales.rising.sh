@@ -15,3 +15,12 @@ export type AccountRefusal =
   | "unknown_tenant"
   | "not_found"
   | "inactive";
+
+/** Why an admin may not change a member: the `code` of the answer. */
+export type MemberRefusal =
+  /** Their own role, access or password. */
+  | "own_access"
+  /** The account also works for a business this admin does not run. */
+  | "other_businesses"
+  /** The account belongs to VendeYa staff. */
+  | "platform_operator";

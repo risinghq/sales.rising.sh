@@ -7,6 +7,11 @@ export const roleLabels: Record<UserRole, string> = {
   sales_agent: "Agente de ventas",
 };
 
+export const roleOptions = Object.entries(roleLabels).map(([value, label]) => ({
+  value,
+  label,
+}));
+
 export function roleLabel(role: string | null | undefined): string {
   if (!role) return "Sin rol en el negocio";
   return roleLabels[role as UserRole] ?? role;

@@ -56,10 +56,10 @@ SECRETS_KEY=<the deployed key> bun run account channel create --tenant <tenant i
 
 [Operations](./operations.md#accounts) explains the key and the other forms. The
 system generates the number's webhook verify token when the account is created;
-the business's Canales page (`/dashboard/<tenant id>/admin/channels`) shows it
+the business's Números page (`/dashboard/<tenant id>/admin/channels`) shows it
 with the webhook URL.
 
-A tenant admin, or a platform operator, can also register the number through the
+A platform operator can also register the number on that page, or through the
 API, naming the business in `X-Tenant-Id`. `SECRETS_KEY` must be set on the
 backend, or a request carrying a credential answers 503.
 
@@ -125,7 +125,7 @@ When the callback URL is saved, Meta sends a GET with `hub.mode=subscribe`, a
 `hub.verify_token` and a `hub.challenge`. The backend answers the challenge if
 the token matches the verify token of any channel account. Anything else
 answers 403. The handshake carries no phone number id, so any stored verify
-token passes it. Each business's Canales page shows its numbers' tokens.
+token passes it. Each business's Números page shows its numbers' tokens.
 
 ```sh
 curl "https://sales.rising.sh/api/webhook?hub.mode=subscribe&hub.verify_token=<verify token>&hub.challenge=42"

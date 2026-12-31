@@ -107,7 +107,7 @@ Two platform settings force a provider to fail for every tenant:
 `force_fnb_down` and `force_gaso_down`. A platform operator sets them on
 `/dashboard/ajustes`, which posts to `POST /api/platform/settings`
 ([`routes/platform.ts`](../apps/backend/src/routes/platform.ts)). A tenant admin
-sees them, read-only, on the business's Ajustes page
+sees them, read-only, on the business's Configuración page
 ([`domains/settings/system.ts`](../apps/backend/src/domains/settings/system.ts)).
 
 Forcing both down makes every check an outage.

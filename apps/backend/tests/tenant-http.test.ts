@@ -552,10 +552,9 @@ describe("HTTP authorization", () => {
       ).is_active;
     }
 
-    function toggleStatus(auth: Session, userId: string) {
-      return app.request(`/api/admin/users/${userId}/status`, {
-        method: "PATCH",
-        headers: { ...authHeaders(auth) },
+    function setActive(auth: Session, userId: string, isActive: boolean) {
+      return patch(`/api/admin/users/${userId}/status`, auth, {
+        is_active: isActive,
       });
     }
 
@@ -576,7 +575,7 @@ describe("HTTP authorization", () => {
     it("refuses to deactivate a user who also belongs to another tenant", async () => {
       const shared = await sharedUser();
 
-      const response = await toggleStatus(alphaAdmin, shared);
+      const response = await setActive(alphaAdmin, shared, false);
 
       expect(response.status).toBe(403);
       expect(await isActive(shared)).toBe(1);
@@ -586,7 +585,7 @@ describe("HTTP authorization", () => {
       const shared = await sharedUser();
       const theirSession = await login(shared, beta.tenantId);
 
-      await toggleStatus(alphaAdmin, shared);
+      await setActive(alphaAdmin, shared, false);
 
       // Still working in the tenant the acting admin has nothing to do with.
       expect((await get("/api/conversations", theirSession)).status).toBe(200);
@@ -596,7 +595,7 @@ describe("HTTP authorization", () => {
       const shared = await sharedUser();
       await run("UPDATE users SET is_active = 0 WHERE id = ?", [shared]);
 
-      const response = await toggleStatus(alphaAdmin, shared);
+      const response = await setActive(alphaAdmin, shared, true);
 
       expect(response.status).toBe(403);
       expect(await isActive(shared)).toBe(0);
@@ -608,7 +607,7 @@ describe("HTTP authorization", () => {
         beta.tenantId,
       ]);
 
-      expect((await toggleStatus(alphaAdmin, shared)).status).toBe(403);
+      expect((await setActive(alphaAdmin, shared, false)).status).toBe(403);
       expect(await isActive(shared)).toBe(1);
     });
 
@@ -618,7 +617,7 @@ describe("HTTP authorization", () => {
         role: "sales_agent",
       });
 
-      const response = await toggleStatus(alphaAdmin, own);
+      const response = await setActive(alphaAdmin, own, false);
 
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ success: true, is_active: 0 });
@@ -632,13 +631,13 @@ describe("HTTP authorization", () => {
         alpha.tenantId,
       );
 
-      expect((await toggleStatus(operator, shared)).status).toBe(200);
+      expect((await setActive(operator, shared, false)).status).toBe(200);
       expect(await isActive(shared)).toBe(0);
     });
 
     it("still refuses a user who is not in the acting tenant at all", async () => {
       const betaOnly = await createUser({ tenantId: beta.tenantId });
-      expect((await toggleStatus(alphaAdmin, betaOnly)).status).toBe(404);
+      expect((await setActive(alphaAdmin, betaOnly, false)).status).toBe(404);
     });
 
     it("removing the membership is the tenant-scoped alternative", async () => {

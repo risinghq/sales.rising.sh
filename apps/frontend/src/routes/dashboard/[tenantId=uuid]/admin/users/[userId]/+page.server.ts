@@ -1,12 +1,15 @@
-import { redirect } from "@sveltejs/kit";
+import { error } from "@sveltejs/kit";
+import type { Member } from "#lib/components/admin/types.js";
+import { readApi } from "#lib/server/read-api.js";
 import type { PageServerLoad } from "./$types";
 
-export const load: PageServerLoad = async ({ locals, params }) => {
-  if (!locals.user) {
-    redirect(307, "/login");
-  }
+export const load: PageServerLoad = async ({ fetch, params }) => {
+  const { users } = await readApi<{ users: Member[] }>(
+    fetch,
+    "/api/admin/users",
+  );
+  const member = users.find(({ id }) => id === params.userId);
+  if (!member) error(404, "Esta persona no está en el equipo.");
 
-  if (locals.user.role !== "admin") {
-    redirect(303, `/dashboard/${params.tenantId}`);
-  }
+  return { member };
 };

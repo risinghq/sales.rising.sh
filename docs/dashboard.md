@@ -60,9 +60,11 @@ already shows the right role. Its getters (`isAdmin`, `canEditCatalog`,
 `canAccessSimulator`, `canAccessProviders` and the rest) decide which tiles and
 buttons show.
 
-Role lists live in three places: the `auth` getters, the page guards, and the
-backend's `requireRole`. Nothing keeps them equal. The backend's check is the
-one that holds.
+What each role may do is one table in
+[`role-rights.ts`](../apps/frontend/src/lib/utils/role-rights.ts). The `auth`
+getters and the "Qué puede hacer" list of a team member read it. The page guards
+and the backend's `requireRole` keep their own lists, and nothing keeps them
+equal to it. The backend's check is the one that holds.
 
 These pages check the role on the server:
 
@@ -142,8 +144,10 @@ routes/
       historial/                    what the team changed: admin, developer, supervisor
       cuenta/                       the signed-in user's account
       admin/                        admin only
-        users/  [userId]/  create/
-        channels/  orders/  settings/
+        users/  [userId]/           the team and one member
+        channels/                   WhatsApp numbers and Instagram accounts
+        orders/                     delivery zones, payment methods, TAYPI
+        settings/                   the business, its OpenAI key, Cálidda
 ```
 
 ## Adding a page
@@ -158,8 +162,9 @@ A page under `dashboard/[tenantId=uuid]/` needs three things:
    [`app-sidebar.svelte`](../apps/frontend/src/lib/components/shared/app-sidebar.svelte)
    with `href: businessPath("/<area>")`, pushed under the `auth` getter for a
    restricted page. Without it nothing links to the page. A page under `admin/`
-   gets a tab in the admin layout instead. A platform page goes under
-   `(platform)/` and in
+   gets a tab in
+   [`admin-tabs.svelte`](../apps/frontend/src/lib/components/admin/admin-tabs.svelte)
+   instead. A platform page goes under `(platform)/` and in
    [`platform-sidebar.svelte`](../apps/frontend/src/lib/components/shared/platform-sidebar.svelte).
 3. **A title.** `<PageTitle title="..." />` sets the tab title, and
    `<PageHeader>` draws the visible heading inside the page container that
@@ -323,17 +328,15 @@ a user chose. Writing needs admin, developer or supervisor.
 
 ## What has no page
 
-The API has endpoints the dashboard does not reach: registering channel accounts
-and the operator's DNI lookup. [Tenancy](./tenancy.md),
-[Connecting WhatsApp](./whatsapp.md) and [Eligibility](./eligibility.md) show
-the ones an operator needs as `curl` commands.
+The API has an endpoint the dashboard does not reach: the operator's DNI lookup.
+[Eligibility](./eligibility.md) shows it as a `curl` command.
 
 ## Onboarding a business
 
 `/dashboard/negocios` is the platform operator's business page: the tenant list,
 a form that posts `POST /api/tenants` with a name, and an Entrar link per
 business that opens `/dashboard/<tenant id>`. People join a business by
-invitation from its Usuarios page (`/dashboard/<tenant id>/admin/users`):
+invitation from its Equipo page (`/dashboard/<tenant id>/admin/users`):
 `POST /api/admin/invitations` with `{ email, role }` answers a link the admin
 copies and sends. The link opens `/invitacion/<token>`. A business owner who is
 not VendeYa staff starts at `/registro`, which opens the business and logs them

@@ -1,101 +1,71 @@
 <script lang="ts">
-import { onMount } from "svelte";
 import type { CommentReplySettings } from "@vendeya/types";
-import { fetchApi } from "#lib/utils/api.js";
+import { untrack } from "svelte";
+import { Button } from "@risinghq/ui/svelte/button";
+import { Checkbox } from "@risinghq/ui/svelte/checkbox";
+import { TextareaField } from "@risinghq/ui/svelte/field";
 import { toast } from "@risinghq/ui/svelte/toast";
-import Button from "#lib/components/ui/button.svelte";
-import FormField from "#lib/components/ui/form-field.svelte";
-import SectionShell from "#lib/components/ui/section-shell.svelte";
-import Textarea from "#lib/components/ui/textarea.svelte";
+import RecordSection from "#lib/components/shared/record-section.svelte";
+import { fetchApi } from "#lib/utils/api.js";
+
+let { settings }: { settings: CommentReplySettings } = $props();
 
 /** The API's limit on each reply text. */
 const MAX_LENGTH = 1000;
 
-let settings = $state<CommentReplySettings | null>(null);
-let saving = $state(false);
+let draft = $state(untrack(() => ({ ...settings })));
+let isSaving = $state(false);
 
-onMount(async () => {
-  try {
-    settings = await fetchApi<CommentReplySettings>(
-      "/api/admin/instagram/comments",
-    );
-  } catch (e) {
-    console.error(e);
-    toast.error("No se pudo cargar la configuración de comentarios");
-  }
-});
+async function save(event: SubmitEvent) {
+  event.preventDefault();
+  if (isSaving) return;
 
-async function save() {
-  if (!settings) return;
-  saving = true;
+  isSaving = true;
   try {
-    settings = await fetchApi<CommentReplySettings>(
+    draft = await fetchApi<CommentReplySettings>(
       "/api/admin/instagram/comments",
       {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(settings),
+        body: JSON.stringify(draft),
       },
     );
-    toast.success("Respuestas a comentarios guardadas");
-  } catch (e) {
-    toast.error("Error al guardar las respuestas a comentarios");
+    toast.success("Respuestas guardadas");
+  } catch {
+    toast.error("No se pudieron guardar las respuestas");
   } finally {
-    saving = false;
+    isSaving = false;
   }
 }
 </script>
 
-<form
-	onsubmit={(e) => {
-		e.preventDefault();
-		save();
-	}}
->
-	<SectionShell
-		title="Comentarios de Instagram"
-		description="Cuando alguien comenta una publicación, VendeYa le responde una vez bajo el comentario y otra por mensaje directo. En el mensaje directo sigue el asistente. Deja un texto vacío para no enviar esa respuesta."
-	>
-		{#if !settings}
-			<div class="flex flex-col gap-3 p-4" aria-busy="true">
-				<div class="h-8 animate-pulse rounded-sm bg-sunken"></div>
-				<div class="h-16 animate-pulse rounded-sm bg-sunken"></div>
-			</div>
-		{:else}
-			<div class="flex flex-col gap-2 p-4">
-				<label class="flex items-center gap-2 text-base text-fg">
-					<input type="checkbox" bind:checked={settings.enabled} class="size-4" />
-					Responder a los comentarios
-				</label>
-				<FormField label="Respuesta pública" for="ig-public">
-					<Textarea
-						id="ig-public"
-						rows={2}
-						bind:value={settings.public_text}
-						disabled={!settings.enabled}
-						error={settings.public_text.length > MAX_LENGTH}
-					/>
-				</FormField>
-				<FormField label="Mensaje directo" for="ig-private">
-					<Textarea
-						id="ig-private"
-						rows={3}
-						bind:value={settings.private_text}
-						disabled={!settings.enabled}
-						error={settings.private_text.length > MAX_LENGTH}
-					/>
-				</FormField>
-			</div>
-			<footer class="flex justify-end border-t border-border-subtle px-4 py-3">
-				<Button
-					type="submit"
-					disabled={saving ||
-						settings.public_text.length > MAX_LENGTH ||
-						settings.private_text.length > MAX_LENGTH}
-				>
-					{saving ? "Guardando…" : "Guardar"}
-				</Button>
-			</footer>
+<RecordSection title="Comentarios de Instagram">
+	<form onsubmit={save} novalidate>
+		<Checkbox bind:checked={draft.enabled}>Responder a quien comenta una publicación</Checkbox>
+		{#if draft.enabled}
+			<TextareaField
+				label="Respuesta pública"
+				description="Aparece una vez bajo el comentario. Déjala vacía para no enviarla."
+				bind:value={draft.public_text}
+				rows={2}
+				maxlength={MAX_LENGTH}
+			/>
+			<TextareaField
+				label="Mensaje directo"
+				description="Le llega en privado, y ahí sigue el asistente. Déjalo vacío para no enviarlo."
+				bind:value={draft.private_text}
+				rows={3}
+				maxlength={MAX_LENGTH}
+			/>
 		{/if}
-	</SectionShell>
-</form>
+		<div><Button type="submit" pending={isSaving}>Guardar</Button></div>
+	</form>
+</RecordSection>
+
+<style>
+	form {
+		display: grid;
+		gap: var(--space-4);
+		max-width: 32rem;
+	}
+</style>
