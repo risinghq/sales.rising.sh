@@ -370,16 +370,32 @@ describe("vendeya", () => {
     expect(h.sent.map((s) => [s.method, s.url, s.body])).toEqual([
       [
         "PUT",
-        "http://local/api/assistant/settings",
+        "http://local/api/assistant/draft",
         { instructions: "Trata de usted." },
       ],
-      [
-        "PUT",
-        "http://local/api/assistant/settings",
-        { stock_location_id: null },
-      ],
+      ["PUT", "http://local/api/assistant/draft", { stock_location_id: null }],
     ]);
     expect(await main(["assistant", "set", "tone", "x"], h.io)).toBe(2);
+  });
+
+  test("assistant publish names the draft it read, and needs one", async () => {
+    const h = harness({
+      env: AUTHED,
+      reply: () => ({ body: { published: {}, draft: { updated_at: 7 } } }),
+    });
+    expect(await main(["assistant", "publish"], h.io)).toBe(0);
+    expect(h.sent[1]).toMatchObject({
+      method: "POST",
+      url: "http://local/api/assistant/publish",
+      body: { saved_at: 7 },
+    });
+
+    const none = harness({
+      env: AUTHED,
+      reply: () => ({ body: { published: {}, draft: null } }),
+    });
+    expect(await main(["assistant", "publish"], none.io)).toBe(2);
+    expect(none.sent).toHaveLength(1);
   });
 
   test("zones add sends its fee in cents", async () => {

@@ -199,8 +199,10 @@ and the default account leave that channel out. A simulated turn reads the
 business's real data and writes none: it writes each reply to `messages` as
 `sent` and sends nothing, `create_order` answers with the order it would file,
 and the turn marks nothing read and skips the events, the agent assignment and
-the staff alerts. A failed simulated turn removes the message it could not
-answer and tells the simulator, so sending it again does not store it twice.
+the staff alerts. It follows the draft of the assistant's settings when there is
+one, so a change is tried here first. A failed simulated turn removes the
+message it could not answer and tells the simulator, so sending it again does
+not store it twice.
 
 `POST /api/simulator/message` takes `replaces`, the id of an earlier customer
 message. The conversation goes back to just before that message, hand-off
@@ -218,6 +220,12 @@ those texts, the business's name and the customer the business has on file with
 the conversation's phone number. It also sends up to the last 30 messages of the
 last 24 hours. A reply that failed to send is left out, because the customer
 never saw it.
+
+A change to those settings is a draft in `assistant_drafts` until someone
+publishes it, and customers get only what `assistant_settings` holds. A business
+has a draft only while it differs from what is published. Publishing names the
+draft by when it was saved and answers 409 when someone saved it again since, so
+nobody publishes a text they have not seen.
 
 The tools are in [`tools/`](../apps/backend/src/domains/assistant/tools/). Each
 one checks its arguments and reads or writes through the business's own domains,

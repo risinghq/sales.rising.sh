@@ -3,6 +3,8 @@ import { listLLMCalls } from "../intelligence/tracker.ts";
 import { jsonObject, queryLimit, queryOffset } from "../lib/http.ts";
 import {
   AssistantSettingsService,
+  changedFields,
+  DraftChangedError,
   parseAssistantFields,
   UnknownLocationError,
 } from "../domains/assistant/settings.ts";
@@ -19,42 +21,70 @@ const assistant = new Hono();
 assistant.use("/*", requireTenantScope);
 
 assistant.get("/settings", async (c) => {
-  return c.json(await AssistantSettingsService.get(activeTenantId(c)));
+  return c.json(await AssistantSettingsService.versions(activeTenantId(c)));
 });
 
-assistant.put(
-  "/settings",
-  requireRole("admin", "developer", "supervisor"),
-  async (c) => {
-    const tenantId = activeTenantId(c);
-    const body = await jsonObject(c);
-    if (!body) return c.json({ error: "body must be a JSON object" }, 400);
-    const fields = parseAssistantFields(body);
-    if (typeof fields === "string") return c.json({ error: fields }, 400);
+/** Who changes the assistant, as a draft or for customers. */
+const tunes = requireRole("admin", "developer", "supervisor");
 
-    const userId = c.get("user").id;
-    try {
-      const settings = await AssistantSettingsService.update(
-        tenantId,
+// A draft reaches no customer, so the history records the publishing only.
+assistant.put("/draft", tunes, async (c) => {
+  const body = await jsonObject(c);
+  if (!body) return c.json({ error: "body must be a JSON object" }, 400);
+  const fields = parseAssistantFields(body);
+  if (typeof fields === "string") return c.json({ error: fields }, 400);
+
+  try {
+    return c.json(
+      await AssistantSettingsService.saveDraft(
+        activeTenantId(c),
         fields,
-        userId,
-      );
-      await logAction(
-        { userId, tenantId },
-        "update_assistant_settings",
-        "assistant_settings",
-        tenantId,
-        { fields: Object.keys(fields) },
-      );
-      return c.json(settings);
-    } catch (error) {
-      if (error instanceof UnknownLocationError) {
-        return c.json({ error: error.message }, 400);
-      }
-      throw error;
+        c.get("user").id,
+      ),
+    );
+  } catch (error) {
+    if (error instanceof UnknownLocationError) {
+      return c.json({ error: error.message }, 400);
     }
-  },
-);
+    throw error;
+  }
+});
+
+assistant.delete("/draft", tunes, async (c) => {
+  return c.json(await AssistantSettingsService.discardDraft(activeTenantId(c)));
+});
+
+assistant.post("/publish", tunes, async (c) => {
+  const tenantId = activeTenantId(c);
+  const userId = c.get("user").id;
+  const savedAt = (await jsonObject(c))?.saved_at;
+  if (typeof savedAt !== "number") {
+    return c.json({ error: "saved_at must be the draft's updated_at" }, 400);
+  }
+
+  try {
+    const { published: before } =
+      await AssistantSettingsService.versions(tenantId);
+    const after = await AssistantSettingsService.publish(
+      tenantId,
+      savedAt,
+      userId,
+    );
+    await logAction(
+      { userId, tenantId },
+      "update_assistant_settings",
+      "assistant_settings",
+      tenantId,
+      { fields: changedFields(before, after.published) },
+    );
+    return c.json(after);
+  } catch (error) {
+    if (error instanceof DraftChangedError) {
+      return c.json({ error: error.message }, 409);
+    }
+    throw error;
+  }
+});
 
 /**
  * The assistant's calls to the model, with the prompt and the answer. A prompt

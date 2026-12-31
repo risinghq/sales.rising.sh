@@ -1,6 +1,7 @@
 import {
   isTenantSecretSettingKey,
   parseCents,
+  type AssistantVersions,
   type StockRow,
 } from "@vendeya/types";
 
@@ -617,7 +618,7 @@ export const COMMANDS: Command[] = [
   {
     words: "assistant show",
     usage: "assistant show",
-    summary: "The assistant's instructions, FAQ, policies, model and location.",
+    summary: "What customers get from the assistant, and its draft.",
     run: (ctx) => {
       noMoreArgs(ctx, 0);
       return ctx.call("GET", "/api/assistant/settings");
@@ -627,26 +628,51 @@ export const COMMANDS: Command[] = [
     words: "assistant set",
     usage: "assistant set <setting> [model | location id | none]",
     summary:
-      "Change instructions, faq or policies (text on stdin), model, or location.",
+      "Change in the draft: instructions, faq or policies (text on stdin), model, or location.",
     run: async (ctx) => {
       const field = need(ctx.args[0], "setting");
       if (ASSISTANT_TEXT_FIELDS.includes(field)) {
         noMoreArgs(ctx, 1);
-        return ctx.call("PUT", "/api/assistant/settings", {
+        return ctx.call("PUT", "/api/assistant/draft", {
           [field]: await ctx.readStdin(),
         });
       }
       noMoreArgs(ctx, 2);
       const value = need(ctx.args[1], "value");
       if (field === "model") {
-        return ctx.call("PUT", "/api/assistant/settings", { model: value });
+        return ctx.call("PUT", "/api/assistant/draft", { model: value });
       }
       if (field === "location") {
-        return ctx.call("PUT", "/api/assistant/settings", {
+        return ctx.call("PUT", "/api/assistant/draft", {
           stock_location_id: value === "none" ? null : value,
         });
       }
       throw new UsageError(`${field} is not an assistant setting.`);
+    },
+  },
+  {
+    words: "assistant publish",
+    usage: "assistant publish",
+    summary: "Give customers the assistant's draft.",
+    run: async (ctx) => {
+      noMoreArgs(ctx, 0);
+      const { draft } = (await ctx.call(
+        "GET",
+        "/api/assistant/settings",
+      )) as AssistantVersions;
+      if (!draft) throw new UsageError("There is no draft to publish.");
+      return ctx.call("POST", "/api/assistant/publish", {
+        saved_at: draft.updated_at,
+      });
+    },
+  },
+  {
+    words: "assistant discard",
+    usage: "assistant discard",
+    summary: "Drop the assistant's draft.",
+    run: (ctx) => {
+      noMoreArgs(ctx, 0);
+      return ctx.call("DELETE", "/api/assistant/draft");
     },
   },
   {

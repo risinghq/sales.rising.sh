@@ -1,4 +1,8 @@
-import type { Conversation, ConversationMessage } from "@vendeya/types";
+import type {
+  AssistantVersions,
+  Conversation,
+  ConversationMessage,
+} from "@vendeya/types";
 import { redirect } from "@sveltejs/kit";
 import { readApi } from "#lib/server/read-api.js";
 import type { PageServerLoad } from "./$types";
@@ -15,9 +19,10 @@ export const load: PageServerLoad = async ({ locals, params, url, fetch }) => {
 
   const phone = url.searchParams.get("chat");
 
-  const [simulations, status, opened] = await Promise.all([
+  const [simulations, status, versions, opened] = await Promise.all([
     readApi<Conversation[]>(fetch, "/api/simulator/conversations"),
     readApi<{ hasOpenAiKey: boolean }>(fetch, "/api/simulator/status"),
+    readApi<AssistantVersions>(fetch, "/api/assistant/settings"),
     phone
       ? readApi<Simulation>(
           fetch,
@@ -26,5 +31,10 @@ export const load: PageServerLoad = async ({ locals, params, url, fetch }) => {
       : null,
   ]);
 
-  return { simulations, hasKey: status.hasOpenAiKey, opened };
+  return {
+    simulations,
+    hasKey: status.hasOpenAiKey,
+    hasDraft: versions.draft !== null,
+    opened,
+  };
 };

@@ -147,7 +147,7 @@ routes/
     [tenantId=uuid]/                one business, named by the URL
       +page.svelte                  home: setup checklist and warnings
       conversations/  [phone]/      inbox and one conversation
-      asistente/                    the assistant's instructions, model and tools
+      asistente/                    the assistant's settings: a draft and what is published
         probar/                     the simulator: admin, developer
         registro/                   the assistant's model calls: admin, developer
       clientes/  [customerId]/      customers and one customer

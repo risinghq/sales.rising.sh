@@ -10,9 +10,8 @@ import {
 import { TAYPI_ASSISTANT_METHOD } from "../../payments/charges.ts";
 import { taypiKeys } from "../../payments/taypi.ts";
 import { StockService } from "../../stock/index.ts";
-import { AssistantSettingsService } from "../settings.ts";
 import { optionalText, soles, text } from "./args.ts";
-import { answer, type Tool } from "./types.ts";
+import { answer, type Tool, type ToolContext } from "./types.ts";
 
 /** Most products one search returns, so a broad query stays a short reply. */
 const SEARCH_LIMIT = 8;
@@ -31,19 +30,18 @@ const WANTED_LENGTH = 80;
  * none; stock is then summed over all of them and an order cannot be taken.
  */
 export async function assistantLocation(
-  tenantId: string,
+  ctx: ToolContext,
 ): Promise<string | undefined> {
-  const settings = await AssistantSettingsService.get(tenantId);
-  if (settings.stock_location_id) return settings.stock_location_id;
-  return (await StockService.defaultLocation(tenantId))?.id;
+  if (ctx.stockLocationId) return ctx.stockLocationId;
+  return (await StockService.defaultLocation(ctx.tenantId))?.id;
 }
 
 async function stockFor(
-  tenantId: string,
+  ctx: ToolContext,
   productIds: string[],
 ): Promise<StockRow[]> {
-  const location = await assistantLocation(tenantId);
-  const rows = await StockService.levels(tenantId, location, productIds);
+  const location = await assistantLocation(ctx);
+  const rows = await StockService.levels(ctx.tenantId, location, productIds);
   return rows.filter((r) => r.is_active);
 }
 
@@ -70,7 +68,7 @@ const searchProducts: Tool = {
       SEARCH_LIMIT * 3,
     );
     const stock = await stockFor(
-      ctx.tenantId,
+      ctx,
       products.map((p) => p.id),
     );
     const found = products.flatMap((p) => {
@@ -118,7 +116,7 @@ const getProduct: Tool = {
       .executeTakeFirst();
     if (!product) return answer({ error: "product not found" });
     const [stock, photos] = await Promise.all([
-      stockFor(ctx.tenantId, [id]),
+      stockFor(ctx, [id]),
       ProductImageService.list(ctx.tenantId, id),
     ]);
     return answer({

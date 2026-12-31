@@ -148,7 +148,11 @@ export {
   type MemberRefusal,
   MIN_PASSWORD_LENGTH,
 } from "./accounts.ts";
-export type { AssistantModel, AssistantSettings } from "./assistant.ts";
+export type {
+  AssistantModel,
+  AssistantSettings,
+  AssistantVersions,
+} from "./assistant.ts";
 export {
   ASSISTANT_MODELS,
   ASSISTANT_TEXT_LIMIT,
