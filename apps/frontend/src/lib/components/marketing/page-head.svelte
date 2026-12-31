@@ -22,7 +22,7 @@ const ORIGIN = "https://sales.rising.sh";
 	<meta property="og:description" content={description} />
 	<meta property="og:type" content="website" />
 	<meta property="og:url" content="{ORIGIN}{path}" />
-	<meta property="og:image" content="{ORIGIN}/landing/og.png" />
+	<meta property="og:image" content="{ORIGIN}/landing/card.png" />
 	<meta property="og:locale" content="es_PE" />
 	<meta name="twitter:card" content="summary_large_image" />
 </svelte:head>

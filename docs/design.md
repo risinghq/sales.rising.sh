@@ -80,10 +80,31 @@ A page never sets its own maximum width or page padding. No page scrolls
 sideways at 320 px, and a control is at least 44 px tall on a touch screen. A
 table becomes a list of two-line rows when its container is narrow.
 
-The public pages render inside
-[`Site`](../apps/frontend/src/lib/components/marketing/site.svelte). Sign-up,
-login, invitations and payment links use
+Sign-up, login, invitations and payment links use
 [`Entrance`](../apps/frontend/src/lib/components/shared/entrance.svelte).
+
+## The public pages
+
+The public pages look like a shop front. They render inside
+[`Site`](../apps/frontend/src/lib/components/marketing/site.svelte), which hangs
+the awning under the header. The rest of the look comes from a few parts in
+[`lib/components/marketing/`](../apps/frontend/src/lib/components/marketing/):
+
+| Part         | Use                                                                     |
+| ------------ | ----------------------------------------------------------------------- |
+| `Brush`      | A stroke of paint under the words that matter. One per page             |
+| `PriceSign`  | A painted price card that links to the page of a type of shop           |
+| `Abilities`  | What the assistant does, each shown with a piece of the product         |
+| `PanelTour`  | Pictures of the dashboard, from `static/landing/`                       |
+| `PlanPrices` | The plans in one line. Names and prices come from `lib/marketing/plans` |
+| `Closing`    | The last invitation, on dark teal under the awning                      |
+
+`VendeYa Sign` is Bricolage Grotesque cut to one heavy, narrow style. It is for
+large titles and prices. Titles the size of text stay in Inter.
+
+Show the product instead of describing it, and never invent a customer, a count
+or a quote. When the dashboard changes, take its pictures again with a sample
+shop.
 
 ## Shared parts
 

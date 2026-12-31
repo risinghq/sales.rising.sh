@@ -39,6 +39,22 @@
     --eyebrow-tracking: 0;
   }
 
+  /* The public pages are painted: big narrow letters on warm paper. */
+  :root:has([data-context="site"]),
+  [data-context="site"] {
+    --surface: light-dark(#fbf7f0, #17120f);
+    --surface-raised: light-dark(#fff, #211a15);
+    --font-display: "VendeYa Sign", "Arial Narrow", var(--font-sans);
+    --display-weight: 800;
+    --display-tracking: -0.005em;
+    --heading-display-size: clamp(3.25rem, 8.2vw, 6rem);
+    --heading-display-leading: 0.92;
+    --heading-display-measure: 12ch;
+    --heading-section-size: clamp(2.5rem, 5.4vw, 4rem);
+    --heading-section-leading: 0.95;
+    --heading-section-measure: 20ch;
+  }
+
   @media (min-width: 48rem) {
     :root,
     [data-context] {
