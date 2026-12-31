@@ -1,4 +1,5 @@
 import type { ConversationRef, ProductRequest } from "@vendeya/types";
+import { sql } from "kysely";
 import { db } from "../../db/index.ts";
 import { searchWords } from "./search.ts";
 
@@ -9,6 +10,15 @@ const READ_LIMIT = 1000;
 function itemKey(wanted: string): string {
   return searchWords(wanted).join(" ");
 }
+
+/** The name of the customer who made request `r`. */
+const CUSTOMER_NAME = sql<string | null>`(
+  SELECT name FROM customers WHERE tenant_id = r.tenant_id AND phone = r.phone_number LIMIT 1
+)`;
+/** The units of variant `v` left to sell, over every location. */
+const UNITS_LEFT = sql<number | null>`(
+  SELECT SUM(on_hand - reserved) FROM stock_levels WHERE tenant_id = v.tenant_id AND variant_id = v.id
+)`;
 
 type RequestRow = {
   item_key: string;
@@ -105,7 +115,7 @@ export const ProductRequests = {
           .onRef("p.id", "=", "v.product_id")
           .onRef("p.tenant_id", "=", "v.tenant_id"),
       )
-      .select((eb) => [
+      .select([
         "r.item_key",
         "r.wanted",
         "r.asked_at",
@@ -114,28 +124,8 @@ export const ProductRequests = {
         "p.id as product_id",
         "p.name as product_name",
         "v.name as variant_name",
-        eb
-          .selectFrom("customers as c")
-          .select("c.name")
-          .whereRef("c.tenant_id", "=", "r.tenant_id")
-          .whereRef("c.phone", "=", "r.phone_number")
-          .limit(1)
-          .as("customer_name"),
-        eb
-          .selectFrom("stock_levels as l")
-          .select((level) =>
-            level.fn
-              .coalesce(
-                level.fn.sum<number>(
-                  level("l.on_hand", "-", level.ref("l.reserved")),
-                ),
-                level.lit(0),
-              )
-              .as("available"),
-          )
-          .whereRef("l.variant_id", "=", "v.id")
-          .whereRef("l.tenant_id", "=", "v.tenant_id")
-          .as("available"),
+        CUSTOMER_NAME.as("customer_name"),
+        UNITS_LEFT.as("available"),
       ])
       .where("r.tenant_id", "=", tenantId)
       .orderBy("r.asked_at", "desc")
