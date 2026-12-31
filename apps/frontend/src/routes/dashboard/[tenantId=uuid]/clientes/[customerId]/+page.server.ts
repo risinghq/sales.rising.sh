@@ -1,4 +1,4 @@
-import type { Customer, CustomerAddress, OrderSummary } from "@vendeya/types";
+import type { Customer, CustomerAddress, OrderPage } from "@vendeya/types";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ params, cookies, fetch }) => {
@@ -18,7 +18,7 @@ export const load: PageServerLoad = async ({ params, cookies, fetch }) => {
     addresses: addressesRes.ok
       ? await addressesRes.json<CustomerAddress[]>()
       : [],
-    orders: ordersRes.ok ? await ordersRes.json<OrderSummary[]>() : [],
+    orders: ordersRes.ok ? (await ordersRes.json<OrderPage>()).orders : [],
     optedOut: optOutRes.ok
       ? (await optOutRes.json<{ optedOut: boolean }>()).optedOut
       : false,

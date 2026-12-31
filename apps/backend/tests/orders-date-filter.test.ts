@@ -2,6 +2,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { Hono } from "hono";
+import type { OrderPage } from "@vendeya/types";
 
 import {
   createMember,
@@ -42,7 +43,8 @@ describe("orders list date filter", () => {
   async function idsFor(query: string): Promise<string[]> {
     const response = await get(query);
     expect(response.status).toBe(200);
-    return ((await response.json()) as Array<{ id: string }>).map((o) => o.id);
+    const { orders } = (await response.json()) as OrderPage;
+    return orders.map((o) => o.id);
   }
 
   beforeEach(async () => {

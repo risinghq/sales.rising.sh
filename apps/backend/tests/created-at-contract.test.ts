@@ -10,7 +10,7 @@ import type {
   ConversationMessage,
   HistoryEntry,
   OrderDetail,
-  OrderSummary,
+  OrderPage,
   Product,
   User,
 } from "@vendeya/types";
@@ -141,7 +141,7 @@ describe("created_at over HTTP", () => {
   it("returns Order.created_at as a number", async () => {
     await fileOrder(tenant.ref(PHONE));
 
-    const orders = await getJson<OrderSummary[]>("/api/orders");
+    const { orders } = await getJson<OrderPage>("/api/orders");
 
     expect(orders).toHaveLength(1);
     expectMilliseconds(orders[0]!.created_at);
@@ -150,8 +150,8 @@ describe("created_at over HTTP", () => {
   it("returns Order.updated_at as a number, before and after a status change", async () => {
     const created = await fileOrder(tenant.ref(PHONE));
 
-    const [listed] = await getJson<OrderSummary[]>("/api/orders");
-    expectMilliseconds(listed!.updated_at);
+    const { orders } = await getJson<OrderPage>("/api/orders");
+    expectMilliseconds(orders[0]!.updated_at);
 
     await OrderWrites.transition(
       tenant.tenantId,

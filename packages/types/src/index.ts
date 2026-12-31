@@ -122,6 +122,8 @@ export type {
   OrderDetail,
   OrderLine,
   OrderMetrics,
+  OrderPage,
+  OrderQueue,
   OrderSource,
   OrderStatus,
   OrderSummary,
@@ -135,6 +137,7 @@ export type {
 } from "./orders.ts";
 export {
   DOCUMENT_TYPES,
+  ORDER_QUEUES,
   ORDER_STATUSES,
   ORDER_TRANSITIONS,
   paymentState,

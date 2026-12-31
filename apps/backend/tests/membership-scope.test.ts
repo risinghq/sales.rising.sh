@@ -214,10 +214,10 @@ describe("membership scope", () => {
 
     const orderIds = async (auth: Auth) =>
       (
-        (await (await request("GET", "/api/orders", auth)).json()) as Array<{
-          id: string;
-        }>
-      ).map((o) => o.id);
+        (await (await request("GET", "/api/orders", auth)).json()) as {
+          orders: Array<{ id: string }>;
+        }
+      ).orders.map((o) => o.id);
 
     const listed = async (auth: Auth) =>
       (

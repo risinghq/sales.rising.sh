@@ -209,9 +209,29 @@ export type OrderDetail = OrderSummary & {
   created_by_name: string | null;
 };
 
+/** A page of orders, and how many match in all. */
+export type OrderPage = { orders: OrderSummary[]; total: number };
+
+/**
+ * What the business still has to do with an order:
+ * - `confirm`: accept it.
+ * - `dispatch`: pack it or hand it over.
+ * - `collect`: charge what it still owes. An order can wait here and in
+ *   another queue at once.
+ */
+export type OrderQueue = "confirm" | "dispatch" | "collect";
+
+export const ORDER_QUEUES: readonly OrderQueue[] = [
+  "confirm",
+  "dispatch",
+  "collect",
+];
+
 export type OrderMetrics = {
   /** Orders by status, every status present. */
   byStatus: Record<OrderStatus, number>;
+  /** Orders waiting in each queue. */
+  byQueue: Record<OrderQueue, number>;
   /** Totals of delivered orders: all of them, and those placed in the last 30 days. */
   deliveredCents: number;
   deliveredCentsLast30Days: number;

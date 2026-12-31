@@ -300,7 +300,10 @@ describe("HTTP authorization", () => {
       name: "Beta Client",
     });
 
-    expect(await getJson<unknown[]>("/api/orders", alphaAdmin)).toEqual([]);
+    expect(await getJson("/api/orders", alphaAdmin)).toEqual({
+      orders: [],
+      total: 0,
+    });
 
     const byId = await get(`/api/orders/${betaOrder.id}`, alphaAdmin);
     expect(byId.status).toBe(404);

@@ -90,7 +90,7 @@ const ROUTES: Route[] = [
         ),
       ]);
     },
-    count: (body) => (body as unknown[]).length,
+    count: (body) => (body as { orders: unknown[] }).orders.length,
   },
   {
     name: "llm errors",

@@ -9,7 +9,7 @@ import { Hono } from "hono";
 import type {
   DeliveryZone,
   OrderDetail,
-  OrderSummary,
+  OrderPage,
   Payment,
   PaymentMethod,
   Product,
@@ -157,7 +157,7 @@ describe("an order", () => {
       expect((await take(admin, 2)).status).toBe(409);
 
       expect(await stockOf()).toEqual({ on_hand: 5, reserved: 4 });
-      const orders = await json<OrderSummary[]>(
+      const { orders } = await json<OrderPage>(
         await admin("GET", "/api/orders"),
         200,
       );
@@ -453,11 +453,11 @@ describe("an order", () => {
       const theirs = await json<OrderDetail>(await take(colleague, 1), 201);
       const mine = await json<OrderDetail>(await take(agent, 1), 201);
 
-      const listed = await json<OrderSummary[]>(
+      const listed = await json<OrderPage>(
         await agent("GET", "/api/orders"),
         200,
       );
-      expect(listed.map((o) => o.id)).toEqual([mine.id]);
+      expect(listed.orders.map((o) => o.id)).toEqual([mine.id]);
 
       expect((await agent("GET", `/api/orders/${theirs.id}`)).status).toBe(404);
       expect(
@@ -469,11 +469,11 @@ describe("an order", () => {
         ).status,
       ).toBe(404);
 
-      const all = await json<OrderSummary[]>(
+      const all = await json<OrderPage>(
         await admin("GET", "/api/orders"),
         200,
       );
-      expect(all).toHaveLength(2);
+      expect(all.total).toBe(2);
     });
   });
 
