@@ -22,7 +22,11 @@ import {
 } from "../domains/campaigns/reminders.ts";
 import { isOptedOut, setOptOut } from "../domains/campaigns/consent.ts";
 import { CustomerService } from "../domains/customers/index.ts";
-import type { ParamBinding, ReminderSettings } from "@vendeya/types";
+import {
+  needsOrder,
+  type ParamBinding,
+  type ReminderSettings,
+} from "@vendeya/types";
 
 const campaigns = new Hono();
 
@@ -49,12 +53,9 @@ campaigns.post("/templates", requireCampaignWrite, async (c) => {
     fields,
     c.get("user").id,
   );
-  if ("error" in created) {
-    return c.json(
-      { error: `Meta refused the template: ${created.error}` },
-      502,
-    );
-  }
+  if ("error" in created)
+    return c.json(created, created.code === "meta_refused" ? 502 : 409);
+
   await logAction(
     { userId: c.get("user").id, tenantId },
     "create_template",
@@ -131,7 +132,7 @@ campaigns.post("/", requireCampaignWrite, async (c) => {
   );
   if ("error" in created) {
     const status = created.status === 404 ? 404 : 409;
-    return c.json({ error: created.error }, status);
+    return c.json({ error: created.error, code: created.error }, status);
   }
   await logAction(
     { userId: c.get("user").id, tenantId },
@@ -224,6 +225,18 @@ campaigns.put("/settings/reminders", requireCampaignWrite, async (c) => {
     return c.json({ error: "Request body must be a JSON object" }, 400);
   const settings = parseReminders(body);
   if (typeof settings === "string") return c.json({ error: settings }, 400);
+
+  const { enabled, template_id } = settings.inactive;
+  const template =
+    enabled && template_id
+      ? await TemplateService.get(tenantId, template_id)
+      : null;
+  if (template && needsOrder(template.params))
+    return c.json(
+      { error: "template_needs_order", code: "template_needs_order" },
+      409,
+    );
+
   await saveReminderSettings(tenantId, settings);
   await logAction(
     { userId: c.get("user").id, tenantId },

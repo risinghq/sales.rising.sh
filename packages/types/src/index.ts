@@ -328,4 +328,5 @@ export type {
 
 export * from "./events.ts";
 export * from "./campaigns.ts";
+export * from "./template-body.ts";
 export * from "./instagram.ts";

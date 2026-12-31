@@ -1,4 +1,8 @@
-import type { ConversationRef, ParamBinding } from "@vendeya/types";
+import {
+  type ConversationRef,
+  fillTemplate,
+  type ParamBinding,
+} from "@vendeya/types";
 import { newId } from "@vendeya/utils";
 import { sql } from "kysely";
 import { outboxRow, queuedBehind } from "../../conversation/outbox.ts";
@@ -35,12 +39,6 @@ export function resolveParams(
   );
 }
 
-/** The body with its `{{n}}` placeholders filled in, for the thread to show. */
-export function renderBody(body: string, parameters: string[]): string {
-  let i = 0;
-  return body.replace(/\{\{\d+\}\}/g, () => parameters[i++] ?? "-");
-}
-
 /**
  * Writes the `messages` row and the outbox row a template send needs, and
  * returns the `messages` id, or the refusal reason when a marketing template
@@ -68,7 +66,7 @@ export async function enqueueTemplate(
   }
   const messageId = newId();
   const parameters = resolveParams(bindings, ctx);
-  const rendered = renderBody(template.body, parameters);
+  const rendered = fillTemplate(template.body, parameters);
   const message = messageRow(
     messageId,
     ref,
