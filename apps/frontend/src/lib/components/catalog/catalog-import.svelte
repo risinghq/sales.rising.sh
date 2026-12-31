@@ -1,19 +1,20 @@
 <script lang="ts">
 import type { StockLocation } from "@vendeya/types";
+import { Button, TextButton } from "@risinghq/ui/svelte/button";
+import { type Column, DataTable } from "@risinghq/ui/svelte/data-table";
+import { Dialog, DialogClose } from "@risinghq/ui/svelte/dialog";
+import { Badge, Note } from "@risinghq/ui/svelte/elements";
+import { FileDrop } from "@risinghq/ui/svelte/file-drop";
+import { Select } from "@risinghq/ui/svelte/select";
+import { toast } from "@risinghq/ui/svelte/toast";
+import { untrack } from "svelte";
 import { invalidateAll } from "$app/navigation";
 import { businessKindProfile } from "#lib/catalog/business-kinds.js";
 import { importTemplate } from "#lib/catalog/import-template.js";
 import { auth } from "#lib/state/auth.svelte.js";
-import { toast } from "#lib/state/toast.svelte.js";
 import { ApiError, fetchApi } from "#lib/utils/api.js";
+import { pluralize } from "#lib/utils/formatters.js";
 import { formatCents } from "#lib/utils/money.js";
-import Badge from "#lib/components/ui/badge.svelte";
-import Banner from "#lib/components/ui/banner.svelte";
-import Button from "#lib/components/ui/button.svelte";
-import FileUpload from "#lib/components/ui/file-upload.svelte";
-import FormField from "#lib/components/ui/form-field.svelte";
-import Modal from "#lib/components/ui/modal.svelte";
-import Select from "#lib/components/ui/select.svelte";
 
 type Summary = {
   new_products: number;
@@ -22,244 +23,282 @@ type Summary = {
   units: number;
 };
 
+type PreviewRow = {
+  row: number;
+  product: string;
+  variant: string | null;
+  sku: string | null;
+  price_cents: number;
+  stock: number;
+  action: "create" | "update";
+};
+
 type Preview = {
   summary: Summary;
   errors: { row: number; message: string }[];
   ignored_columns: string[];
-  rows: {
-    row: number;
-    product: string;
-    variant: string | null;
-    sku: string | null;
-    price_cents: number;
-    stock: number;
-    action: "create" | "update";
-  }[];
+  rows: PreviewRow[];
   locations: StockLocation[];
 };
 
-/** The preview lists this many rows; the summary counts them all. */
-const SHOWN_ROWS = 100;
+type Props = { open: boolean };
 
-let { open = $bindable(false) }: { open: boolean } = $props();
+let { open = $bindable(false) }: Props = $props();
 
-let file = $state<File | null>(null);
-let preview = $state<Preview | null>(null);
-let refusal = $state<string | null>(null);
-let locationId = $state<string | undefined>(undefined);
-let busy = $state(false);
+let files = $state.raw<File[]>([]);
+let preview = $state.raw<Preview | null>(null);
+let refusal = $state<string | undefined>();
+let locationId = $state<string | null>(null);
+let locationProblem = $state<string | undefined>();
+let isChecking = $state(false);
+let isImporting = $state(false);
 
+const needsLocation = $derived(
+  preview !== null && preview.locations.length > 0 && locationId === null,
+);
 const canImport = $derived(
-  preview !== null &&
-    preview.errors.length === 0 &&
-    preview.rows.length > 0 &&
-    (preview.locations.length === 0 || locationId !== undefined),
+  preview !== null && preview.errors.length === 0 && preview.rows.length > 0,
 );
 
-function reset() {
-  file = null;
-  preview = null;
-  refusal = null;
-  locationId = undefined;
-}
+const columns: Column<PreviewRow>[] = [
+  { key: "product", header: "Producto", line: 1, cell: productCell },
+  { key: "sku", header: "SKU", line: 2, cell: skuCell },
+  {
+    key: "price_cents",
+    header: "Precio",
+    line: 1,
+    align: "end",
+    cell: priceCell,
+  },
+  { key: "stock", header: "Stock", align: "end", cell: stockCell },
+  { key: "action", header: "Cambio", line: 2, align: "end", cell: actionCell },
+];
 
-function close() {
-  open = false;
-  reset();
+$effect.pre(() => {
+  if (!open) return;
+
+  untrack(() => {
+    files = [];
+    clearPreview();
+  });
+});
+
+function clearPreview() {
+  preview = null;
+  refusal = undefined;
+  locationId = null;
+  locationProblem = undefined;
 }
 
 function downloadTemplate() {
   const profile = businessKindProfile(auth.openTenant?.business_kind);
-  const blob = new Blob([importTemplate(profile)], {
+  const template = new Blob([importTemplate(profile)], {
     type: "text/csv;charset=utf-8",
   });
+
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
+  link.href = URL.createObjectURL(template);
   link.download = "plantilla-productos.csv";
   link.click();
   URL.revokeObjectURL(link.href);
 }
 
-function upload(path: string): Promise<unknown> {
+function upload<T>(path: string, file: File): Promise<T> {
   const form = new FormData();
-  form.set("file", file!);
+  form.set("file", file);
   if (locationId) form.set("location_id", locationId);
-  return fetchApi(`/api/catalog/import${path}`, { method: "POST", body: form });
+
+  return fetchApi<T>(`/api/catalog/import${path}`, {
+    method: "POST",
+    body: form,
+  });
 }
 
-async function check(selected: File | null) {
-  preview = null;
-  refusal = null;
-  locationId = undefined;
-  if (!selected) return;
-  busy = true;
+function refusalOf(error: unknown, otherwise: string) {
+  return error instanceof ApiError && error.status < 500
+    ? error.message
+    : otherwise;
+}
+
+async function check(chosen: File[]) {
+  files = chosen;
+  clearPreview();
+
+  const file = chosen[0];
+  if (!file) return;
+
+  // A second file can be chosen while the first is read: only the latest
+  // file's answer counts.
+  const isLatest = () => files === chosen;
+  isChecking = true;
   try {
-    preview = (await upload("/preview")) as Preview;
+    const answer = await upload<Preview>("/preview", file);
+    if (isLatest()) preview = answer;
   } catch (error) {
-    refusal =
-      error instanceof ApiError ? error.message : "No se pudo leer el archivo";
+    if (isLatest()) refusal = refusalOf(error, "No se pudo leer el archivo");
   } finally {
-    busy = false;
+    if (isLatest()) isChecking = false;
   }
 }
 
 async function confirmImport() {
-  if (!preview) return;
-  busy = true;
+  const file = files[0];
+  if (!file || !canImport) return;
+
+  locationProblem = needsLocation ? "Elige un almacén" : undefined;
+  if (locationProblem) return;
+
+  isImporting = true;
   try {
-    const summary = (await upload("")) as Summary;
+    const done = await upload<Summary>("", file);
     await invalidateAll();
     toast.success(
-      `Listo: ${plural(summary.new_variants, "variante nueva", "variantes nuevas")} y ${plural(summary.updated_variants, "actualizada", "actualizadas")}`,
+      `${countOf(done.new_variants, "variante nueva", "variantes nuevas")} y ${countOf(done.updated_variants, "actualizada", "actualizadas")}`,
     );
-    close();
+    open = false;
   } catch (error) {
-    toast.error(
-      error instanceof ApiError ? error.message : "No se pudo importar",
-    );
+    toast.error(refusalOf(error, "No se pudo importar"));
   } finally {
-    busy = false;
+    isImporting = false;
   }
 }
 
-function plural(n: number, one: string, many: string) {
-  return `${n} ${n === 1 ? one : many}`;
+function countOf(count: number, one: string, many: string) {
+  return `${count} ${pluralize(count, one, many)}`;
+}
+
+/** What the file does to the catalog, as "2 productos nuevos, 30 unidades". */
+function outcomeOf(summary: Summary) {
+  const { new_products, new_variants, updated_variants, units } = summary;
+
+  return [
+    new_products > 0 &&
+      countOf(new_products, "producto nuevo", "productos nuevos"),
+    new_variants > 0 &&
+      countOf(new_variants, "variante nueva", "variantes nuevas"),
+    updated_variants > 0 &&
+      countOf(updated_variants, "precio actualizado", "precios actualizados"),
+    units > 0 && `${countOf(units, "unidad", "unidades")} al stock`,
+  ]
+    .filter(Boolean)
+    .join(", ");
 }
 </script>
 
-<Modal
-  bind:open
-  title="Importar productos"
-  subtitle="Sube una hoja de Excel o CSV con una fila por variante"
-  onClose={close}
+<Dialog
+	bind:open
+	title="Importar productos"
+	description="Una fila por variante. La primera fila nombra las columnas: al menos Producto y Precio."
+	closeOnOutsidePress={false}
+	style="width: min(44rem, calc(100% - 2 * var(--page-margin)))"
 >
-  <div class="flex flex-col gap-4">
-    <div class="flex flex-col gap-2 text-sm text-fg-muted sm:flex-row sm:items-center sm:justify-between">
-      <p>
-        La primera fila nombra las columnas: al menos <strong class="text-fg">Producto</strong> y
-        <strong class="text-fg">Precio</strong>. Un SKU que ya existe actualiza su precio.
-      </p>
-      <Button size="sm" variant="secondary" onclick={downloadTemplate}>Descargar plantilla</Button>
-    </div>
+	<div class="steps">
+		<p class="template">
+			¿Es tu primera vez? <TextButton onclick={downloadTemplate}>Descargar plantilla</TextButton>
+		</p>
 
-    <FileUpload
-      accept=".xlsx,.xls,.csv"
-      bind:file
-      placeholder="Elige o arrastra el archivo .xlsx o .csv"
-      onchange={check}
-    />
+		<FileDrop
+			label="Archivo"
+			value={files}
+			onValueChange={check}
+			accept={[".xlsx", ".xls", ".csv"]}
+			hint="Excel (.xlsx, .xls) o CSV"
+			error={refusal}
+		/>
 
-    {#if busy && !preview}
-      <p class="text-sm text-fg-muted" role="status">Revisando el archivo…</p>
-    {/if}
+		{#if isChecking}<p role="status">Revisando el archivo…</p>{/if}
 
-    {#if refusal}
-      <Banner tone="danger" title="No se pudo leer el archivo">{refusal}</Banner>
-    {/if}
+		{#if preview}{@render result(preview)}{/if}
+	</div>
 
-    {#if preview}
-      {@const s = preview.summary}
-      {#if preview.errors.length > 0}
-        <Banner tone="danger" title="Corrige estas filas y vuelve a subir el archivo">
-          <ul class="mt-1 list-disc pl-5">
-            {#each preview.errors as error (error.row + error.message)}
-              <li>Fila {error.row}: {error.message}</li>
-            {/each}
-          </ul>
-        </Banner>
-      {:else if preview.rows.length === 0}
-        <Banner tone="warning">El archivo no tiene filas con productos.</Banner>
-      {:else}
-        <Banner tone="success">
-          <ul>
-            {#if s.new_variants > 0}
-              <li>
-                Nuevos: {plural(s.new_products, "producto", "productos")} y
-                {plural(s.new_variants, "variante", "variantes")}
-              </li>
-            {/if}
-            {#if s.updated_variants > 0}
-              <li>Cambian precio: {plural(s.updated_variants, "variante", "variantes")}</li>
-            {/if}
-            {#if s.units > 0}
-              <li>Entran al stock: {plural(s.units, "unidad", "unidades")}</li>
-            {/if}
-          </ul>
-        </Banner>
-      {/if}
+	{#snippet actions()}
+		<DialogClose>Cancelar</DialogClose>
+		{#if canImport}
+			<Button variant="primary" pending={isImporting} onclick={confirmImport}>Importar</Button>
+		{/if}
+	{/snippet}
+</Dialog>
 
-      {#if preview.ignored_columns.length > 0}
-        <p class="text-sm text-fg-muted">
-          Columnas que no se usan: {preview.ignored_columns.join(", ")}
-        </p>
-      {/if}
+{#snippet result({ summary, errors, rows, locations, ignored_columns }: Preview)}
+	{#if errors.length > 0}
+		<div class="errors" role="alert">
+			<strong>Corrige estas filas y vuelve a subir el archivo</strong>
+			<ul>
+				{#each errors as { row, message } (`${row} ${message}`)}
+					<li>Fila {row}: {message}</li>
+				{/each}
+			</ul>
+		</div>
+	{:else if rows.length === 0}
+		<Note tone="warning">El archivo no tiene filas con productos.</Note>
+	{:else}
+		<Note tone="success" title="Listo para importar">{outcomeOf(summary)}.</Note>
+	{/if}
 
-      {#if preview.locations.length > 0}
-        <FormField label="Almacén que recibe el stock" for="import-location">
-          <Select
-            id="import-location"
-            bind:value={locationId}
-            placeholder="Elige un almacén"
-            items={preview.locations.map((l) => ({ value: l.id, label: l.name }))}
-          />
-        </FormField>
-      {/if}
+	{#if ignored_columns.length > 0}
+		<p>Columnas que no se usan: {ignored_columns.join(", ")}.</p>
+	{/if}
 
-      {#if preview.rows.length > 0}
-        <div class="overflow-x-auto rounded-md border border-border-subtle">
-          <table class="w-full text-sm">
-            <thead class="bg-sunken text-left text-fg-muted">
-              <tr>
-                <th class="px-2 py-1.5 font-medium">Fila</th>
-                <th class="px-2 py-1.5 font-medium">Producto</th>
-                <th class="px-2 py-1.5 font-medium">Variante</th>
-                <th class="px-2 py-1.5 font-medium">SKU</th>
-                <th class="px-2 py-1.5 text-right font-medium">Precio</th>
-                <th class="px-2 py-1.5 text-right font-medium">Stock</th>
-                <th class="px-2 py-1.5 font-medium"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {#each preview.rows.slice(0, SHOWN_ROWS) as row (row.row)}
-                <tr class="border-t border-border-subtle">
-                  <td class="px-2 py-1.5 text-fg-muted tabular-nums">{row.row}</td>
-                  <td class="px-2 py-1.5">{row.product}</td>
-                  <td class="px-2 py-1.5">{row.variant ?? "–"}</td>
-                  <td class="px-2 py-1.5 text-fg-muted">{row.sku ?? (row.action === "create" ? "Automático" : "–")}</td>
-                  <td class="px-2 py-1.5 text-right tabular-nums">{formatCents(row.price_cents)}</td>
-                  <td class="px-2 py-1.5 text-right tabular-nums">
-                    {row.action === "create" ? row.stock : "–"}
-                  </td>
-                  <td class="px-2 py-1.5">
-                    {#if row.action === "create"}
-                      <Badge variant="success">Nueva</Badge>
-                    {:else}
-                      <Badge variant="info">Actualiza</Badge>
-                    {/if}
-                  </td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        </div>
-        {#if preview.rows.length > SHOWN_ROWS}
-          <p class="text-sm text-fg-muted">
-            Y {preview.rows.length - SHOWN_ROWS} filas más.
-          </p>
-        {/if}
-        {#if s.updated_variants > 0}
-          <p class="text-sm text-fg-muted">
-            El stock de una variante que ya existe no cambia; muévelo en Inventario.
-          </p>
-        {/if}
-      {/if}
-    {/if}
-  </div>
+	{#if rows.length > 0}
+		{#if errors.length === 0 && locations.length > 0}
+			<Select
+				label="Almacén que recibe el stock"
+				options={locations.map(({ id, name }) => ({ value: id, label: name }))}
+				bind:value={locationId}
+				placeholder="Elige un almacén"
+				error={locationProblem}
+			/>
+		{/if}
 
-  {#snippet footer()}
-    <Button variant="ghost" onclick={close}>Cancelar</Button>
-    <Button disabled={!canImport || busy} onclick={confirmImport}>
-      {busy && preview ? "Importando…" : "Importar"}
-    </Button>
-  {/snippet}
-</Modal>
+		<DataTable label="Filas del archivo" {rows} {columns} rowKey={({ row }) => String(row)} pageSize={10} stack />
+
+		{#if summary.updated_variants > 0}
+			<p>El stock de una variante que ya existe no cambia: muévelo en Inventario.</p>
+		{/if}
+	{/if}
+{/snippet}
+
+{#snippet productCell({ product, variant }: PreviewRow)}{[product, variant].filter(Boolean).join(" · ")}{/snippet}
+
+{#snippet skuCell({ sku, action }: PreviewRow)}{sku ?? (action === "create" ? "Automático" : "–")}{/snippet}
+
+{#snippet priceCell({ price_cents }: PreviewRow)}S/ {formatCents(price_cents)}{/snippet}
+
+{#snippet stockCell({ action, stock }: PreviewRow)}{action === "create" ? stock : "–"}{/snippet}
+
+{#snippet actionCell({ action }: PreviewRow)}
+	{#if action === "create"}
+		<Badge tone="success">Nueva</Badge>
+	{:else}
+		<Badge tone="info">Cambia el precio</Badge>
+	{/if}
+{/snippet}
+
+<style>
+	.steps {
+		display: grid;
+		gap: var(--space-4);
+		min-width: 0;
+	}
+
+	p {
+		color: var(--fg-muted);
+		font-size: var(--text-sm);
+	}
+
+	.errors {
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--radius-md);
+		background: var(--danger-soft);
+		color: var(--danger);
+		font-size: var(--text-sm);
+	}
+
+	ul {
+		max-height: 12rem;
+		margin-block-start: var(--space-2);
+		padding-inline-start: var(--space-4);
+		overflow-y: auto;
+		list-style: disc;
+	}
+</style>

@@ -187,8 +187,12 @@ and the default account leave that channel out. A simulated turn reads the
 business's real data and writes none: it writes each reply to `messages` as
 `sent` and sends nothing, `create_order` answers with the order it would file,
 and the turn marks nothing read and skips the events, the agent assignment and
-the staff alerts. A failed simulated turn answers the simulator with the error
-instead of retrying.
+the staff alerts. A failed simulated turn removes the message it could not
+answer and tells the simulator, so sending it again does not store it twice.
+
+`POST /api/simulator/message` takes `replaces`, the id of an earlier customer
+message. The conversation goes back to just before that message, hand-off
+included, and the new one takes its place.
 
 ## The assistant
 
@@ -428,6 +432,10 @@ An agent takes a conversation from the dashboard:
   conversation, including what the person wrote. A release clears the assigned
   agent of a conversation a person held, so another agent can take it. Releasing
   a conversation the assistant owns does nothing.
+
+A refused action answers a `code` (`ConversationRefusal`) beside its English
+`error`. The dashboard shows its own Spanish text for that code. An open inbox
+or conversation asks for changes every three seconds while its tab is on screen.
 
 These are in
 [`domains/conversations/write.ts`](../apps/backend/src/domains/conversations/write.ts).

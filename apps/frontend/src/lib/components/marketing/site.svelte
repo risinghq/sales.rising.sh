@@ -1,0 +1,64 @@
+<script lang="ts">
+import type { Snippet } from "svelte";
+import { LinkButton } from "@risinghq/ui/svelte/button";
+import {
+  FooterSection,
+  Site,
+  SiteFooter,
+  SiteHeader,
+  SiteLogo,
+  SkipLink,
+} from "@risinghq/ui/svelte/shell";
+import { WordsProvider } from "@risinghq/ui/svelte/words";
+import { SPANISH } from "@risinghq/ui/words/es";
+import { SUPPORT } from "#lib/utils/support.js";
+
+let { user, children }: { user?: App.Locals["user"]; children: Snippet } =
+  $props();
+</script>
+
+{#snippet logo()}<SiteLogo href="/">vendeya</SiteLogo>{/snippet}
+
+{#snippet links()}
+	<li><a href="/precios">Precios</a></li>
+	{#if !user}<li><a href="/login">Entrar</a></li>{/if}
+{/snippet}
+
+{#snippet actions()}
+	{#if user}
+		<LinkButton href="/dashboard" variant="primary">Ir al panel</LinkButton>
+	{:else}
+		<LinkButton href="/registro" variant="primary">Crear cuenta</LinkButton>
+	{/if}
+{/snippet}
+
+{#snippet brand()}
+	<SiteLogo href="/">vendeya</SiteLogo>
+	<p>Un asistente que vende por tu WhatsApp.</p>
+{/snippet}
+
+<!-- The frame of the public pages: `/` and `/precios`. -->
+<WordsProvider words={SPANISH}>
+	<div data-context="site">
+		<SkipLink />
+		<Site>
+			<SiteHeader {logo} {links} {actions} align="end" />
+			<main id="main">{@render children()}</main>
+			<SiteFooter {brand}>
+				<FooterSection title="VendeYa">
+					<li><a href="/precios">Precios</a></li>
+					<li><a href="/registro">Crear cuenta gratis</a></li>
+					<li><a href="/login">Entrar</a></li>
+				</FooterSection>
+				<FooterSection title="Contacto">
+					<li>
+						<a href={SUPPORT.whatsappUrl} target="_blank" rel="noopener noreferrer"
+							>WhatsApp {SUPPORT.phoneDisplay}</a
+						>
+					</li>
+					<li><a href="mailto:{SUPPORT.email}">{SUPPORT.email}</a></li>
+				</FooterSection>
+			</SiteFooter>
+		</Site>
+	</div>
+</WordsProvider>

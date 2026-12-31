@@ -1,6 +1,7 @@
 import { browser } from "$app/env";
 import { page } from "$app/state";
 import { fetchApi } from "#lib/utils/api.js";
+import { mayRole } from "#lib/utils/role-rights.js";
 import type { BusinessKind } from "@vendeya/types";
 
 type User = {
@@ -67,45 +68,36 @@ function createAuthState() {
       return state.isLoading;
     },
     get isAdmin() {
-      return sessionUser()?.role === "admin";
-    },
-    get isDeveloper() {
-      return sessionUser()?.role === "developer";
-    },
-    get isSupervisor() {
-      return sessionUser()?.role === "supervisor";
+      return mayRole(sessionUser()?.role, "administer");
     },
     get canEditCatalog() {
-      return this.isAdmin || this.isDeveloper || this.isSupervisor;
+      return mayRole(sessionUser()?.role, "editCatalog");
     },
     /** Recording an order or a payment. */
     get canTakeOrders() {
-      return this.canEditCatalog || this.isSalesAgent;
+      return mayRole(sessionUser()?.role, "takeOrders");
     },
     /** Moving an order forward, which moves its stock. */
     get canFulfilOrders() {
-      return this.isAdmin || this.isDeveloper || this.isSupervisor;
+      return mayRole(sessionUser()?.role, "fulfilOrders");
     },
     /** Cancelling an order and deciding payments change what is owed. */
     get canDecideMoney() {
-      return this.isAdmin || this.isSupervisor;
+      return mayRole(sessionUser()?.role, "decideMoney");
     },
     /** Deleting a customer erases their record, so it is not a sales task. */
     get canDeleteCustomers() {
-      return this.isAdmin || this.isSupervisor;
+      return mayRole(sessionUser()?.role, "deleteCustomers");
     },
     /** Creating and sending campaigns; every role reads them. */
     get canManageCampaigns() {
-      return this.isAdmin || this.isSupervisor;
+      return mayRole(sessionUser()?.role, "manageCampaigns");
     },
     get canAccessReports() {
-      return this.isAdmin || this.isDeveloper || this.isSupervisor;
+      return mayRole(sessionUser()?.role, "readReports");
     },
     get canAccessSimulator() {
-      return this.isAdmin || this.isDeveloper;
-    },
-    get canAccessProviders() {
-      return this.isPlatformOperator;
+      return mayRole(sessionUser()?.role, "tryAssistant");
     },
     get isSalesAgent() {
       return sessionUser()?.role === "sales_agent";

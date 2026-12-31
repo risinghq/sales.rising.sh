@@ -43,7 +43,7 @@ const auth = new Hono();
 
 function accountProblem(c: Context, error: AccountError) {
   return c.json(
-    { error: error.message, reason: error.reason },
+    { error: error.message, code: error.reason },
     error.reason === "email_taken" ? 409 : 400,
   );
 }
@@ -165,7 +165,7 @@ auth.post("/invitations/:token/accept", loginRateLimiter, async (c) => {
       inactive: 403,
     } as const;
     return c.json(
-      { error: result.error.message, reason: result.error.reason },
+      { error: result.error.message, code: result.error.reason },
       status[result.error.reason as keyof typeof status] ?? 400,
     );
   }

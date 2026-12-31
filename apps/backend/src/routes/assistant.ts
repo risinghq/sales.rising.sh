@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { getRecentLLMCalls } from "../intelligence/tracker.ts";
+import { listLLMCalls } from "../intelligence/tracker.ts";
 import { jsonObject, queryLimit, queryOffset } from "../lib/http.ts";
 import {
   AssistantSettingsService,
@@ -62,11 +62,18 @@ assistant.put(
  * read it.
  */
 assistant.get("/calls", requireRole("admin", "developer"), async (c) => {
-  const limit = queryLimit(c, 50);
-  const offset = queryOffset(c);
-  return c.json({
-    calls: await getRecentLLMCalls(activeTenantId(c), limit, offset),
-  });
+  const status = c.req.query("status") || undefined;
+  if (status !== undefined && status !== "success" && status !== "error") {
+    return c.json({ error: "status must be success or error" }, 400);
+  }
+
+  return c.json(
+    await listLLMCalls(activeTenantId(c), {
+      status,
+      limit: queryLimit(c, 50),
+      offset: queryOffset(c),
+    }),
+  );
 });
 
 export default assistant;

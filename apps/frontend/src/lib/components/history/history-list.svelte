@@ -1,55 +1,111 @@
 <script lang="ts">
 import type { HistoryEntry } from "@vendeya/types";
-import Badge from "#lib/components/ui/badge.svelte";
-import { byDay, phrase, type HistoryPlace } from "#lib/utils/history.js";
+import { Badge } from "@risinghq/ui/svelte/elements";
 import { formatClock } from "#lib/utils/formatters.js";
+import { byDay, phrase, type HistoryPlace } from "#lib/utils/history.js";
 
-let {
-  entries,
-  place,
-  now = Date.now(),
-}: { entries: HistoryEntry[]; place: HistoryPlace; now?: number } = $props();
+type Props = { entries: HistoryEntry[]; place: HistoryPlace; now?: number };
+
+let { entries, place, now = Date.now() }: Props = $props();
 
 const days = $derived(byDay(entries, now));
 </script>
 
-<div class="flex flex-col gap-6">
-	{#each days as day (day.key)}
-		<section>
-			<h2 class="mb-2 text-sm text-fg-muted">{day.title}</h2>
-			<ol class="divide-y divide-border-subtle rounded-md border border-border bg-surface">
-				{#each day.entries as entry (entry.id)}
-					{@const p = phrase(entry, place)}
-					<li class="flex gap-4 px-4 py-3">
-						<time
-							class="w-20 shrink-0 pt-px text-sm whitespace-nowrap text-fg-muted tabular-nums"
-							datetime={new Date(entry.at).toISOString()}
-						>
-							{formatClock(entry.at)}
-						</time>
-						<div class="min-w-0 flex-1">
-							<p class="text-base text-pretty text-fg-muted">
-								<span class="font-medium text-fg">{p.actor}</span>
-								{p.verb}
-								{#if p.subject}
-									{#if p.subject.href}
-										<a href={p.subject.href} class="text-fg underline decoration-border underline-offset-2 hover:decoration-fg">{p.subject.label}</a>
-									{:else}
-										<span class="text-fg">{p.subject.label}</span>
-									{/if}
-								{/if}
-								{p.tail}
-								{#if p.unconfirmed}
-									<Badge variant="warning" class="ml-1 align-middle">Entrega sin confirmar</Badge>
-								{/if}
-							</p>
-							{#if p.quote}
-								<p class="mt-1 line-clamp-2 text-sm text-fg-muted">«{p.quote}»</p>
+{#each days as day (day.key)}
+	<section>
+		<h2>{day.title}</h2>
+		<ol>
+			{#each day.entries as entry (entry.id)}
+				{const said = $derived(phrase(entry, place))}
+				<li>
+					<time datetime={new Date(entry.at).toISOString()}>{formatClock(entry.at)}</time>
+					<div>
+						<p>
+							<strong>{said.actor}</strong>
+							{said.verb}
+							{#if said.subject?.href}
+								<a href={said.subject.href}>{said.subject.label}</a>
+							{:else if said.subject}
+								<span class="subject">{said.subject.label}</span>
 							{/if}
-						</div>
-					</li>
-				{/each}
-			</ol>
-		</section>
-	{/each}
-</div>
+							{said.tail}
+							{#if said.unconfirmed}
+								<Badge tone="warning">Entrega sin confirmar</Badge>
+							{/if}
+						</p>
+						{#if said.quote}<p class="quote">«{said.quote}»</p>{/if}
+					</div>
+				</li>
+			{/each}
+		</ol>
+	</section>
+{/each}
+
+<style>
+	section + section {
+		margin-block-start: var(--space-6);
+	}
+
+	h2 {
+		padding-block-end: var(--space-2);
+		border-block-end: 1px solid var(--border);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-medium);
+	}
+
+	li {
+		display: grid;
+		grid-template-columns: 5rem minmax(0, 1fr);
+		gap: var(--space-3);
+		padding-block: var(--space-2);
+		font-size: var(--text-base);
+	}
+
+	li + li {
+		border-block-start: 1px solid var(--border);
+	}
+
+	time {
+		color: var(--fg-muted);
+		font-size: var(--text-sm);
+		font-variant-numeric: tabular-nums;
+		line-height: inherit;
+		white-space: nowrap;
+	}
+
+	p {
+		color: var(--fg-muted);
+		overflow-wrap: anywhere;
+		text-wrap: pretty;
+	}
+
+	strong {
+		color: var(--fg);
+		font-weight: var(--weight-medium);
+	}
+
+	a,
+	.subject {
+		color: var(--fg);
+	}
+
+	a {
+		text-decoration: underline;
+		text-decoration-color: var(--border-strong);
+		text-underline-offset: 0.2em;
+	}
+
+	a:hover {
+		text-decoration-color: currentColor;
+	}
+
+	.quote {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		margin-block-start: var(--space-1);
+		font-size: var(--text-sm);
+	}
+</style>

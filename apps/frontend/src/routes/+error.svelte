@@ -1,20 +1,34 @@
 <script lang="ts">
+import { Button, LinkButton } from "@risinghq/ui/svelte/button";
+import { invalidateAll } from "$app/navigation";
 import { page } from "$app/state";
+import Entrance from "#lib/components/shared/entrance.svelte";
 import PageTitle from "#lib/components/shared/page-title.svelte";
+import { auth } from "#lib/state/auth.svelte.js";
 
-const missing = $derived(page.status === 404);
+const isMissing = $derived(page.status === 404);
+const home = $derived(auth.user ? "/dashboard" : "/");
 </script>
 
-<PageTitle title={missing ? "Página no encontrada" : "Algo falló"} />
+<PageTitle title={isMissing ? "Página no encontrada" : "Algo falló"} />
 
-<main class="flex min-h-dvh flex-col items-center justify-center gap-2 p-6 text-center">
-	<h1 class="text-lg font-medium text-fg">
-		{missing ? "Esta página no existe" : "Algo falló"}
-	</h1>
-	<p class="text-base text-pretty text-fg-muted">
-		{missing
-			? "Puede que el enlace esté mal escrito o que la página se haya movido."
-			: "Vuelve a intentarlo en un momento."}
-	</p>
-	<a class="mt-2 text-base text-fg underline underline-offset-2" href="/dashboard">Ir al inicio</a>
-</main>
+<Entrance
+	title={isMissing ? "Esta página no existe" : "No pudimos cargar esta página"}
+	lead={isMissing
+		? "Puede que el enlace esté mal escrito o que la página se haya movido."
+		: "Revisa tu conexión y vuelve a intentarlo."}
+>
+	<div class="actions">
+		{#if !isMissing}<Button onclick={() => invalidateAll()}>Reintentar</Button>{/if}
+		<LinkButton href={home} variant={isMissing ? "secondary" : "ghost"}>Ir al inicio</LinkButton>
+	</div>
+</Entrance>
+
+<style>
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		margin-block-start: var(--space-6);
+	}
+</style>

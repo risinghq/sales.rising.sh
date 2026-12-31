@@ -34,7 +34,7 @@ The backend sends to `https://graph.instagram.com/<version>/...`
 
 ## Registering the account
 
-A platform operator registers it from the command line, or on the Canales page
+A platform operator registers it from the command line, or on the Números page
 (`/dashboard/<tenant id>/admin/channels`) by choosing Instagram:
 
 ```sh
@@ -71,6 +71,6 @@ A new top-level comment on the account's posts gets, once per comment id:
    with the assistant.
 
 The account's own comments and replies in a thread are skipped. Admins edit both
-texts on the Canales page, or with `GET` and
+texts on the Números page, or with `GET` and
 `PUT /api/admin/instagram/comments`. An empty text skips that reply.
 `enabled: false` stops both.

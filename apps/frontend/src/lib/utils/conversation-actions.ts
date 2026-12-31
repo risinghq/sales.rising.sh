@@ -1,4 +1,5 @@
-import { fetchApi } from "./api.ts";
+import type { ConversationRefusal } from "@vendeya/types";
+import { ApiError, fetchApi } from "./api.ts";
 
 /** What an action needs from the page that runs it. */
 export type ConversationActionContext = {
@@ -13,39 +14,74 @@ export type ConversationActionContext = {
   };
 };
 
+const REFUSALS: Record<ConversationRefusal, string> = {
+  taken: "Otra persona ya atiende esta conversación",
+  busy: "El asistente está respondiendo. Intenta de nuevo en un momento",
+  not_assigned: "Esta conversación ya no está asignada a ti",
+  empty: "Escribe un mensaje",
+  number_inactive:
+    "El número de WhatsApp de esta conversación está inactivo. No se envió nada",
+  not_sent: "WhatsApp rechazó el mensaje. El cliente no lo recibió",
+  try_later:
+    "WhatsApp no acepta mensajes en este momento. Intenta de nuevo en un momento",
+  unconfirmed:
+    "WhatsApp no confirmó el mensaje. Es posible que el cliente no lo haya recibido",
+};
+
+function reasonOf(error: unknown): string {
+  const code = error instanceof ApiError ? error.code : undefined;
+  return (
+    REFUSALS[code as ConversationRefusal] ??
+    "No se pudo completar. Revisa tu conexión e intenta de nuevo"
+  );
+}
+
 /**
- * Posts one action to the conversation. A refusal, such as the 409 for a
- * conversation another agent holds or one that is busy, is shown as the
- * server's message, and the conversation is left as the page loaded it.
+ * Posts one action to the conversation. A refusal is shown to the person, and
+ * the conversation is left as the page loaded it.
  */
 async function post(
   context: ConversationActionContext,
   action: string,
-  successMessage: string | null,
+  options: { body?: object; done?: string } = {},
 ): Promise<boolean> {
   const { phoneNumber, channelQuery, refresh, notify } = context;
   try {
     await fetchApi(
       `/api/conversations/${phoneNumber}/${action}${channelQuery}`,
-      { method: "POST" },
+      {
+        method: "POST",
+        ...(options.body && {
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(options.body),
+        }),
+      },
     );
-    await refresh();
   } catch (error) {
-    notify.error(
-      error instanceof Error ? error.message : "No se pudo completar la acción",
-    );
+    notify.error(reasonOf(error));
     return false;
   }
-  if (successMessage) notify.success(successMessage);
+
+  if (options.done) notify.success(options.done);
+  await refresh();
   return true;
 }
 
 export const takeOverConversation = (context: ConversationActionContext) =>
-  post(context, "takeover", "Has tomado control de la conversación");
+  post(context, "takeover");
 
 /** Accepting an assignment is a takeover by the agent it was assigned to. */
-export const acceptAssignment = (context: ConversationActionContext) =>
-  post(context, "takeover", "Asignación aceptada");
+export const acceptAssignment = takeOverConversation;
+
+export const declineAssignment = (context: ConversationActionContext) =>
+  post(context, "decline-assignment", {
+    done: "Asignación rechazada. Pasa a otra persona del equipo",
+  });
 
 export const releaseConversation = (context: ConversationActionContext) =>
-  post(context, "release", null);
+  post(context, "release", { done: "El asistente vuelve a responder" });
+
+export const sendMessage = (
+  context: ConversationActionContext,
+  content: string,
+) => post(context, "message", { body: { content } });

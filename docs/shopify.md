@@ -6,10 +6,10 @@ in Shopify.
 
 ## Connecting
 
-The Shopify card asks for the store domain (`mitienda.myshopify.com`), the Admin
-API access token of a Shopify custom app, and the webhook signing secret. The
-custom app needs the `read_products`, `read_inventory` and `write_orders`
-scopes.
+The Shopify section, under the product list, asks for the store domain
+(`mitienda.myshopify.com`), the Admin API access token of a Shopify custom app,
+and the webhook signing secret. The custom app needs the `read_products`,
+`read_inventory` and `write_orders` scopes.
 
 The token and the webhook secret are stored encrypted in `tenant_secrets` under
 `SECRETS_KEY`, like the TAYPI keys; the domain and the last sync time live in

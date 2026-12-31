@@ -115,6 +115,7 @@ export { parseCents } from "./money.ts";
 export type {
   Customer,
   CustomerAddress,
+  CustomerPage,
   CustomerSummary,
   DeliveryZone,
   DocumentType,
@@ -122,6 +123,8 @@ export type {
   OrderDetail,
   OrderLine,
   OrderMetrics,
+  OrderPage,
+  OrderQueue,
   OrderSource,
   OrderStatus,
   OrderSummary,
@@ -135,11 +138,16 @@ export type {
 } from "./orders.ts";
 export {
   DOCUMENT_TYPES,
+  ORDER_QUEUES,
   ORDER_STATUSES,
   ORDER_TRANSITIONS,
   paymentState,
 } from "./orders.ts";
-export { MIN_PASSWORD_LENGTH } from "./accounts.ts";
+export {
+  type AccountRefusal,
+  type MemberRefusal,
+  MIN_PASSWORD_LENGTH,
+} from "./accounts.ts";
 export type { AssistantModel, AssistantSettings } from "./assistant.ts";
 export {
   ASSISTANT_MODELS,
@@ -153,6 +161,11 @@ export type {
   ReportProduct,
   ReportSummary,
 } from "./reports.ts";
+export {
+  HISTORY_ACTIONS,
+  isHistoryAction,
+  type HistoryAction,
+} from "./history.ts";
 export {
   isTenantSecretSettingKey,
   TENANT_SECRET_SETTING_KEYS,
@@ -186,6 +199,25 @@ export type Conversation = {
   ad_received_at: number | null;
   customer_name: string | null;
 };
+
+/** A conversation in the inbox, with the start of its newest message. */
+export type ConversationListItem = Conversation & {
+  /** Null before the first message. An image holds its key, not a text. */
+  last_message: string | null;
+  last_message_type: StoredMessageType | null;
+  last_message_direction: "inbound" | "outbound" | null;
+};
+
+/** Why the API refused an action on a conversation, beside its English text. */
+export type ConversationRefusal =
+  | "taken"
+  | "busy"
+  | "not_assigned"
+  | "empty"
+  | "number_inactive"
+  | "not_sent"
+  | "try_later"
+  | "unconfirmed";
 
 export type ConversationMessage = {
   id: string;
@@ -234,6 +266,7 @@ export type HistoryEntry = {
   id: string;
   at: number;
   actor: HistoryActor;
+  /** A {@link HistoryAction}, or the name of one an older version recorded. */
   action: string;
   subject: HistorySubject | null;
   /** The row's recorded metadata. Secrets are recorded as `<stored>`. */
@@ -247,6 +280,9 @@ export type AssistantCall = {
   operation: string;
   model: string;
   phone_number: string;
+  channel_account_id: string;
+  /** Asked from the simulator, so the inbox does not hold the conversation. */
+  is_simulation: 0 | 1;
   /** The business's customer with this phone, if there is one. */
   customer_name: string | null;
   status: "success" | "error";
@@ -281,19 +317,6 @@ export type CreditCheck =
   | { status: "not_eligible" }
   | { status: "system_outage" };
 
-export type ReplayMetadata = {
-  conversationId: string;
-  customerName: string | null;
-  messageCount: number;
-  timestamp: string;
-};
-
-export type ReplayData = {
-  conversation: Conversation;
-  messages: ConversationMessage[];
-  metadata: ReplayMetadata;
-};
-
 // WhatsApp message types
 export type {
   AdReferral,
@@ -305,4 +328,5 @@ export type {
 
 export * from "./events.ts";
 export * from "./campaigns.ts";
+export * from "./template-body.ts";
 export * from "./instagram.ts";

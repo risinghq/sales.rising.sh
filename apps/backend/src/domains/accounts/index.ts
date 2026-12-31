@@ -9,6 +9,7 @@ import {
   cliAuditStatement,
 } from "../../platform/audit/logger.ts";
 import { Err, Ok, type Result } from "../../shared/result/index.ts";
+import { normalizePhone } from "../customers/index.ts";
 import { MembershipService, TenantService } from "../tenants/index.ts";
 
 import {
@@ -23,6 +24,8 @@ export { MIN_PASSWORD_LENGTH };
 
 const MAX_EMAIL_LENGTH = 254;
 const MAX_NAME_LENGTH = 80;
+/** The country code and the number. Alerts are sent to it as it is stored. */
+const WHATSAPP_PHONE = /^\d{10,15}$/;
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
@@ -302,9 +305,17 @@ export const AccountService = {
       return Err(new AccountError("invalid_name", "Your name is required."));
     }
     const phoneNumber =
-      typeof input.phoneNumber === "string" && input.phoneNumber.trim()
-        ? input.phoneNumber.trim()
+      typeof input.phoneNumber === "string"
+        ? normalizePhone(input.phoneNumber)
         : null;
+    if (phoneNumber && !WHATSAPP_PHONE.test(phoneNumber)) {
+      return Err(
+        new AccountError(
+          "invalid_phone",
+          "The phone is not a WhatsApp number.",
+        ),
+      );
+    }
 
     await batch([
       users()

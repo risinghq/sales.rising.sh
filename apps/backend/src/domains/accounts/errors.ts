@@ -1,19 +1,8 @@
-export type AccountErrorReason =
-  | "invalid_email"
-  | "invalid_name"
-  | "password_too_short"
-  | "wrong_password"
-  | "email_taken"
-  | "conflicting_scope"
-  | "no_tenant"
-  | "tenant_required"
-  | "unknown_tenant"
-  | "not_found"
-  | "inactive";
+import type { AccountRefusal } from "@vendeya/types";
 
 export class AccountError extends Error {
   constructor(
-    public readonly reason: AccountErrorReason,
+    public readonly reason: AccountRefusal,
     message: string,
   ) {
     super(message);

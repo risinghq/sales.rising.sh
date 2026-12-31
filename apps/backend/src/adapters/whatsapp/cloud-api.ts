@@ -77,6 +77,17 @@ function metaErrorCode(body: string): number | undefined {
   }
 }
 
+/** Meta's explanation of a refusal, written for the person who asked. */
+function metaExplanation(body: string): string | undefined {
+  try {
+    const text = (JSON.parse(body) as { error?: { error_user_msg?: unknown } })
+      ?.error?.error_user_msg;
+    return typeof text === "string" && text ? text : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function messageIdOf(body: string): string | undefined {
   try {
     const id = (JSON.parse(body) as { messages?: Array<{ id?: unknown }> })
@@ -194,17 +205,35 @@ async function post(
 /**
  * Registers a template with Meta on the account's WABA. Meta answers the new
  * template's id and its first review status; approval arrives later on the
- * `message_template_status_update` webhook. Returns the refusal reason as a
- * `permanent`-style string when the account cannot reach Meta, or throws the
- * classified outcome's reason on a failed call.
+ * `message_template_status_update` webhook. `samples` holds one value per
+ * parameter: Meta refuses a body with parameters that shows none.
  */
 export async function createMessageTemplate(
   account: ChannelAccount,
-  spec: { name: string; language: string; category: string; body: string },
-): Promise<{ id: string | null; status: string } | { error: string }> {
-  if (!account.waba_id) return { error: "no_waba_id" };
+  spec: {
+    name: string;
+    language: string;
+    category: string;
+    body: string;
+    samples: string[];
+  },
+): Promise<
+  | { id: string | null; status: string }
+  | {
+      error: string;
+      code: "no_channel_account" | "meta_refused";
+      detail?: string;
+    }
+> {
+  if (!account.waba_id)
+    return { error: "no_waba_id", code: "no_channel_account" };
   const token = await ChannelAccountService.getAccessToken(account);
-  if (!token) return { error: "no_token" };
+  if (!token) return { error: "no_token", code: "no_channel_account" };
+
+  const example =
+    spec.samples.length > 0
+      ? { example: { body_text: [spec.samples] } }
+      : undefined;
 
   const { signal, cleanup } = createAbortTimeout(TIMEOUTS.WHATSAPP_SEND);
   try {
@@ -220,14 +249,18 @@ export async function createMessageTemplate(
           name: spec.name,
           category: spec.category.toUpperCase(),
           language: spec.language,
-          components: [{ type: "BODY", text: spec.body }],
+          components: [{ type: "BODY", text: spec.body, ...example }],
         }),
         signal,
       },
     );
     const body = await response.text().catch(() => "");
     if (!response.ok) {
-      return { error: classifyHttpFailure(response.status, body).reason };
+      return {
+        error: classifyHttpFailure(response.status, body).reason,
+        code: "meta_refused",
+        detail: metaExplanation(body),
+      };
     }
     try {
       const parsed = JSON.parse(body) as { id?: unknown; status?: unknown };
@@ -236,10 +269,10 @@ export async function createMessageTemplate(
         status: typeof parsed.status === "string" ? parsed.status : "PENDING",
       };
     } catch {
-      return { error: "bad_response" };
+      return { error: "bad_response", code: "meta_refused" };
     }
   } catch (error) {
-    return { error: classifyThrown(error).reason };
+    return { error: classifyThrown(error).reason, code: "meta_refused" };
   } finally {
     cleanup();
   }
@@ -297,15 +330,17 @@ export const CloudApiAdapter: WhatsAppAdapter = {
         template: {
           name: template.name,
           language: { code: template.language },
-          components: [
-            {
-              type: "body",
-              parameters: template.parameters.map((text) => ({
-                type: "text",
-                text,
-              })),
-            },
-          ],
+          ...(template.parameters.length > 0 && {
+            components: [
+              {
+                type: "body",
+                parameters: template.parameters.map((text) => ({
+                  type: "text",
+                  text,
+                })),
+              },
+            ],
+          }),
         },
       },
       TIMEOUTS.WHATSAPP_SEND,

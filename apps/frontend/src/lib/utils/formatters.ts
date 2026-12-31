@@ -14,12 +14,11 @@ export function formatDate(date: string | Date | number): string {
 export function formatDateTime(date: string | Date | number): string {
   return new Date(date).toLocaleString("es-PE", {
     timeZone: "America/Lima",
-  });
-}
-
-export function formatTime(date: string | Date | number): string {
-  return new Date(date).toLocaleTimeString("es-PE", {
-    timeZone: "America/Lima",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
   });
 }
 
@@ -30,6 +29,31 @@ export function formatClock(date: string | Date | number): string {
     hour: "numeric",
     minute: "2-digit",
   });
+}
+
+const LIMA_DAY = new Intl.DateTimeFormat("es-PE", {
+  timeZone: "America/Lima",
+  day: "numeric",
+  month: "short",
+});
+
+/** A calendar date `YYYY-MM-DD` as "26 dic". */
+export function formatDay(date: string): string {
+  return LIMA_DAY.format(new Date(`${date}T12:00:00-05:00`));
+}
+
+const DAY_MS = 86_400_000;
+
+/** A recent moment as people say it: the hour today, "Ayer", or "26 dic". */
+export function formatRecent(timestamp: number, now = Date.now()): string {
+  const day = limaDateString(timestamp);
+
+  if (day === limaDateString(now)) return formatClock(timestamp);
+  if (day === limaDateString(now - DAY_MS)) return "Ayer";
+
+  const short = LIMA_DAY.format(timestamp);
+  const year = day.slice(0, 4);
+  return year === limaDateString(now).slice(0, 4) ? short : `${short} ${year}`;
 }
 
 const LIMA_DATE = new Intl.DateTimeFormat("en-US", {
@@ -47,7 +71,7 @@ export function limaDateString(timestamp: number = Date.now()): string {
 }
 
 export function formatPhone(phone: string): string {
-  const cleaned = phone.startsWith("51") ? phone.slice(2) : phone;
+  const cleaned = phone.replace(/^\+?51(?=\d{9}$)/, "");
   if (cleaned.length === 9) {
     return `${cleaned.slice(0, 3)} ${cleaned.slice(3, 6)} ${cleaned.slice(6, 9)}`;
   }

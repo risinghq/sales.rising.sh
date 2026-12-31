@@ -1,229 +1,159 @@
 <script lang="ts">
+import { Button } from "@risinghq/ui/svelte/button";
+import { Note } from "@risinghq/ui/svelte/elements";
+import { toast } from "@risinghq/ui/svelte/toast";
+import { goto, invalidateAll } from "$app/navigation";
+import ConversationFacts from "#lib/components/conversations/conversation-facts.svelte";
+import Inbox from "#lib/components/conversations/inbox.svelte";
+import MessageInput from "#lib/components/conversations/message-input.svelte";
+import MessageThread from "#lib/components/conversations/message-thread.svelte";
+import Page from "#lib/components/shared/page.svelte";
+import { auth } from "#lib/state/auth.svelte.js";
 import { businessPath } from "#lib/state/business.svelte.js";
-import { goto } from "$app/navigation";
-import type { Conversation, ConversationMessage, Order } from "@vendeya/types";
+import { refreshWhileVisible } from "#lib/state/refresh.svelte.js";
 import { fetchApi } from "#lib/utils/api.js";
 import {
   acceptAssignment,
-  releaseConversation,
-  takeOverConversation,
   type ConversationActionContext,
+  declineAssignment,
+  releaseConversation,
+  sendMessage,
+  takeOverConversation,
 } from "#lib/utils/conversation-actions.js";
-import { formatPhone, formatDateTime } from "#lib/utils/formatters.js";
-import { toast } from "#lib/state/toast.svelte.js";
-import { auth } from "#lib/state/auth.svelte.js";
-import Page from "#lib/components/shared/page.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
-import Button from "#lib/components/ui/button.svelte";
-import Badge from "#lib/components/ui/badge.svelte";
-import Banner from "#lib/components/ui/banner.svelte";
-import EmptyState from "#lib/components/ui/empty-state.svelte";
-import Icon from "#lib/components/ui/icon.svelte";
-import MessageThread from "#lib/components/conversations/message-thread.svelte";
-import MessageInput from "#lib/components/conversations/message-input.svelte";
-import { orderLabel, orderStatusLabel } from "#lib/utils/order-status.js";
+import { channelQueryOf, conversationKey } from "#lib/utils/conversation.js";
+import { formatPhone } from "#lib/utils/formatters.js";
 import type { PageData } from "./$types";
 
-interface Props {
-  data: PageData;
-}
-let { data }: Props = $props();
+let { data }: { data: PageData } = $props();
 
-// Core state - initialized from data, can be refreshed via API
-let conversation = $state<Conversation | null>(null);
-let messages = $state<ConversationMessage[]>([]);
-let messageText = $state("");
-const order = $derived<Order | null>(data.order ?? null);
+// The page's data, replaced by each refresh until the page loads again.
+let thread = $derived({
+  conversation: data.conversation,
+  messages: data.messages,
+});
+let isSending = $state(false);
 
-// Initialize state from server data
-$effect(() => {
-  conversation = data.conversation;
-  messages = data.messages || [];
+// Each conversation keeps its own unsent text while the inbox is open.
+const drafts = $state<Record<string, string>>({});
+
+const conversation = $derived(thread.conversation);
+const key = $derived(conversationKey(conversation));
+const isHeld = $derived(conversation.status === "human_takeover");
+const isOffered = $derived(
+  auth.isSalesAgent &&
+    Boolean(conversation.assignment_notified_at) &&
+    conversation.assigned_agent === data.user?.id,
+);
+const context = $derived<ConversationActionContext>({
+  phoneNumber: conversation.phone_number,
+  channelQuery: channelQueryOf(conversation),
+  refresh: invalidateAll,
+  notify: toast,
 });
 
-/**
- * Every write below addresses the conversation by phone number, which is only
- * half its identity: the same contact can be talking to two of the business's
- * numbers. The channel account from the loaded conversation disambiguates.
- */
-const channelQuery = $derived(
-  conversation?.channel_account_id
-    ? `?channel=${encodeURIComponent(conversation.channel_account_id)}`
-    : "",
-);
+refreshWhileVisible(async () => {
+  const asked = key;
+  const answer = await fetchApi<typeof thread>(
+    `/api/conversations/${conversation.phone_number}${channelQueryOf(conversation)}`,
+  );
+  // The person may have opened another conversation meanwhile.
+  if (asked === key) thread = answer;
+});
 
-const isHumanTakeover = $derived(conversation?.status === "human_takeover");
-// The agent clears `assignment_notified_at` by taking the conversation over.
-const isPendingAssignment = $derived(
-  conversation?.assigned_agent && conversation?.assignment_notified_at,
-);
-const isAssignedToCurrentUser = $derived(
-  conversation?.assigned_agent === data.user?.id,
-);
+async function send() {
+  const [draftKey, text] = [key, drafts[key]?.trim()];
+  if (!text || isSending) return;
 
-/** Shared context keeps action failures in the page's toast flow. */
-function actionContext(current: Conversation): ConversationActionContext {
-  return {
-    phoneNumber: current.phone_number,
-    channelQuery,
-    refresh: refreshConversation,
-    notify: toast,
-  };
+  isSending = true;
+  drafts[draftKey] = "";
+  const wasSent = await sendMessage(context, text);
+  if (!wasSent)
+    drafts[draftKey] = [text, drafts[draftKey]].filter(Boolean).join("\n");
+  isSending = false;
 }
 
-async function handleTakeover() {
-  if (!conversation) return;
-  await takeOverConversation(actionContext(conversation));
-}
-
-async function handleAcceptAssignment() {
-  if (!conversation) return;
-  await acceptAssignment(actionContext(conversation));
-}
-
-async function handleDeclineAssignment() {
-  if (!conversation) return;
+/** Copies the conversation to the simulator, to see what the assistant would say. */
+async function tryIt() {
   try {
-    await fetchApi(
-      `/api/conversations/${conversation.phone_number}/decline-assignment${channelQuery}`,
+    const { simulatorPhone } = await fetchApi<{ simulatorPhone: string }>(
+      "/api/simulator/load",
       {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sourcePhone: conversation.phone_number,
+          sourceChannel: conversation.channel_account_id,
+        }),
       },
     );
-    toast.info("Asignación rechazada. Se asignará a otro agente.");
-    goto(businessPath("/conversations"));
-  } catch (error) {
-    console.error("Failed to decline:", error);
-    toast.error("Error al rechazar asignación");
+    await goto(businessPath(`/asistente/probar?chat=${simulatorPhone}`));
+  } catch {
+    toast.error("No se pudo copiar la conversación. Intenta de nuevo.");
   }
 }
 
-async function handleRelease() {
-  if (!conversation) return;
-  await releaseConversation(actionContext(conversation));
-}
-
-async function handleSendMessage() {
-  if (!(conversation && messageText.trim())) return;
-
-  await fetchApi(
-    `/api/conversations/${conversation.phone_number}/message${channelQuery}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content: messageText }),
-    },
-  );
-
-  messageText = "";
-  await refreshConversation();
-}
-
-async function refreshConversation() {
-  if (!conversation) return;
-  const detail = await fetchApi<any>(
-    `/api/conversations/${conversation.phone_number}${channelQuery}`,
-  );
-  conversation = detail.conversation;
-  messages = detail.messages;
-}
-
-function goBack() {
-  goto(businessPath("/conversations"));
+async function decline() {
+  if (await declineAssignment(context))
+    await goto(businessPath("/conversations"));
 }
 </script>
 
-<PageTitle title={conversation?.customer_name || formatPhone(conversation?.phone_number || "")} />
+<Page
+	title={conversation.customer_name || formatPhone(conversation.phone_number)}
+	back={{ href: businessPath("/conversations"), label: "Conversaciones" }}
+	width="fill"
+>
+	{#snippet actions()}
+		{#if auth.canAccessSimulator}
+			<Button size="sm" variant="ghost" onclick={tryIt}>Probar en simulador</Button>
+		{/if}
+		{#if isHeld && !isOffered}
+			<Button size="sm" onclick={() => releaseConversation(context)}>Devolver al asistente</Button>
+		{/if}
+	{/snippet}
 
-{#snippet sectionHeading(title: string)}
-	<h2 class="mb-3 text-md font-medium text-fg">{title}</h2>
-{/snippet}
+	<Inbox conversations={data.conversations} selected={key}>
+		<ConversationFacts {conversation} order={data.order} />
 
-{#if !conversation}
-	<Page width="narrow">
-		<EmptyState
-			title="Conversación no encontrada"
-			description="Puede que el cliente haya escrito a otro número del negocio."
-		>
-			{#snippet action()}
-				<Button variant="secondary" size="sm" onclick={goBack}>Volver a conversaciones</Button>
-			{/snippet}
-		</EmptyState>
-	</Page>
-{:else}
-	<!-- From lg up the thread and the side panel scroll on their own; below lg the page scrolls. -->
-	<div class="flex flex-col lg:h-dvh lg:overflow-hidden">
-		<header class="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border-subtle bg-surface px-4 py-2 md:min-h-12">
-			<a
-				href="{businessPath()}/conversations"
-				aria-label="Volver a conversaciones"
-				class="-ml-1 inline-flex size-8 items-center justify-center rounded-sm text-fg-muted hover:bg-hover hover:text-fg pointer-coarse:size-11"
-			>
-				<Icon name="arrow" class="size-4 rotate-180" />
-			</a>
-			<div class="min-w-0 flex-1">
-				<h1 class="truncate text-md font-medium text-fg">
-					{conversation.customer_name || formatPhone(conversation.phone_number)}
-				</h1>
-				{#if conversation.customer_name}
-					<p class="font-mono text-sm text-fg-muted">{formatPhone(conversation.phone_number)}</p>
-				{/if}
+		{#key key}
+			<MessageThread messages={thread.messages} />
+		{/key}
+
+		{#if isOffered}
+			<div class="next">
+				<Note title="Te asignaron este cliente">Acepta para atenderlo, o recházalo para que pase a otra persona.</Note>
+				<Button onclick={decline}>Rechazar</Button>
+				<Button variant="primary" onclick={() => acceptAssignment(context)}>Aceptar</Button>
 			</div>
-			{#if isHumanTakeover}
-				<Badge variant="error">Intervención activa</Badge>
-				<Button variant="secondary" size="sm" onclick={handleRelease}>Devolver al bot</Button>
-			{:else}
-				<Badge>Bot</Badge>
-				<Button variant="secondary" size="sm" onclick={handleTakeover}>Intervenir</Button>
-			{/if}
-		</header>
-
-		{#if isPendingAssignment && isAssignedToCurrentUser && auth.isSalesAgent}
-			<div class="shrink-0 border-b border-border-subtle p-3">
-				<Banner tone="info" title="Nueva asignación de cliente">
-					Te asignaron este cliente. Acepta para atenderlo o rechaza para reasignarlo.
-					{#snippet action()}
-						<div class="flex gap-2">
-							<Button size="sm" variant="secondary" onclick={handleDeclineAssignment}>Rechazar</Button>
-							<Button size="sm" onclick={handleAcceptAssignment}>Aceptar</Button>
-						</div>
-					{/snippet}
-				</Banner>
+		{:else if isHeld}
+			<MessageInput bind:value={() => drafts[key] ?? "", (text) => (drafts[key] = text)} onSend={send} />
+		{:else}
+			<div class="next">
+				<p>El asistente responde esta conversación.</p>
+				<Button variant="primary" onclick={() => takeOverConversation(context)}>Responder yo</Button>
 			</div>
 		{/if}
+	</Inbox>
+</Page>
 
-		<div class="flex flex-col lg:min-h-0 lg:flex-1 lg:flex-row">
-			<section aria-label="Mensajes" class="flex h-[70dvh] min-w-0 flex-col bg-canvas lg:h-auto lg:min-h-0 lg:flex-1">
-				<MessageThread {messages} />
-				{#if isHumanTakeover}
-					<MessageInput bind:value={messageText} onSend={handleSendMessage} />
-				{/if}
-			</section>
+<style>
+	.next {
+		display: flex;
+		flex: none;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: var(--space-2);
+		padding: var(--space-3) var(--space-4);
+		border-block-start: 1px solid var(--border);
 
-			<aside class="divide-y divide-border-subtle border-t border-border-subtle bg-surface lg:w-80 lg:overflow-y-auto lg:border-t-0 lg:border-l">
-				{#if order}
-					<div class="p-4">
-						{@render sectionHeading("Último pedido")}
-						<a
-							href="{businessPath()}/orders/{order.id}"
-							class="flex items-center justify-between rounded-md border border-border px-3 py-2 hover:bg-hover"
-						>
-							<span class="font-mono text-base text-fg">{orderLabel(order.number)}</span>
-							<span class="flex items-center gap-1 text-sm text-fg-muted">{orderStatusLabel(order.status)} <Icon name="arrow" class="size-3.5" /></span>
-						</a>
-					</div>
-				{/if}
+		& > :first-child {
+			flex: 1 1 12rem;
+		}
+	}
 
-				<div class="space-y-1 p-4 text-sm text-fg-muted">
-					<p>Última actividad: {formatDateTime(conversation.last_activity_at)}</p>
-					{#if conversation.ad_source_id}
-						<p>Llegó por un anuncio: {conversation.ad_headline ?? conversation.ad_source_id}</p>
-					{/if}
-					{#if conversation.handover_reason}
-						<p class="text-danger-text">Motivo de escalamiento: {conversation.handover_reason}</p>
-					{/if}
-				</div>
-			</aside>
-		</div>
-	</div>
-{/if}
+	p {
+		color: var(--fg-muted);
+		font-size: var(--text-sm);
+	}
+</style>

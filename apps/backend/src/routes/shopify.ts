@@ -93,7 +93,7 @@ shopify.put("/", async (c) => {
         {
           error:
             "Shopify rechazó el token. Cópialo otra vez desde tu app en Configuración › Apps.",
-          reason: "shopify_rejected_token",
+          code: "shopify_rejected_token",
         },
         400,
       );

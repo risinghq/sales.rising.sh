@@ -1,11 +1,21 @@
 import { Hono, type Context } from "hono";
-import { ORDER_STATUSES, type OrderStatus } from "@vendeya/types";
+import {
+  ORDER_QUEUES,
+  ORDER_STATUSES,
+  type OrderPage,
+  type OrderQueue,
+  type OrderStatus,
+} from "@vendeya/types";
 import { limaRangeEdge } from "../db/query.ts";
 import { jsonObject, pathParam, queryLimit, queryOffset } from "../lib/http.ts";
 import { ChannelAccountService } from "../domains/channels/accounts.ts";
 import { CustomerService } from "../domains/customers/index.ts";
 import { lookupConversation } from "../domains/conversations/read.ts";
-import { OrderReads, OrderWrites } from "../domains/orders/index.ts";
+import {
+  OrderReads,
+  OrderWrites,
+  type OrderFilters,
+} from "../domains/orders/index.ts";
 import {
   parseOrderBody,
   parsePaymentBody,
@@ -74,24 +84,35 @@ app.get("/", async (c) => {
       400,
     );
   }
+  const queue = c.req.query("queue") || undefined;
+  if (queue && !ORDER_QUEUES.includes(queue as OrderQueue)) {
+    return c.json(
+      { error: `queue must be one of ${ORDER_QUEUES.join(", ")}` },
+      400,
+    );
+  }
+
   const startDate = c.req.query("startDate");
   const endDate = c.req.query("endDate");
+  const filters: OrderFilters = {
+    status: status as OrderStatus | undefined,
+    queue: queue as OrderQueue | undefined,
+    customerId: c.req.query("customer_id") || undefined,
+    search: c.req.query("search") || undefined,
+    startMs: startDate
+      ? limaRangeEdge(startDate, "start", "startDate")
+      : undefined,
+    endMs: endDate ? limaRangeEdge(endDate, "end", "endDate") : undefined,
+    limit: queryLimit(c, 50),
+    offset: queryOffset(c),
+  };
 
-  const orders = await OrderReads.list(
-    activeTenantId(c),
-    {
-      status: status as OrderStatus | undefined,
-      customerId: c.req.query("customer_id") || undefined,
-      startMs: startDate
-        ? limaRangeEdge(startDate, "start", "startDate")
-        : undefined,
-      endMs: endDate ? limaRangeEdge(endDate, "end", "endDate") : undefined,
-      limit: queryLimit(c, 50),
-      offset: queryOffset(c),
-    },
-    agentOf(c),
-  );
-  return c.json(orders);
+  const [orders, total] = await Promise.all([
+    OrderReads.list(activeTenantId(c), filters, agentOf(c)),
+    OrderReads.count(activeTenantId(c), filters, agentOf(c)),
+  ]);
+  const page: OrderPage = { orders, total };
+  return c.json(page);
 });
 
 app.get("/shipments", async (c) => {
@@ -114,6 +135,7 @@ app.get("/shipments", async (c) => {
   const shipments = await OrderReads.shipments(
     activeTenantId(c),
     statuses as OrderStatus[],
+    c.req.query("sort") === "oldest" ? "oldest" : "latest",
     queryLimit(c, 100),
     agentOf(c),
   );
@@ -274,7 +296,7 @@ app.post("/:id/taypi-link", requireOrderDesk, async (c) => {
   if ("refused" in opened) {
     const status = opened.refused === "not_found" ? 404 : 400;
     return c.json(
-      { error: CHARGE_REFUSALS[opened.refused], reason: opened.refused },
+      { error: CHARGE_REFUSALS[opened.refused], code: opened.refused },
       status,
     );
   }

@@ -1,43 +1,81 @@
 <script lang="ts">
-import type { Conversation } from "@vendeya/types";
-import { formatPhone } from "#lib/utils/formatters.js";
+import type { Conversation, ConversationListItem } from "@vendeya/types";
+import { previewOf, waitsForPerson } from "#lib/utils/conversation.js";
+import { formatPhone, formatRecent } from "#lib/utils/formatters.js";
 
 type Props = {
-  conversation: Conversation;
-  /** Only the simulator has an open thread to mark. The inbox has none. */
+  conversation: Conversation & Partial<ConversationListItem>;
   isSelected?: boolean;
-  onclick?: () => void;
-  href?: string;
+  href: string;
 };
 
-let { conversation, isSelected = false, onclick, href }: Props = $props();
+let { conversation, isSelected = false, href }: Props = $props();
 
-const rowClass = $derived(
-  `block w-full border-b border-border-subtle px-4 py-3 text-left transition-colors duration-150 ${
-    isSelected ? "bg-sunken-strong" : "hover:bg-hover"
-  }`,
-);
+const preview = $derived(previewOf(conversation));
+const isWaiting = $derived(waitsForPerson(conversation));
 </script>
 
-{#snippet body()}
-	<div class="flex items-center justify-between gap-2">
-		<span class="truncate text-base text-fg {isSelected ? 'font-medium' : ''}">
-			{conversation.customer_name || formatPhone(conversation.phone_number)}
-		</span>
-		{#if conversation.status === "human_takeover"}
-			<span class="size-2 shrink-0 rounded-full bg-danger" title="Espera a una persona"></span>
-		{/if}
-	</div>
-	{#if conversation.customer_name}
-		<p class="truncate font-mono text-sm text-fg-muted">{formatPhone(conversation.phone_number)}</p>
+<a {href} aria-current={isSelected ? "page" : undefined}>
+	<span class="name">{conversation.customer_name || formatPhone(conversation.phone_number)}</span>
+	<time datetime={new Date(conversation.last_activity_at).toISOString()}>{formatRecent(conversation.last_activity_at)}</time>
+	{#if preview}<span class="preview">{preview}</span>{/if}
+	{#if isWaiting}
+		<span class="waiting">{conversation.handover_reason ?? "Espera a una persona"}</span>
 	{/if}
-	{#if conversation.handover_reason}
-		<p class="mt-1 truncate text-sm text-danger-text">{conversation.handover_reason}</p>
-	{/if}
-{/snippet}
+</a>
 
-{#if href}
-	<a {href} class={rowClass} aria-current={isSelected ? "page" : undefined}>{@render body()}</a>
-{:else}
-	<button type="button" {onclick} class={rowClass} aria-pressed={isSelected}>{@render body()}</button>
-{/if}
+<style>
+	a {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: var(--space-1) var(--space-3);
+		width: 100%;
+		padding: var(--space-3) var(--space-4);
+		border-block-end: 1px solid var(--border);
+		color: var(--fg);
+		font-size: var(--text-sm);
+		text-align: start;
+		text-decoration: none;
+
+		&:hover {
+			background: var(--surface-hover);
+		}
+
+		&[aria-current="page"] {
+			background: var(--surface-active);
+		}
+
+		&:focus-visible {
+			outline-offset: -2px;
+		}
+	}
+
+	.name,
+	.preview,
+	.waiting {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.name {
+		font-weight: var(--weight-medium);
+	}
+
+	time {
+		color: var(--fg-muted);
+		font-size: var(--text-xs);
+		line-height: inherit;
+	}
+
+	.preview,
+	.waiting {
+		grid-column: 1 / -1;
+		min-height: 1lh;
+		color: var(--fg-muted);
+	}
+
+	.waiting {
+		color: var(--danger);
+	}
+</style>

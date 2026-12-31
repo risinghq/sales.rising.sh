@@ -24,6 +24,7 @@ import {
   createTenantFixture,
   fileOrder,
   insertConversation,
+  insertInbound,
   insertUser,
   type TenantFixture,
 } from "./helpers/tenancy.ts";
@@ -59,10 +60,11 @@ async function login(
   return { Cookie: `session=${token}`, "X-Tenant-Id": tenant.tenantId };
 }
 
-function rowCount(buffer: ArrayBuffer): number {
-  const workbook = XLSX.read(Buffer.from(buffer), { type: "buffer" });
+/** The first sheet of a downloaded workbook, one object per row. */
+async function sheetRows(res: Response): Promise<Record<string, unknown>[]> {
+  const workbook = XLSX.read(await res.arrayBuffer(), { type: "array" });
   const [name] = workbook.SheetNames;
-  return XLSX.utils.sheet_to_json(workbook.Sheets[name ?? ""] ?? {}).length;
+  return XLSX.utils.sheet_to_json(workbook.Sheets[name ?? ""] ?? {});
 }
 
 describe("report routes", () => {
@@ -74,13 +76,8 @@ describe("report routes", () => {
   const get = (path: string, headers: Record<string, string> = auth) =>
     app.request(path, { headers });
 
-  async function setLastActivity(at: number): Promise<void> {
-    await run(
-      `UPDATE conversations SET last_activity_at = ?
-       WHERE tenant_id = ? AND phone_number = ?`,
-      [at, tenant.tenantId, CUSTOMER],
-    );
-  }
+  const customerWrote = (at: number): Promise<void> =>
+    insertInbound(tenant.ref(CUSTOMER), at);
 
   beforeAll(async () => {
     process.env.TZ = "UTC";
@@ -133,17 +130,20 @@ describe("report routes", () => {
   });
 
   describe("the activity report", () => {
-    const day = "/api/reports/activity?startDate=2026-09-19&endDate=2026-09-19";
+    it("keeps a customer who wrote again after the range, with the messages inside it", async () => {
+      await customerWrote(Date.parse("2026-09-19T09:00:00-05:00"));
+      await customerWrote(Date.parse("2026-09-19T10:00:00-05:00"));
+      await customerWrote(Date.parse("2026-09-25T10:00:00-05:00"));
 
-    it("spans a Lima day from its midnight to its last millisecond", async () => {
-      await setLastActivity(Date.parse("2026-09-19T00:00:00.000-05:00"));
-      expect(rowCount(await (await get(day)).arrayBuffer())).toBe(1);
+      const rows = await sheetRows(
+        await get(
+          "/api/reports/activity?startDate=2026-09-19&endDate=2026-09-19",
+        ),
+      );
 
-      await setLastActivity(Date.parse("2026-09-18T23:59:59.999-05:00"));
-      expect(rowCount(await (await get(day)).arrayBuffer())).toBe(0);
-
-      await setLastActivity(Date.parse("2026-09-19T23:59:59.999-05:00"));
-      expect(rowCount(await (await get(day)).arrayBuffer())).toBe(1);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ Teléfono: CUSTOMER, Mensajes: 2 });
+      expect(rows[0]?.["Último mensaje"]).toMatch(/^19\/9\/2026, 10:00/);
     });
 
     it("is today in Lima when no range is given", async () => {
@@ -159,7 +159,7 @@ describe("report routes", () => {
     });
 
     it("covers Lima days and is named for them", async () => {
-      await setLastActivity(Date.parse("2026-03-10T23:30:00-05:00"));
+      await customerWrote(Date.parse("2026-03-10T23:30:00-05:00"));
 
       const res = await get(
         "/api/reports/activity?startDate=2026-03-09&endDate=2026-03-10",
@@ -169,17 +169,17 @@ describe("report routes", () => {
       expect(res.headers.get("Content-Disposition")).toBe(
         'attachment; filename="reporte-actividad-2026-03-09-a-2026-03-10.xlsx"',
       );
-      expect(rowCount(await res.arrayBuffer())).toBe(1);
+      expect(await sheetRows(res)).toHaveLength(1);
     });
 
     it("leaves out the next Lima day", async () => {
-      await setLastActivity(Date.parse("2026-03-11T00:00:00-05:00"));
+      await customerWrote(Date.parse("2026-03-11T00:00:00-05:00"));
 
       const res = await get(
         "/api/reports/activity?startDate=2026-03-09&endDate=2026-03-10",
       );
 
-      expect(rowCount(await res.arrayBuffer())).toBe(0);
+      expect(await sheetRows(res)).toHaveLength(0);
     });
   });
 
@@ -194,37 +194,21 @@ describe("report routes", () => {
         'attachment; filename="reporte-ordenes-2026-03-09-a-2026-03-10.xlsx"',
       );
     });
-  });
 
-  describe("today's contact count", () => {
-    it("counts the Lima day", async () => {
-      // 22:00 on the 18th in Lima, already the 19th in UTC.
-      vi.setSystemTime(new Date("2026-09-19T03:00:00.000Z"));
-      await setLastActivity(Date.parse("2026-09-18T12:00:00-05:00"));
+    it("writes amounts as numbers a spreadsheet can add up", async () => {
+      await fileOrder(tenant.ref(CUSTOMER), { amountCents: 12050 });
 
-      const res = await get("/api/reports/today-count");
+      const [row] = await sheetRows(await get("/api/reports/orders"));
 
-      expect(await res.json()).toEqual({ count: 1 });
+      expect(row).toMatchObject({ "Total (S/)": 120.5, "Pagado (S/)": 0 });
     });
   });
 
   describe("the summary", () => {
     const at = (iso: string) => Date.parse(iso);
 
-    async function inbound(phone: string, createdAt: number, ref = tenant) {
-      await run(
-        `INSERT INTO messages
-           (id, tenant_id, channel_account_id, phone_number, direction, type, content, created_at)
-         VALUES (?, ?, ?, ?, 'inbound', 'text', 'hola', ?)`,
-        [
-          crypto.randomUUID(),
-          ref.tenantId,
-          ref.channelAccountId,
-          phone,
-          createdAt,
-        ],
-      );
-    }
+    const inbound = (phone: string, createdAt: number, ref = tenant) =>
+      insertInbound(ref.ref(phone), createdAt);
 
     async function order(
       createdAt: number,
@@ -441,7 +425,6 @@ describe("report routes", () => {
       const agent = await login(tenant, "sales_agent");
 
       expect((await get("/api/reports/activity", agent)).status).toBe(403);
-      expect((await get("/api/reports/today-count", agent)).status).toBe(403);
       expect((await get("/api/reports/summary", agent)).status).toBe(403);
     });
 

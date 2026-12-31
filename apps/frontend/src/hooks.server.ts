@@ -1,6 +1,7 @@
 import type { Handle, HandleFetch } from "@sveltejs/kit/hooks";
 import { env } from "cloudflare:workers";
 import { TENANT_HEADER } from "#lib/utils/api.js";
+import { loginPath } from "#lib/utils/login-path.js";
 
 /**
  * The backend answers /api and /media. In production its Worker routes catch
@@ -45,7 +46,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   }
 
   if (event.url.pathname.startsWith("/dashboard") && !event.locals.user) {
-    return redirectTo("/login");
+    return redirectTo(loginPath(event.url));
   }
 
   return resolve(event);

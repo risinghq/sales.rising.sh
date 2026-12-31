@@ -1,16 +1,27 @@
 <script lang="ts">
+import BusinessTable from "#lib/components/reports/business-table.svelte";
 import ReportOverview from "#lib/components/reports/report-overview.svelte";
-import PageHeader from "#lib/components/shared/page-header.svelte";
 import Page from "#lib/components/shared/page.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
+import RecordSection from "#lib/components/shared/record-section.svelte";
+import type { PageProps } from "./$types";
+
+let { data }: PageProps = $props();
 </script>
 
-<PageTitle title="Reportes" />
+<Page title="Reportes">
+	<div class="report">
+		<div><ReportOverview summary={data.summary} days={data.days} /></div>
 
-<Page>
-	<PageHeader title="Reportes" subtitle="Cómo van todos los negocios. Elige uno para ver el suyo." />
-
-	<div class="flex flex-col gap-6">
-		<ReportOverview scope="platform" />
+		<RecordSection title="Por negocio">
+			<BusinessTable businesses={data.summary.businesses ?? []} days={data.days} />
+		</RecordSection>
 	</div>
 </Page>
+
+<style>
+	.report {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-10);
+	}
+</style>

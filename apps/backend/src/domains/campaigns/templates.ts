@@ -5,7 +5,15 @@ import type {
   TemplateCategory,
   TemplateStatus,
 } from "@vendeya/types";
-import { PARAM_FIELDS, TEMPLATE_LANGUAGES } from "@vendeya/types";
+import {
+  PARAM_FIELDS,
+  placeholders,
+  sampleValues,
+  TEMPLATE_BODY_MAX,
+  TEMPLATE_LANGUAGES,
+  type TemplateBodyProblem,
+  templateBodyProblem,
+} from "@vendeya/types";
 import { newId } from "@vendeya/utils";
 import { createMessageTemplate } from "../../adapters/whatsapp/cloud-api.ts";
 import { db, tenantScope } from "../../db/index.ts";
@@ -13,47 +21,41 @@ import { ChannelAccountService } from "../channels/accounts.ts";
 
 /** Meta names a template in lower snake case only. */
 const NAME_PATTERN = /^[a-z0-9_]{1,512}$/;
-const PARAM_PATTERN = /\{\{(\d+)\}\}/g;
 
-/** The `{{n}}` indexes the body uses, sorted. */
-export function placeholders(body: string): number[] {
-  const found = new Set<number>();
-  for (const match of body.matchAll(PARAM_PATTERN)) {
-    found.add(Number(match[1]));
-  }
-  return [...found].sort((a, b) => a - b);
+const BODY_REFUSALS: Record<TemplateBodyProblem, string> = {
+  empty: "body must be a non-empty string",
+  too_long: `body must be at most ${TEMPLATE_BODY_MAX} characters`,
+  numbering: "body must number its parameters {{1}}, {{2}}, {{3}} with no gap",
+  edge: "body must not start or end with a parameter",
+};
+
+function parseBinding(value: unknown): ParamBinding | null {
+  const { kind, field, text } = (value ?? {}) as Record<string, unknown>;
+
+  if (kind === "field" && (PARAM_FIELDS as readonly unknown[]).includes(field))
+    return { kind, field: field as ParamField };
+  if (kind === "text" && typeof text === "string" && text.trim())
+    return { kind, text: text.trim() };
+
+  return null;
 }
 
-/** The field and literal values a `{{n}}` binding may hold, or the refusal. */
+/** One binding per `{{n}}` of the body, or the refusal. */
 export function parseParams(
   value: unknown,
   body: string,
 ): ParamBinding[] | string {
-  const needed = placeholders(body);
   const params = Array.isArray(value) ? value : [];
-  if (needed.length !== params.length) {
-    return `body uses {{${needed.join("}}, {{")}}}; params must bind each`;
-  }
+  const needed = placeholders(body).length;
+  if (params.length !== needed)
+    return `body uses ${needed} parameters; params must bind each`;
+
   const bindings: ParamBinding[] = [];
   for (const [i, raw] of params.entries()) {
-    if (typeof raw === "string") {
-      const trimmed = raw.trim();
-      if (!trimmed) return `params[${i}] must not be empty`;
-      bindings.push({ kind: "text", text: trimmed });
-    } else if (
-      typeof raw === "object" &&
-      raw !== null &&
-      (PARAM_FIELDS as readonly unknown[]).includes(
-        (raw as { field?: unknown }).field,
-      )
-    ) {
-      bindings.push({
-        kind: "field",
-        field: (raw as { field: ParamField }).field,
-      });
-    } else {
-      return `params[${i}] must be text or {field: one of ${PARAM_FIELDS.join(", ")}}`;
-    }
+    const binding = parseBinding(raw);
+    if (!binding)
+      return `params[${i}] must be {kind: "text", text} or {kind: "field", field: one of ${PARAM_FIELDS.join(", ")}}`;
+    bindings.push(binding);
   }
   return bindings;
 }
@@ -80,12 +82,10 @@ export function parseTemplateFields(body: Record<string, unknown>):
   if (category !== "marketing" && category !== "utility") {
     return "category must be marketing or utility";
   }
-  if (typeof text !== "string" || text.trim() === "") {
-    return "body must be a non-empty string";
-  }
-  if (placeholders(text).length === 0) {
-    return "body needs at least one {{n}} parameter";
-  }
+  if (typeof text !== "string") return BODY_REFUSALS.empty;
+  const problem = templateBodyProblem(text);
+  if (problem) return BODY_REFUSALS[problem];
+
   const params = parseParams(body.params, text);
   if (typeof params === "string") return params;
   return {
@@ -96,6 +96,13 @@ export function parseTemplateFields(body: Record<string, unknown>):
     params,
   };
 }
+
+/** Why a template was not registered. `detail` is Meta's own explanation. */
+export type TemplateRefusal = {
+  error: string;
+  code: "name_taken" | "no_channel_account" | "meta_refused";
+  detail?: string;
+};
 
 const STATUSES: TemplateStatus[] = [
   "pending",
@@ -134,8 +141,8 @@ export const TemplateService = {
   },
 
   /**
-   * Stores the template and registers it with Meta. The Graph call needs an
-   * active number with a WABA id and a token; `error` names why it was refused.
+   * Registers the template with Meta, then stores it. The Graph call needs an
+   * active number with a WABA id and a token.
    */
   async create(
     tenantId: string,
@@ -147,16 +154,28 @@ export const TemplateService = {
       params: ParamBinding[];
     },
     userId: string | null,
-  ): Promise<MessageTemplate | { error: string }> {
+  ): Promise<MessageTemplate | TemplateRefusal> {
     const account = await ChannelAccountService.getDefaultForTenant(tenantId);
-    if (!account) return { error: "no_channel_account" };
+    if (!account)
+      return { error: "no_channel_account", code: "no_channel_account" };
+
+    const namesake = await db
+      .selectFrom("message_templates")
+      .select("id")
+      .where(tenantScope(tenantId))
+      .where("name", "=", fields.name)
+      .where("language", "=", fields.language)
+      .executeTakeFirst();
+    if (namesake) return { error: "name_taken", code: "name_taken" };
+
     const registered = await createMessageTemplate(account, {
       name: fields.name,
       language: fields.language,
       category: fields.category,
       body: fields.body,
+      samples: sampleValues(fields.params),
     });
-    if ("error" in registered) return { error: registered.error };
+    if ("error" in registered) return registered;
 
     const now = Date.now();
     const status = (STATUSES as string[]).includes(

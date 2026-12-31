@@ -220,14 +220,16 @@ describe("conversation assignment", () => {
   });
 
   describe("deactivating an agent", () => {
-    const setStatus = (userId: string) =>
-      request("PATCH", `/api/admin/users/${userId}/status`, admin);
+    const setActive = (userId: string, isActive: boolean) =>
+      request("PATCH", `/api/admin/users/${userId}/status`, admin, {
+        is_active: isActive,
+      });
 
     it("clears their conversations so another agent can take them", async () => {
       const agent = await newAgent();
       await takeover(agent.auth);
 
-      const response = await setStatus(agent.userId);
+      const response = await setActive(agent.userId, false);
       expect(response.status).toBe(200);
       expect(await assignedAgent()).toBeNull();
 
@@ -239,9 +241,9 @@ describe("conversation assignment", () => {
     it("does not return them when the account is turned back on", async () => {
       const agent = await newAgent();
       await takeover(agent.auth);
-      await setStatus(agent.userId);
+      await setActive(agent.userId, false);
 
-      const response = await setStatus(agent.userId);
+      const response = await setActive(agent.userId, true);
 
       expect(response.status).toBe(200);
       expect(await assignedAgent()).toBeNull();
@@ -252,7 +254,7 @@ describe("conversation assignment", () => {
       const kept = await newAgent();
       await takeover(kept.auth);
 
-      await setStatus(gone.userId);
+      await setActive(gone.userId, false);
 
       expect(await assignedAgent()).toBe(kept.userId);
     });

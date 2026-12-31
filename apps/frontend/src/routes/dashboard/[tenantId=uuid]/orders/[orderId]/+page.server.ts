@@ -1,24 +1,15 @@
 import type { OrderDetail, PaymentMethod } from "@vendeya/types";
+import { readApi } from "#lib/server/read-api.js";
 import type { PageServerLoad } from "./$types";
 
-export const load: PageServerLoad = async ({ params, cookies, fetch }) => {
-  const sessionToken = cookies.get("session");
-  if (!sessionToken) {
-    return { order: null, methods: [] };
-  }
-  const headers = { cookie: `session=${sessionToken}` };
+export const load: PageServerLoad = async ({ params, fetch }) => {
+  const [order, methods] = await Promise.all([
+    readApi<OrderDetail>(
+      fetch,
+      `/api/orders/${encodeURIComponent(params.orderId)}`,
+    ),
+    readApi<PaymentMethod[]>(fetch, "/api/payment-methods"),
+  ]);
 
-  try {
-    const [orderRes, methodsRes] = await Promise.all([
-      fetch(`/api/orders/${params.orderId}`, { headers }),
-      fetch("/api/payment-methods", { headers }),
-    ]);
-    const order = orderRes.ok ? await orderRes.json<OrderDetail>() : null;
-    const methods = methodsRes.ok
-      ? (await methodsRes.json<PaymentMethod[]>()).filter((m) => m.is_active)
-      : [];
-    return { order, methods };
-  } catch {
-    return { order: null, methods: [] };
-  }
+  return { order, methods: methods.filter((method) => method.is_active) };
 };

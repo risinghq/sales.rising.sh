@@ -1,35 +1,29 @@
-import type { OrderMetrics, OrderSummary } from "@vendeya/types";
+import {
+  ORDER_QUEUES,
+  type OrderMetrics,
+  type OrderPage,
+} from "@vendeya/types";
+import { apiParams, listQuery, PAGE_SIZE } from "#lib/server/list-query.js";
+import { readApi } from "#lib/server/read-api.js";
 import type { PageServerLoad } from "./$types";
 
-export const load: PageServerLoad = async ({ url, cookies, fetch }) => {
-  const sessionToken = cookies.get("session");
-  if (!sessionToken) {
-    return { orders: [], metrics: null };
-  }
+export const load: PageServerLoad = async ({ url, fetch }) => {
+  // A queue it cannot read falls back to all orders.
+  const asked = url.searchParams.get("queue");
+  const queue = ORDER_QUEUES.find((known) => known === asked) ?? null;
+  const view = { ...listQuery(url.searchParams), queue };
 
-  const params = new URLSearchParams();
-  for (const key of ["status", "startDate", "endDate"]) {
-    const value = url.searchParams.get(key);
-    if (value) params.append(key, value);
-  }
+  const params = apiParams(view);
+  if (queue) params.set("queue", queue);
 
-  try {
-    const [ordersRes, metricsRes] = await Promise.all([
-      fetch(`/api/orders?${params.toString()}`, {
-        headers: { cookie: `session=${sessionToken}` },
-      }),
-      fetch("/api/orders/metrics", {
-        headers: { cookie: `session=${sessionToken}` },
-      }),
-    ]);
+  const [{ orders, total }, counts] = await Promise.all([
+    readApi<OrderPage>(fetch, `/api/orders?${params}`),
+    // The list is of use without the numbers beside its queues.
+    readApi<OrderMetrics>(fetch, "/api/orders/metrics").then(
+      ({ byQueue }) => byQueue,
+      () => null,
+    ),
+  ]);
 
-    const orders = ordersRes.ok ? await ordersRes.json<OrderSummary[]>() : [];
-    const metrics = metricsRes.ok
-      ? await metricsRes.json<OrderMetrics>()
-      : null;
-
-    return { orders, metrics };
-  } catch {
-    return { orders: [], metrics: null };
-  }
+  return { orders, total, counts, view, pageSize: PAGE_SIZE };
 };

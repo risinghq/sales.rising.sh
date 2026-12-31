@@ -1,4 +1,5 @@
 import { newId } from "@vendeya/utils";
+import { sql } from "kysely";
 import type { ConversationRef } from "@vendeya/types";
 import { createLogger } from "../lib/logger.ts";
 import { db, tenantScope } from "../db/index.ts";
@@ -63,15 +64,33 @@ async function _trackLLMCallAsync(data: LLMCallData): Promise<void> {
     .execute();
 }
 
-/** The business's model calls, newest first, each with its customer's name. */
-export async function getRecentLLMCalls(
+/**
+ * One page of the business's model calls, newest first, each with its
+ * customer's name, and how many calls there are in all.
+ */
+export async function listLLMCalls(
   tenantId: string,
-  limit: number = 50,
-  offset: number = 0,
+  page: { status?: "success" | "error"; limit: number; offset: number },
 ) {
-  return await db
+  const matching = db
     .selectFrom("llm_calls as l")
+    .where(tenantScope(tenantId, "l.tenant_id"))
+    .$if(page.status !== undefined, (q) =>
+      q.where("l.status", "=", page.status!),
+    );
+
+  const { total } = await matching
+    .select((eb) => eb.fn.countAll<number>().as("total"))
+    .executeTakeFirstOrThrow();
+
+  const calls = await matching
+    .innerJoin("channel_accounts as a", (join) =>
+      join
+        .onRef("a.id", "=", "l.channel_account_id")
+        .onRef("a.tenant_id", "=", "l.tenant_id"),
+    )
     .selectAll("l")
+    .select(sql<0 | 1>`a.channel_type = 'simulator'`.as("is_simulation"))
     .select((eb) =>
       eb
         .selectFrom("customers as c")
@@ -81,10 +100,11 @@ export async function getRecentLLMCalls(
         .limit(1)
         .as("customer_name"),
     )
-    .where(tenantScope(tenantId, "l.tenant_id"))
     .orderBy("l.created_at", "desc")
     .orderBy("l.id", "desc")
-    .limit(limit)
-    .offset(offset)
+    .limit(page.limit)
+    .offset(page.offset)
     .execute();
+
+  return { calls, total };
 }

@@ -274,11 +274,11 @@ describe("a TAYPI pay link", () => {
 
     it("refuses keys TAYPI rejects and stores nothing", async () => {
       globalThis.fetch = fakeTaypi(sent, paid, 401);
-      const refused = await json<{ reason: string }>(
+      const refused = await json<{ code: string }>(
         await call("PUT", "/api/admin/taypi", FORM),
         400,
       );
-      expect(refused.reason).toBe("taypi_rejected_keys");
+      expect(refused.code).toBe("taypi_rejected_keys");
       expect(await taypiKeys(tenantId)).toBeNull();
     });
 
@@ -309,11 +309,11 @@ describe("a TAYPI pay link", () => {
   describe("for staff", () => {
     it("asks the business to connect TAYPI first", async () => {
       const order = await takeOrder();
-      const refused = await json<{ reason: string }>(
+      const refused = await json<{ code: string }>(
         await call("POST", `/api/orders/${order.id}/taypi-link`),
         400,
       );
-      expect(refused.reason).toBe("not_connected");
+      expect(refused.code).toBe("not_connected");
       expect(sent).toHaveLength(0);
     });
 
@@ -353,11 +353,11 @@ describe("a TAYPI pay link", () => {
     it("refuses a balance over TAYPI's S/ 500 limit", async () => {
       await saveTaypiKeys(tenantId, KEYS);
       const order = await takeOrder(11);
-      const refused = await json<{ reason: string }>(
+      const refused = await json<{ code: string }>(
         await call("POST", `/api/orders/${order.id}/taypi-link`),
         400,
       );
-      expect(refused.reason).toBe("above_maximum");
+      expect(refused.code).toBe("above_maximum");
     });
   });
 

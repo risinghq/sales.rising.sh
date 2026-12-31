@@ -1,9 +1,11 @@
 import {
+  ORDER_QUEUES,
   ORDER_STATUSES,
   paymentState,
   type ConversationRef,
   type OrderDetail,
   type OrderMetrics,
+  type OrderQueue,
   type OrderStatus,
   type OrderSummary,
   type ShipmentSummary,
@@ -14,7 +16,10 @@ import { withoutTenantScope } from "../../db/index.ts";
 
 export type OrderFilters = {
   status?: OrderStatus;
+  queue?: OrderQueue;
   customerId?: string;
+  /** Part of the customer's name or phone, or the order's number. */
+  search?: string;
   /** Inclusive bounds on `created_at`, in ms. */
   startMs?: number;
   endMs?: number;
@@ -57,6 +62,35 @@ function paidCents(eb: ExpressionBuilder<any, any>) {
     .where("pay.status", "=", "confirmed");
 }
 
+/** Whether the order `o` waits in `queue`. */
+function waitsIn(eb: ExpressionBuilder<any, any>, queue: OrderQueue) {
+  switch (queue) {
+    case "confirm":
+      return eb("o.status", "=", "pending");
+    case "dispatch":
+      return eb("o.status", "in", ["confirmed", "packed"]);
+    case "collect":
+      return eb.and([
+        eb("o.status", "!=", "cancelled"),
+        eb("o.total_cents", ">", paidCents(eb)),
+      ]);
+  }
+}
+
+/**
+ * Whether the order `o` answers `search`. People type a number as `#1058` and
+ * a phone in groups, so both are compared by their digits.
+ */
+function answers(eb: ExpressionBuilder<any, any>, search: string) {
+  const digits = /^[#+\d\s-]+$/.test(search) ? search.replace(/\D/g, "") : "";
+  if (!digits) return eb("cu.name", "like", `%${search}%`);
+
+  return eb.or([
+    eb("o.number", "=", Number(digits)),
+    eb("cu.phone", "like", `%${digits}%`),
+  ]);
+}
+
 /** Orders with their buyer in `tenantId`, narrowed to `agentId`'s when set. */
 function scopedOrders(tenantId: string, agentId: string | null) {
   return db
@@ -70,8 +104,28 @@ function scopedOrders(tenantId: string, agentId: string | null) {
     .$if(agentId !== null, (q) => q.where((eb) => agentOrders(eb, agentId!)));
 }
 
-function summaries(tenantId: string, agentId: string | null) {
+/** The scoped orders that match every filter given. */
+function matchingOrders(
+  tenantId: string,
+  filters: OrderFilters,
+  agentId: string | null,
+) {
+  const { status, queue, customerId, startMs, endMs } = filters;
+  const search = filters.search?.trim();
+
   return scopedOrders(tenantId, agentId)
+    .$if(status !== undefined, (q) => q.where("o.status", "=", status!))
+    .$if(queue !== undefined, (q) => q.where((eb) => waitsIn(eb, queue!)))
+    .$if(customerId !== undefined, (q) =>
+      q.where("o.customer_id", "=", customerId!),
+    )
+    .$if(Boolean(search), (q) => q.where((eb) => answers(eb, search!)))
+    .$if(startMs !== undefined, (q) => q.where("o.created_at", ">=", startMs!))
+    .$if(endMs !== undefined, (q) => q.where("o.created_at", "<=", endMs!));
+}
+
+function summaries(orders: ReturnType<typeof scopedOrders>) {
+  return orders
     .selectAll("o")
     .select((eb) => [
       "cu.name as customer_name",
@@ -100,19 +154,7 @@ export const OrderReads = {
     filters: OrderFilters,
     agentId: string | null = null,
   ): Promise<OrderSummary[]> => {
-    const rows = await summaries(tenantId, agentId)
-      .$if(filters.status !== undefined, (q) =>
-        q.where("o.status", "=", filters.status!),
-      )
-      .$if(filters.customerId !== undefined, (q) =>
-        q.where("o.customer_id", "=", filters.customerId!),
-      )
-      .$if(filters.startMs !== undefined, (q) =>
-        q.where("o.created_at", ">=", filters.startMs!),
-      )
-      .$if(filters.endMs !== undefined, (q) =>
-        q.where("o.created_at", "<=", filters.endMs!),
-      )
+    const rows = await summaries(matchingOrders(tenantId, filters, agentId))
       .orderBy("o.id", "desc")
       .$if(filters.limit !== undefined, (q) =>
         q.limit(filters.limit!).offset(filters.offset ?? 0),
@@ -121,14 +163,27 @@ export const OrderReads = {
     return rows.map(withPaymentState) as OrderSummary[];
   },
 
+  /** How many orders `list` finds without its `limit` and `offset`. */
+  count: async (
+    tenantId: string,
+    filters: OrderFilters,
+    agentId: string | null = null,
+  ): Promise<number> => {
+    const { total } = await matchingOrders(tenantId, filters, agentId)
+      .select((eb) => eb.fn.countAll<number>().as("total"))
+      .executeTakeFirstOrThrow();
+    return total;
+  },
+
   /**
-   * Shipments of orders in `statuses`, newest order first. A pickup order has
-   * no shipment, so it is not listed. `agentId` narrows to a sales agent's
-   * orders.
+   * Shipments of orders in `statuses`: `oldest` order first, for work that
+   * waits, or `latest` delivery first. A pickup order has no shipment, so it is
+   * not listed. `agentId` narrows to a sales agent's orders.
    */
   shipments: async (
     tenantId: string,
     statuses: readonly OrderStatus[],
+    sort: "oldest" | "latest",
     limit: number,
     agentId: string | null = null,
   ): Promise<ShipmentSummary[]> => {
@@ -162,7 +217,10 @@ export const OrderReads = {
         paidCents(eb).as("paid_cents"),
       ])
       .where("o.status", "in", [...statuses])
-      .orderBy("o.id", "desc")
+      .$if(sort === "latest", (query) =>
+        query.orderBy("s.delivered_at", "desc"),
+      )
+      .orderBy("o.id", sort === "oldest" ? "asc" : "desc")
       .limit(limit)
       .execute();
     return rows.map(withPaymentState) as ShipmentSummary[];
@@ -174,7 +232,7 @@ export const OrderReads = {
     id: string,
     agentId: string | null = null,
   ): Promise<OrderDetail | null> => {
-    const row = await summaries(tenantId, agentId)
+    const row = await summaries(scopedOrders(tenantId, agentId))
       .where("o.id", "=", id)
       .executeTakeFirst();
     if (!row) return null;
@@ -279,7 +337,7 @@ export const OrderReads = {
     ref: ConversationRef,
     agentId: string | null = null,
   ): Promise<OrderSummary | null> => {
-    const row = await summaries(ref.tenantId, agentId)
+    const row = await summaries(scopedOrders(ref.tenantId, agentId))
       .where("o.channel_account_id", "=", ref.channelAccountId)
       .where("cu.phone", "=", ref.phoneNumber)
       .orderBy("o.id", "desc")
@@ -312,6 +370,16 @@ export const OrderReads = {
           sql<number>`coalesce(sum(case when o.status != 'cancelled' then max(o.total_cents - (${paidCents(eb)}), 0) end), 0)`.as(
             "outstanding",
           ),
+          ...ORDER_QUEUES.map((queue) =>
+            eb.fn
+              .coalesce(
+                eb.fn.sum<number>(
+                  eb.case().when(waitsIn(eb, queue)).then(1).else(0).end(),
+                ),
+                eb.lit(0),
+              )
+              .as(queue),
+          ),
         ])
         .executeTakeFirstOrThrow(),
     ]);
@@ -321,8 +389,13 @@ export const OrderReads = {
     ) as Record<OrderStatus, number>;
     for (const { status, n } of counts) byStatus[status] = n;
 
+    const byQueue = Object.fromEntries(
+      ORDER_QUEUES.map((queue) => [queue, totals[queue]]),
+    ) as Record<OrderQueue, number>;
+
     return {
       byStatus,
+      byQueue,
       deliveredCents: totals.delivered,
       deliveredCentsLast30Days: totals.recent,
       outstandingCents: totals.outstanding,

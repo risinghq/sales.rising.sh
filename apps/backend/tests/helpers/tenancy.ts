@@ -145,6 +145,19 @@ export async function insertConversation(
 }
 
 /** An active tenant with no number. Returns its id. */
+/** A customer's message at `at`, without the turn that would answer it. */
+export async function insertInbound(
+  ref: ConversationRef,
+  at: number,
+): Promise<void> {
+  await run(
+    `INSERT INTO messages
+       (id, tenant_id, channel_account_id, phone_number, direction, type, content, created_at)
+     VALUES (?, ?, ?, ?, 'inbound', 'text', 'hola', ?)`,
+    [newId(), ref.tenantId, ref.channelAccountId, ref.phoneNumber, at],
+  );
+}
+
 export async function insertTenant(name = "Test Business"): Promise<string> {
   const tenantId = newId();
   await run("INSERT INTO tenants (id, name, status) VALUES (?, ?, 'active')", [

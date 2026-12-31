@@ -1,8 +1,8 @@
 <script lang="ts">
 import type { HistoryEntry } from "@vendeya/types";
-import Banner from "#lib/components/ui/banner.svelte";
-import Button from "#lib/components/ui/button.svelte";
-import EmptyState from "#lib/components/ui/empty-state.svelte";
+import { Button } from "@risinghq/ui/svelte/button";
+import { EmptyState } from "@risinghq/ui/svelte/elements";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { fetchApi } from "#lib/utils/api.js";
 import type { HistoryPlace } from "#lib/utils/history.js";
 import HistoryList from "./history-list.svelte";
@@ -10,53 +10,55 @@ import HistoryList from "./history-list.svelte";
 /** The page size the history routes answer by default. */
 const PAGE = 50;
 
-let { endpoint, place }: { endpoint: string; place: HistoryPlace } = $props();
+type Props = {
+  /** The first page, read with the page itself. */
+  latest: HistoryEntry[];
+  endpoint: string;
+  place: HistoryPlace;
+};
 
-let entries = $state<HistoryEntry[]>([]);
-let loading = $state(true);
-let failed = $state(false);
-let more = $state(false);
+let { latest, endpoint, place }: Props = $props();
 
-async function load(offset: number) {
-  loading = true;
-  failed = false;
+let entries = $derived(latest);
+let hasMore = $derived(latest.length === PAGE);
+
+async function showMore() {
   try {
-    const page = await fetchApi<{ entries: HistoryEntry[] }>(endpoint, {
-      params: { limit: String(PAGE), offset: String(offset) },
+    const older = await fetchApi<{ entries: HistoryEntry[] }>(endpoint, {
+      params: { limit: String(PAGE), offset: String(entries.length) },
     });
-    entries = offset === 0 ? page.entries : [...entries, ...page.entries];
-    more = page.entries.length === PAGE;
+
+    // An action recorded meanwhile moves the pages, so one entry comes twice.
+    const shown = new Set(entries.map((entry) => entry.id));
+    entries = [
+      ...entries,
+      ...older.entries.filter((entry) => !shown.has(entry.id)),
+    ];
+    hasMore = older.entries.length === PAGE;
   } catch {
-    failed = true;
-  } finally {
-    loading = false;
+    toast.error("No se pudo cargar el resto. Inténtalo de nuevo.");
   }
 }
-
-$effect(() => {
-  load(0);
-});
 </script>
-
-{#if failed}
-	<Banner tone="danger" title="No se pudo cargar el historial" class="mb-4">
-		{#snippet action()}
-			<Button variant="secondary" onclick={() => load(entries.length)}>Reintentar</Button>
-		{/snippet}
-	</Banner>
-{/if}
 
 {#if entries.length > 0}
 	<HistoryList {entries} {place} />
-	{#if more}
-		<div class="mt-4 flex justify-center">
-			<Button variant="secondary" onclick={() => load(entries.length)} disabled={loading}>
-				{loading ? "Cargando…" : "Ver más"}
-			</Button>
+	{#if hasMore}
+		<div class="more">
+			<Button onclick={showMore}>Ver más</Button>
 		</div>
 	{/if}
-{:else if loading}
-	<p class="py-10 text-center text-base text-fg-muted">Cargando…</p>
-{:else if !failed}
-	<EmptyState title="Todavía no hay historial" description="Aquí aparece lo que el equipo cambia, en orden." />
+{:else}
+	<EmptyState
+		title="Todavía no hay historial"
+		description="Aquí aparece lo que cambia el equipo, en orden."
+	/>
 {/if}
+
+<style>
+	.more {
+		display: flex;
+		justify-content: center;
+		margin-block-start: var(--space-6);
+	}
+</style>

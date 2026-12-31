@@ -1,293 +1,192 @@
 <script lang="ts">
 import type { ProductImage, ProductVariant } from "@vendeya/types";
-import { toast } from "#lib/state/toast.svelte.js";
-import { fetchApi } from "#lib/utils/api.js";
+import { Button } from "@risinghq/ui/svelte/button";
+import { Badge } from "@risinghq/ui/svelte/elements";
+import { toast } from "@risinghq/ui/svelte/toast";
+import { invalidateAll } from "$app/navigation";
+import RecordSection from "#lib/components/shared/record-section.svelte";
 import { hasPart, sharedParts } from "#lib/catalog/variant-parts.js";
-import Badge from "#lib/components/ui/badge.svelte";
-import Button from "#lib/components/ui/button.svelte";
-import Modal from "#lib/components/ui/modal.svelte";
-import SectionShell from "#lib/components/ui/section-shell.svelte";
-
-/** Matches MAX_PRODUCT_IMAGES in the backend's catalog images domain. */
-const MAX_IMAGES = 10;
+import { ApiError, fetchApi } from "#lib/utils/api.js";
+import PhotoDialog from "./photo-dialog.svelte";
 
 type Props = {
   productId: string;
   images: ProductImage[];
-  /** The product's variants, which a photo can be tagged with. */
+  /** The product's variants, which a photo can be of. */
   variants: ProductVariant[];
   canEdit: boolean;
 };
 
-let { productId, images: initial, variants, canEdit }: Props = $props();
+let { productId, images, variants, canEdit }: Props = $props();
 
-let saved = $state<ProductImage[] | null>(null);
-let images = $derived(saved ?? initial);
-let busy = $state(false);
-let picker = $state<HTMLInputElement | null>(null);
+/** Matches MAX_PRODUCT_IMAGES in the backend's catalog images domain. */
+const MAX_IMAGES = 10;
 
-function failure(error: unknown, fallback: string): string {
-  return error instanceof Error ? error.message : fallback;
-}
+const UPLOAD_PROBLEMS: Record<number, string> = {
+  400: "no es una imagen",
+  413: "pesa más de 10 MB",
+};
 
-async function upload(files: FileList | null) {
-  if (!files || files.length === 0) return;
-  const room = MAX_IMAGES - images.length;
-  const chosen = Array.from(files).slice(0, room);
-  if (chosen.length < files.length) {
-    toast.error(`Un producto lleva hasta ${MAX_IMAGES} fotos`);
-  }
+let picker = $state<HTMLInputElement>();
+let opened = $state.raw<ProductImage | undefined>();
+let isOpen = $state(false);
+let isUploading = $state(false);
 
-  busy = true;
-  let added = images;
-  try {
-    for (const file of chosen) {
-      const body = new FormData();
-      body.append("image", file);
-      const image = await fetchApi<ProductImage>(
-        `/api/catalog/products/${productId}/images`,
-        { method: "POST", body },
-      );
-      added = [...added, image];
-      saved = added;
-    }
-  } catch (error) {
-    toast.error(failure(error, "No se pudo subir la foto"));
-  } finally {
-    busy = false;
-    if (picker) picker.value = "";
-  }
-}
+const parts = $derived(sharedParts(variants.map(({ name }) => name)));
 
-async function makeCover(image: ProductImage) {
-  const ids = [
-    image.id,
-    ...images.filter((i) => i.id !== image.id).map((i) => i.id),
-  ];
-  busy = true;
-  try {
-    saved = await fetchApi<ProductImage[]>(
-      `/api/catalog/products/${productId}/images/order`,
-      {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids }),
-      },
-    );
-  } catch (error) {
-    toast.error(failure(error, "No se pudo cambiar la portada"));
-  } finally {
-    busy = false;
-  }
-}
+/** What the photo shows: an option such as "Rojo", one variant, or a count. */
+function subjectOf({ variant_ids }: ProductImage): string {
+  if (variant_ids.length === 0) return "Todas las variantes";
 
-let parts = $derived(sharedParts(variants.map((v) => v.name)));
-let variantName = $derived(
-  new Map(variants.map((v) => [v.id, v.name ?? v.sku])),
-);
+  const shown = variants.filter(({ id }) => variant_ids.includes(id));
+  if (shown.length === 1) return shown[0]!.name ?? shown[0]!.sku;
 
-/** What the photo's badge says: the option it shows, a variant, or a count. */
-function tagLabel(image: ProductImage): string | null {
-  const ids = image.variant_ids;
-  if (ids.length === 0) return null;
-  if (ids.length === 1) return variantName.get(ids[0]!) ?? "1 variante";
-  const part = parts.find((p) => {
-    const group = variants.filter((v) => hasPart(v.name, p));
+  const option = parts.find((part) => {
+    const group = variants.filter(({ name }) => hasPart(name, part));
     return (
-      group.length === ids.length && group.every((v) => ids.includes(v.id))
+      group.length === shown.length &&
+      group.every((variant) => shown.includes(variant))
     );
   });
-  return part ?? `${ids.length} variantes`;
+  return option ?? `${shown.length} variantes`;
 }
 
-let tagging = $state<ProductImage | null>(null);
-let tagOpen = $state(false);
-let chosen = $state<string[]>([]);
-
-function openTags(image: ProductImage) {
-  tagging = image;
-  chosen = [...image.variant_ids];
-  tagOpen = true;
+async function uploadOne(file: File) {
+  const body = new FormData();
+  body.append("image", file);
+  await fetchApi(`/api/catalog/products/${productId}/images`, {
+    method: "POST",
+    body,
+  });
 }
 
-function partState(part: string): "all" | "some" | "none" {
-  const group = variants.filter((v) => hasPart(v.name, part));
-  const picked = group.filter((v) => chosen.includes(v.id)).length;
-  return picked === group.length ? "all" : picked > 0 ? "some" : "none";
-}
+async function upload(input: HTMLInputElement) {
+  const files = [...(input.files ?? [])];
+  input.value = "";
+  if (files.length === 0) return;
 
-function togglePart(part: string) {
-  const group = variants.filter((v) => hasPart(v.name, part)).map((v) => v.id);
-  chosen =
-    partState(part) === "all"
-      ? chosen.filter((id) => !group.includes(id))
-      : [...new Set([...chosen, ...group])];
-}
+  const room = MAX_IMAGES - images.length;
+  if (files.length > room)
+    toast.error(`Un producto lleva hasta ${MAX_IMAGES} fotos`);
 
-function toggleVariant(id: string, on: boolean) {
-  chosen = on ? [...chosen, id] : chosen.filter((v) => v !== id);
-}
-
-async function saveTags() {
-  if (!tagging) return;
-  busy = true;
-  try {
-    const image = await fetchApi<ProductImage>(
-      `/api/catalog/images/${tagging.id}/variants`,
-      {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ variant_ids: chosen }),
-      },
-    );
-    saved = images.map((i) => (i.id === image.id ? image : i));
-    tagOpen = false;
-  } catch (error) {
-    toast.error(failure(error, "No se pudieron guardar las variantes"));
-  } finally {
-    busy = false;
+  isUploading = true;
+  // In order, so the photos keep the order they were chosen in. One that is
+  // refused does not stop the rest.
+  for (const file of files.slice(0, room)) {
+    try {
+      await uploadOne(file);
+    } catch (error) {
+      const problem =
+        error instanceof ApiError ? UPLOAD_PROBLEMS[error.status] : undefined;
+      toast.error(`${file.name} ${problem ?? "no se pudo subir"}`);
+    }
   }
+  await invalidateAll();
+  isUploading = false;
 }
 
-async function remove(image: ProductImage) {
-  busy = true;
-  try {
-    await fetchApi(`/api/catalog/images/${image.id}`, { method: "DELETE" });
-    saved = images.filter((i) => i.id !== image.id);
-  } catch (error) {
-    toast.error(failure(error, "No se pudo eliminar la foto"));
-  } finally {
-    busy = false;
-  }
+function open(image: ProductImage) {
+  opened = image;
+  isOpen = true;
 }
 </script>
 
-<SectionShell
-  title="Fotos"
-  description="La primera es la portada: es la que ve el cliente en la lista y en WhatsApp."
->
-  {#snippet action()}
-    {#if canEdit}
-      <input
-        bind:this={picker}
-        type="file"
-        accept="image/*"
-        multiple
-        class="hidden"
-        onchange={(event) => upload(event.currentTarget.files)}
-      />
-      <Button
-        size="sm"
-        variant="secondary"
-        disabled={busy || images.length >= MAX_IMAGES}
-        onclick={() => picker?.click()}
-      >
-        {busy ? "Subiendo…" : "Subir fotos"}
-      </Button>
-    {/if}
-  {/snippet}
+<RecordSection title="Fotos" summary={images.length > 0 ? `${images.length} de ${MAX_IMAGES}` : undefined}>
+	{#if images.length > 0}
+		<ul>
+			{#each images as image, index (image.id)}
+				<li>
+					{#if canEdit}
+						<button type="button" aria-label="Foto {index + 1}: {subjectOf(image)}" onclick={() => open(image)}>
+							<img src={image.url} alt="" loading="lazy" />
+						</button>
+					{:else}
+						<img src={image.url} alt="Foto {index + 1}" loading="lazy" />
+					{/if}
+					{#if index === 0}<span class="cover"><Badge>Portada</Badge></span>{/if}
+					{#if variants.length > 1}<p>{subjectOf(image)}</p>{/if}
+				</li>
+			{/each}
+		</ul>
+	{:else}
+		<p>Sin fotos. La primera que subas será la portada, la que ve el cliente en WhatsApp.</p>
+	{/if}
 
-  {#if images.length > 0}
-    <ul class="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 md:grid-cols-4">
-      {#each images as image, index (image.id)}
-        <li class="group overflow-hidden rounded-md border border-border-subtle">
-          <div class="relative aspect-square bg-sunken">
-            <img src={image.url} alt="" class="size-full object-cover" loading="lazy" />
-            {#if index === 0}
-              <Badge class="absolute top-2 left-2">Portada</Badge>
-            {/if}
-          </div>
-          {#if variants.length > 1}
-            {@const label = tagLabel(image) ?? "Todas las variantes"}
-            {#if canEdit}
-              <button
-                type="button"
-                class="flex w-full items-center justify-between gap-2 border-b border-border-subtle px-2 py-1.5 text-left text-sm text-fg hover:bg-sunken"
-                title="Qué variantes muestra esta foto"
-                disabled={busy}
-                onclick={() => openTags(image)}
-              >
-                <span class="truncate">{label}</span>
-                <span class="shrink-0 text-fg-muted">Cambiar</span>
-              </button>
-            {:else}
-              <p class="truncate border-b border-border-subtle px-2 py-1.5 text-sm text-fg">{label}</p>
-            {/if}
-          {/if}
-          {#if canEdit}
-            <div class="flex justify-between gap-2 px-2 py-1.5 text-sm">
-              {#if index > 0}
-                <button
-                  type="button"
-                  class="text-fg-muted hover:text-fg"
-                  disabled={busy}
-                  onclick={() => makeCover(image)}
-                >
-                  Hacer portada
-                </button>
-              {:else}
-                <span></span>
-              {/if}
-              <button
-                type="button"
-                class="text-fg-muted hover:text-danger-text"
-                disabled={busy}
-                onclick={() => remove(image)}
-              >
-                Eliminar
-              </button>
-            </div>
-          {/if}
-        </li>
-      {/each}
-    </ul>
-  {:else}
-    <p class="px-4 py-3 text-sm text-fg-muted">
-      Sin fotos. Sube hasta {MAX_IMAGES}; se ajustan a 1024 px.
-    </p>
-  {/if}
-</SectionShell>
+	{#if canEdit && images.length < MAX_IMAGES}
+		<div class="actions">
+			<input bind:this={picker} type="file" accept="image/*" multiple hidden onchange={(event) => upload(event.currentTarget)} />
+			<Button size="sm" pending={isUploading} pendingLabel="Subiendo" onclick={() => picker?.click()}>Subir fotos</Button>
+		</div>
+	{/if}
+</RecordSection>
 
-<Modal
-  bind:open={tagOpen}
-  title="¿Qué variantes muestra esta foto?"
-  subtitle="El asistente la envía cuando el cliente pregunta por esas variantes. Sin ninguna marcada, la foto es del producto entero y va con todas."
-  onClose={() => (tagOpen = false)}
->
-  {#if parts.length > 0}
-    <div class="mb-3 flex flex-wrap gap-1.5">
-      {#each parts as part (part)}
-        {@const state = partState(part)}
-        <button
-          type="button"
-          class="rounded-full border px-2.5 py-0.5 text-sm {state === 'all'
-            ? 'border-border-strong bg-sunken text-fg'
-            : 'border-border text-fg-muted hover:text-fg'}"
-          aria-pressed={state === "all" ? "true" : state === "some" ? "mixed" : "false"}
-          onclick={() => togglePart(part)}
-        >
-          {part}
-        </button>
-      {/each}
-    </div>
-  {/if}
-  <ul class="flex max-h-64 flex-col gap-1 overflow-y-auto">
-    {#each variants as variant (variant.id)}
-      <li>
-        <label class="flex items-center gap-2 text-base text-fg">
-          <input
-            type="checkbox"
-            checked={chosen.includes(variant.id)}
-            onchange={(event) => toggleVariant(variant.id, event.currentTarget.checked)}
-          />
-          {variant.name ?? variant.sku}
-        </label>
-      </li>
-    {/each}
-  </ul>
+{#if opened}
+	<PhotoDialog bind:open={isOpen} {productId} image={opened} {images} {variants} {parts} />
+{/if}
 
-  {#snippet footer()}
-    <Button variant="secondary" onclick={() => (tagOpen = false)} disabled={busy}>Cancelar</Button>
-    <Button onclick={saveTags} disabled={busy}>{busy ? "Guardando…" : "Guardar"}</Button>
-  {/snippet}
-</Modal>
+<style>
+	ul {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+		gap: var(--space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	li {
+		position: relative;
+		min-width: 0;
+	}
+
+	button {
+		display: block;
+		width: 100%;
+		padding: 0;
+		border: 0;
+		border-radius: var(--radius-md);
+		background: none;
+		cursor: pointer;
+
+		&:hover img {
+			opacity: 0.85;
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--focus-ring, var(--accent));
+			outline-offset: 2px;
+		}
+	}
+
+	img {
+		display: block;
+		width: 100%;
+		aspect-ratio: 1;
+		border-radius: var(--radius-md);
+		background: var(--surface-sunken);
+		object-fit: cover;
+	}
+
+	.cover {
+		position: absolute;
+		inset-block-start: var(--space-2);
+		inset-inline-start: var(--space-2);
+		pointer-events: none;
+	}
+
+	p {
+		color: var(--fg-muted);
+		font-size: var(--text-sm);
+	}
+
+	li p {
+		margin-block-start: var(--space-1);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.actions {
+		margin-block-start: var(--space-3);
+	}
+</style>

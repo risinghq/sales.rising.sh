@@ -1,41 +1,40 @@
+@import "@risinghq/ui/theme.css";
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/geist-mono";
-@import "tailwindcss";
-@import "./tokens.css";
-@plugin "@tailwindcss/forms";
+@import "./brand.css";
 
-html {
-  background-color: var(--color-canvas);
-  color: var(--color-fg);
-  font-family: var(--font-sans);
-  font-size: 100%;
-  font-weight: var(--font-weight-normal);
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
+/* The app writes most of its lists, buttons and links as layout, not prose, so
+   they start plain. The layer loses to the kit's parts. */
+@layer base {
+  ul,
+  ol {
+    padding: 0;
+    list-style: none;
+  }
 
-body {
-  font-size: var(--text-base);
-  line-height: var(--text-base--line-height);
-}
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
 
-h1,
-h2,
-h3,
-h4 {
-  font-weight: var(--font-weight-medium);
-  text-wrap: balance;
-}
+  fieldset {
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+  }
 
-::selection {
-  background-color: var(--color-accent-soft);
-}
+  legend {
+    padding: 0;
+  }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 1ms !important;
-    transition-duration: 1ms !important;
+  h1,
+  h2,
+  h3 {
+    font-size: inherit;
+  }
+
+  a {
+    text-decoration: none;
   }
 }

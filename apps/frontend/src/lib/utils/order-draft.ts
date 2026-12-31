@@ -1,4 +1,5 @@
 import { parseCents, type DeliveryZone, type StockRow } from "@vendeya/types";
+import { variantLabel } from "./stock.ts";
 
 /** One line of a new order, its price as typed so an input can bind it. */
 export type DraftLine = {
@@ -6,7 +7,8 @@ export type DraftLine = {
   label: string;
   sku: string;
   price: string;
-  quantity: number;
+  /** Null while its field is empty. */
+  quantity: number | null;
   /** Units the chosen location can still sell. */
   available: number;
 };
@@ -45,17 +47,13 @@ export function emptyDraft(customerId: string | null = null): OrderDraft {
   };
 }
 
-export function variantLabel(row: StockRow): string {
-  return row.variant_name
-    ? `${row.product_name} · ${row.variant_name}`
-    : row.product_name;
-}
-
 /** Adds one unit of `row`, on its existing line when there is one. */
 export function addVariant(lines: DraftLine[], row: StockRow): DraftLine[] {
   if (lines.some((l) => l.variantId === row.variant_id)) {
     return lines.map((l) =>
-      l.variantId === row.variant_id ? { ...l, quantity: l.quantity + 1 } : l,
+      l.variantId === row.variant_id
+        ? { ...l, quantity: (l.quantity ?? 0) + 1 }
+        : l,
     );
   }
   return [
@@ -103,7 +101,7 @@ export function draftTotals(
   for (const line of draft.lines) {
     const price = parseCents(line.price);
     subtotal =
-      price === null || subtotal === null
+      price === null || line.quantity === null || subtotal === null
         ? null
         : subtotal + price * line.quantity;
   }
@@ -126,7 +124,11 @@ export function draftProblems(
   for (const line of draft.lines) {
     if (parseCents(line.price) === null)
       problems.push(`Revisa el precio de ${line.label}`);
-    if (!Number.isInteger(line.quantity) || line.quantity < 1)
+    if (
+      line.quantity === null ||
+      !Number.isInteger(line.quantity) ||
+      line.quantity < 1
+    )
       problems.push(`Revisa la cantidad de ${line.label}`);
     else if (line.quantity > line.available)
       problems.push(

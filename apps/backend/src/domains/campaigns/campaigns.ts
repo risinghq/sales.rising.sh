@@ -5,7 +5,9 @@ import type {
   CampaignSummary,
   ParamBinding,
 } from "@vendeya/types";
+import { needsOrder } from "@vendeya/types";
 import { newId } from "@vendeya/utils";
+import { sql } from "kysely";
 import { db, inOpenTenants, tenantScope } from "../../db/index.ts";
 import { ChannelAccountService } from "../channels/accounts.ts";
 import { createLogger } from "../../lib/logger.ts";
@@ -30,86 +32,137 @@ function rowToCampaign(row: Record<string, unknown>): Campaign {
   } as Campaign;
 }
 
-async function results(
-  tenantId: string,
-  campaign: Campaign,
-): Promise<CampaignResults> {
+const NO_RESULTS: CampaignResults = {
+  targeted: 0,
+  sent: 0,
+  delivered: 0,
+  read: 0,
+  failed: 0,
+  skipped: 0,
+  replied: 0,
+  orders: 0,
+  orders_total_cents: 0,
+};
+
+/** How each campaign's recipients stand, by campaign id. */
+async function recipientCounts(tenantId: string, campaignId?: string) {
+  // Meta accepted a send when its messages row carries Meta's id.
+  const isSent = sql`r.status IN ('sent', 'delivered', 'read') OR m.whatsapp_message_id IS NOT NULL`;
+  const count = (condition: ReturnType<typeof sql>) =>
+    sql<number>`COUNT(CASE WHEN ${condition} THEN 1 END)`;
+
   const rows = await db
     .selectFrom("campaign_recipients as r")
-    .select(["r.status", "r.replied_at", "r.message_id"])
+    .leftJoin("messages as m", (j) =>
+      j
+        .onRef("m.id", "=", "r.message_id")
+        .onRef("m.tenant_id", "=", "r.tenant_id"),
+    )
+    .select([
+      "r.campaign_id",
+      sql<number>`COUNT(*)`.as("targeted"),
+      count(isSent).as("sent"),
+      count(sql`r.status IN ('delivered', 'read')`).as("delivered"),
+      count(sql`r.status = 'read'`).as("read"),
+      count(sql`r.status = 'failed' OR m.status = 'failed'`).as("failed"),
+      count(sql`r.status = 'skipped'`).as("skipped"),
+      count(sql`r.replied_at IS NOT NULL`).as("replied"),
+    ])
     .where("r.tenant_id", "=", tenantId)
-    .where("r.campaign_id", "=", campaign.id)
+    .$if(campaignId !== undefined, (q) =>
+      q.where("r.campaign_id", "=", campaignId!),
+    )
+    .groupBy("r.campaign_id")
     .execute();
 
-  const messageIds = rows
-    .map((r) => r.message_id)
-    .filter((id): id is string => id !== null);
-  const sent = new Map(
-    messageIds.length === 0
-      ? []
-      : (
-          await db
-            .selectFrom("messages")
-            .select(["id", "status"])
-            .where("tenant_id", "=", tenantId)
-            .where("id", "in", messageIds)
-            .where("whatsapp_message_id", "is not", null)
-            .execute()
-        ).map((m) => [m.id, m.status]),
+  return new Map(
+    rows.map(({ campaign_id, ...counts }) => [campaign_id, counts]),
+  );
+}
+
+/** The orders each campaign's recipients filed in the week after its send. */
+async function creditedOrders(tenantId: string, campaignId?: string) {
+  const rows = await db
+    .selectFrom("campaigns as c")
+    .innerJoin("orders as o", (j) =>
+      j
+        .onRef("o.tenant_id", "=", "c.tenant_id")
+        .onRef("o.created_at", ">=", "c.sent_at")
+        .on(
+          sql<boolean>`o.created_at <= c.sent_at + ${ATTRIBUTION_DAYS * DAY_MS}`,
+        ),
+    )
+    .select([
+      "c.id",
+      sql<number>`COUNT(*)`.as("orders"),
+      sql<number>`COALESCE(SUM(o.total_cents), 0)`.as("orders_total_cents"),
+    ])
+    .where("c.tenant_id", "=", tenantId)
+    .$if(campaignId !== undefined, (q) => q.where("c.id", "=", campaignId!))
+    .where((eb) =>
+      eb.exists(
+        eb
+          .selectFrom("campaign_recipients as r")
+          .select("r.id")
+          .whereRef("r.customer_id", "=", "o.customer_id")
+          .whereRef("r.campaign_id", "=", "c.id")
+          .where("r.tenant_id", "=", tenantId)
+          .where("r.status", "<>", "skipped"),
+      ),
+    )
+    .groupBy("c.id")
+    .execute();
+
+  return new Map(rows.map(({ id, ...credit }) => [id, credit]));
+}
+
+async function withResults(
+  tenantId: string,
+  rows: Record<string, unknown>[],
+  campaignId?: string,
+): Promise<CampaignSummary[]> {
+  const [counts, credits] = await Promise.all([
+    recipientCounts(tenantId, campaignId),
+    creditedOrders(tenantId, campaignId),
+  ]);
+
+  return rows.map((row) => {
+    const campaign = rowToCampaign(row);
+    return {
+      ...campaign,
+      template_name: (row.template_name as string | null) ?? undefined,
+      results: {
+        ...NO_RESULTS,
+        ...counts.get(campaign.id),
+        ...credits.get(campaign.id),
+      },
+    };
+  });
+}
+
+/**
+ * Lists the audience as the campaign's recipients. D1 binds at most 100 values
+ * to a statement, so the whole list goes in as one JSON value.
+ */
+async function saveRecipients(
+  tenantId: string,
+  campaignId: string,
+  targets: AudienceTarget[],
+  now: number,
+): Promise<void> {
+  const recipients = JSON.stringify(
+    targets.map((target) => ({ id: newId(), ...target })),
   );
 
-  const empty: CampaignResults = {
-    targeted: 0,
-    sent: 0,
-    delivered: 0,
-    read: 0,
-    failed: 0,
-    skipped: 0,
-    replied: 0,
-    orders: 0,
-    orders_total_cents: 0,
-  };
-  for (const r of rows) {
-    empty.targeted++;
-    // Meta accepted the send when the messages row carries its id.
-    const accepted = r.message_id !== null && sent.has(r.message_id);
-    if (accepted || ["sent", "delivered", "read"].includes(r.status))
-      empty.sent++;
-    if (r.status === "delivered" || r.status === "read") empty.delivered++;
-    if (r.status === "read") empty.read++;
-    if (r.status === "failed" || sent.get(r.message_id!) === "failed")
-      empty.failed++;
-    if (r.status === "skipped") empty.skipped++;
-    if (r.replied_at !== null) empty.replied++;
-  }
-
-  if (campaign.sent_at !== null) {
-    const order = await db
-      .selectFrom("orders as o")
-      .select([
-        (eb) => eb.fn.countAll().as("n"),
-        (eb) =>
-          eb.fn.coalesce(eb.fn.sum("o.total_cents"), eb.val(0)).as("total"),
-      ])
-      .where("o.tenant_id", "=", tenantId)
-      .where("o.created_at", ">=", campaign.sent_at)
-      .where("o.created_at", "<=", campaign.sent_at + ATTRIBUTION_DAYS * DAY_MS)
-      .where((eb) =>
-        eb.exists(
-          eb
-            .selectFrom("campaign_recipients as r")
-            .select("r.id")
-            .whereRef("r.customer_id", "=", "o.customer_id")
-            .where("r.tenant_id", "=", tenantId)
-            .where("r.campaign_id", "=", campaign.id)
-            .where("r.status", "<>", "skipped"),
-        ),
-      )
-      .executeTakeFirst();
-    empty.orders = Number(order?.n ?? 0);
-    empty.orders_total_cents = Number(order?.total ?? 0);
-  }
-  return empty;
+  await sql`
+    INSERT INTO campaign_recipients
+      (id, tenant_id, campaign_id, customer_id, phone_number, created_at)
+    SELECT value ->> 'id', ${tenantId}, ${campaignId},
+      value ->> 'customer_id', value ->> 'phone_number', ${now}
+    FROM json_each(${recipients})
+    WHERE true
+    ON CONFLICT (campaign_id, phone_number) DO NOTHING
+  `.execute(db);
 }
 
 export const CampaignService = {
@@ -127,16 +180,7 @@ export const CampaignService = {
       .orderBy("c.created_at", "desc")
       .limit(200)
       .execute();
-    return Promise.all(
-      rows.map(async (r) => {
-        const campaign = rowToCampaign(r);
-        return {
-          ...campaign,
-          template_name: r.template_name ?? undefined,
-          results: await results(tenantId, campaign),
-        };
-      }),
-    );
+    return withResults(tenantId, rows);
   },
 
   async get(tenantId: string, id: string): Promise<CampaignSummary | null> {
@@ -153,12 +197,8 @@ export const CampaignService = {
       .where("c.id", "=", id)
       .executeTakeFirst();
     if (!row) return null;
-    const campaign = rowToCampaign(row);
-    return {
-      ...campaign,
-      template_name: row.template_name ?? undefined,
-      results: await results(tenantId, campaign),
-    };
+    const [campaign] = await withResults(tenantId, [row], id);
+    return campaign!;
   },
 
   async create(
@@ -177,6 +217,8 @@ export const CampaignService = {
     if (template.status !== "approved") {
       return { error: "template_not_approved" };
     }
+    if (needsOrder(fields.params ?? template.params))
+      return { error: "template_needs_order" };
     const account = await ChannelAccountService.getDefaultForTenant(tenantId);
     if (!account) return { error: "no_channel_account" };
 
@@ -265,22 +307,7 @@ export async function dispatchCampaign(
 
   if (campaign.status === "scheduled") {
     const targets = await resolveAudience(tenantId, campaign.audience, now);
-    await db
-      .insertInto("campaign_recipients")
-      .values(
-        targets.map((t: AudienceTarget) => ({
-          id: newId(),
-          tenant_id: tenantId,
-          campaign_id: campaignId,
-          customer_id: t.customer_id,
-          phone_number: t.phone_number,
-          created_at: now,
-        })),
-      )
-      .onConflict((oc) =>
-        oc.columns(["campaign_id", "phone_number"]).doNothing(),
-      )
-      .execute();
+    await saveRecipients(tenantId, campaignId, targets, now);
     await db
       .updateTable("campaigns")
       .set({ status: "sending", updated_at: now })
@@ -302,14 +329,17 @@ export async function dispatchCampaign(
     .execute();
 
   for (const r of pending) {
-    const customer = r.customer_id
-      ? await db
-          .selectFrom("customers")
-          .select("name")
-          .where(tenantScope(tenantId))
-          .where("id", "=", r.customer_id)
-          .executeTakeFirst()
-      : undefined;
+    // A pasted phone may still belong to a customer.
+    const customer = await db
+      .selectFrom("customers")
+      .select("name")
+      .where(tenantScope(tenantId))
+      .where((eb) =>
+        r.customer_id
+          ? eb("id", "=", r.customer_id)
+          : eb("phone", "=", r.phone_number),
+      )
+      .executeTakeFirst();
 
     const messageId = await enqueueTemplate(
       { tenantId, channelAccountId: account.id, phoneNumber: r.phone_number },

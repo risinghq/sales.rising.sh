@@ -1,6 +1,8 @@
 <script lang="ts">
 import type { OrderDetail, ShopifyOrderSync } from "@vendeya/types";
 import { formatDateTime } from "#lib/utils/formatters.js";
+import Facts, { type Fact } from "#lib/components/shared/facts.svelte";
+import RecordSection from "#lib/components/shared/record-section.svelte";
 
 let { order }: { order: OrderDetail } = $props();
 
@@ -10,37 +12,31 @@ const syncLabels: Record<ShopifyOrderSync["status"], string> = {
   synced: "Sincronizado",
   failed: "Error al crear el pedido en Shopify",
 };
+
+function failure(sync: ShopifyOrderSync): Fact[] {
+  const attempts = `${sync.attempts} ${sync.attempts === 1 ? "intento" : "intentos"}`;
+  return [
+    { label: "Error", value: sync.last_error },
+    {
+      label: "Reintento",
+      value: `${attempts} · próximo ${formatDateTime(sync.next_attempt_at)}`,
+    },
+  ];
+}
+
+const facts = $derived.by<Fact[]>(() => {
+  const sync = order.shopify_sync;
+  return [
+    {
+      label: "Pedido",
+      value: order.shopify_order_id && `#${order.shopify_order_id}`,
+    },
+    { label: "Estado", value: sync && syncLabels[sync.status] },
+    ...(sync?.status === "failed" ? failure(sync) : []),
+  ];
+});
 </script>
 
 {#if order.shopify_order_id || order.shopify_sync}
-  <section class="p-4">
-    <h2 class="mb-3 text-md font-medium text-fg">Shopify</h2>
-    <dl class="grid grid-cols-1 gap-3">
-      {#if order.shopify_order_id}
-        <div>
-          <dt class="text-sm text-fg-muted">Pedido en Shopify</dt>
-          <dd class="mt-0.5 text-fg tabular-nums font-mono">#{order.shopify_order_id}</dd>
-        </div>
-      {/if}
-      {#if order.shopify_sync}
-        {@const sync = order.shopify_sync}
-        <div>
-          <dt class="text-sm text-fg-muted">Estado</dt>
-          <dd class="mt-0.5 text-fg">{syncLabels[sync.status]}</dd>
-        </div>
-        {#if sync.status === "failed"}
-          {#if sync.last_error}
-            <div>
-              <dt class="text-sm text-fg-muted">Error</dt>
-              <dd class="mt-0.5 text-fg">{sync.last_error}</dd>
-            </div>
-          {/if}
-          <div>
-            <dt class="text-sm text-fg-muted">Reintento</dt>
-            <dd class="mt-0.5 text-fg">{sync.attempts} {sync.attempts === 1 ? "intento" : "intentos"} · próximo {formatDateTime(sync.next_attempt_at)}</dd>
-          </div>
-        {/if}
-      {/if}
-    </dl>
-  </section>
+	<RecordSection title="Shopify"><Facts {facts} /></RecordSection>
 {/if}

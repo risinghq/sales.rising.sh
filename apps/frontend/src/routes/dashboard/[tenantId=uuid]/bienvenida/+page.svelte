@@ -1,38 +1,15 @@
 <script lang="ts">
 import { BUSINESS_KINDS, type BusinessKind } from "@vendeya/types";
-import { goto } from "$app/navigation";
-import Page from "#lib/components/shared/page.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
-import Button from "#lib/components/ui/button.svelte";
+import { Button, LinkButton } from "@risinghq/ui/svelte/button";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { BUSINESS_KIND_PROFILES } from "#lib/catalog/business-kinds.js";
+import Page from "#lib/components/shared/page.svelte";
 import { auth } from "#lib/state/auth.svelte.js";
 import { businessPath } from "#lib/state/business.svelte.js";
-import { toast } from "#lib/state/toast.svelte.js";
 import { fetchApi } from "#lib/utils/api.js";
 
-let step = $state<"kind" | "tour">("kind");
-let saving = $state<BusinessKind | null>(null);
-
-// "Otro" is the way out, so it sits apart from the kinds a shop recognises.
-const kinds = BUSINESS_KINDS.filter((k) => k !== "other");
-
-async function choose(kind: BusinessKind) {
-  saving = kind;
-  try {
-    await fetchApi("/api/admin/business", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ business_kind: kind }),
-    });
-    await auth.loadTenants();
-    step = "tour";
-  } catch {
-    toast.error("No se pudo guardar. Intenta de nuevo.");
-  } finally {
-    saving = null;
-  }
-}
-
+/** "Otro" is the way out, so it sits apart from the kinds a shop recognises. */
+const kinds = BUSINESS_KINDS.filter((kind) => kind !== "other");
 const tour = [
   {
     title: "Tu cliente escribe por WhatsApp",
@@ -43,76 +20,149 @@ const tour = [
     body: "Pide los datos de entrega, separa el stock y ofrece tus métodos de pago.",
   },
   {
-    title: "Tú decides cuando hace falta",
-    body: "Si el cliente pide una persona o algo se sale de lo normal, la conversación te espera en Conversaciones.",
+    title: "Tú respondes cuando hace falta",
+    body: "Si el cliente pide una persona o el asistente no puede seguir, la conversación te espera en Conversaciones.",
   },
   {
     title: "Confirmas el pago y envías",
-    body: "En Pedidos marcas el pago, el empaque y la entrega. El historial guarda quién hizo qué.",
+    body: "En Pedidos marcas el pago, el empaque y la entrega.",
   },
 ];
+
+let isChosen = $state(false);
+let isSaving = $state(false);
+
+async function choose(kind: BusinessKind) {
+  if (isSaving) return;
+
+  isSaving = true;
+  try {
+    await fetchApi("/api/admin/business", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ business_kind: kind }),
+    });
+    await auth.loadTenants();
+    isChosen = true;
+  } catch {
+    toast.error("No se pudo guardar. Intenta de nuevo.");
+  } finally {
+    isSaving = false;
+  }
+}
 </script>
 
-<PageTitle title="Bienvenida" />
+<Page title="Bienvenida" width="narrow">
+	{#if !isChosen}
+		<header>
+			<h2>¿Qué vendes?</h2>
+			<p>El catálogo se adapta: tallas para ropa, presentaciones para comida. Puedes cambiarlo luego en Configuración.</p>
+		</header>
 
-<Page>
-	<div class="mx-auto flex w-full max-w-2xl flex-col gap-6 py-6">
-		{#if step === "kind"}
-			<div class="flex flex-col gap-1">
-				<p class="text-sm text-fg-muted">Paso 1 de 2</p>
-				<h1 class="text-xl font-semibold text-fg">¿Qué vendes?</h1>
-				<p class="text-fg-muted">
-					Así adaptamos el catálogo a tu negocio: tallas y colores para ropa,
-					presentaciones para comida, modelos para electrónica. Puedes cambiarlo
-					después en Ajustes.
-				</p>
-			</div>
-
-			<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-				{#each kinds as kind (kind)}
-					{@const profile = BUSINESS_KIND_PROFILES[kind]}
-					<button
-						type="button"
-						class="flex flex-col items-start gap-0.5 rounded-md border border-border bg-surface px-4 py-3 text-left transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
-						disabled={saving !== null}
-						onclick={() => choose(kind)}
-					>
-						<span class="font-medium text-fg">{profile.label}</span>
-						<span class="text-sm text-fg-muted">{profile.examples}</span>
+		<ul class="kinds">
+			{#each kinds as kind (kind)}
+				<li>
+					<button type="button" onclick={() => choose(kind)}>
+						{BUSINESS_KIND_PROFILES[kind].label}
+						<small>{BUSINESS_KIND_PROFILES[kind].examples}</small>
 					</button>
-				{/each}
-			</div>
+				</li>
+			{/each}
+		</ul>
 
-			<div class="flex justify-end">
-				<Button variant="ghost" disabled={saving !== null} onclick={() => choose("other")}>
-					Vendo otra cosa
-				</Button>
-			</div>
-		{:else}
-			<div class="flex flex-col gap-1">
-				<p class="text-sm text-fg-muted">Paso 2 de 2</p>
-				<h1 class="text-xl font-semibold text-fg">Así funciona VendeYa</h1>
-			</div>
+		<Button variant="ghost" onclick={() => choose("other")}>Vendo otra cosa</Button>
+	{:else}
+		<header>
+			<h2>Así funciona VendeYa</h2>
+			<p>En Inicio verás los pasos que faltan para empezar a vender.</p>
+		</header>
 
-			<ol class="flex flex-col gap-3">
-				{#each tour as item, i (item.title)}
-					<li class="flex gap-3 rounded-md border border-border bg-surface px-4 py-3">
-						<span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-sunken text-sm text-fg tabular-nums">{i + 1}</span>
-						<div class="flex flex-col gap-0.5">
-							<span class="font-medium text-fg">{item.title}</span>
-							<span class="text-sm text-fg-muted">{item.body}</span>
-						</div>
-					</li>
-				{/each}
-			</ol>
+		<ol>
+			{#each tour as { title, body } (title)}
+				<li>{title}<small>{body}</small></li>
+			{/each}
+		</ol>
 
-			<p class="text-fg-muted">
-				En el inicio verás una lista con los pasos para dejar listo tu negocio.
-			</p>
-
-			<div class="flex justify-end">
-				<Button onclick={() => goto(businessPath())}>Empezar</Button>
-			</div>
-		{/if}
-	</div>
+		<LinkButton variant="primary" href={businessPath()}>Ir a Inicio</LinkButton>
+	{/if}
 </Page>
+
+<style>
+	header {
+		margin-block: var(--space-4) var(--space-6);
+	}
+
+	h2 {
+		font-size: var(--text-2xl);
+		font-weight: var(--weight-medium);
+	}
+
+	header p,
+	small {
+		color: var(--fg-muted);
+	}
+
+	small {
+		display: block;
+		font-size: var(--text-sm);
+		font-weight: var(--weight-regular);
+	}
+
+	ul,
+	ol {
+		margin: 0 0 var(--space-4);
+		padding: 0;
+		list-style: none;
+	}
+
+	.kinds {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+		gap: var(--space-2);
+	}
+
+	button {
+		width: 100%;
+		height: 100%;
+		padding: var(--space-3) var(--space-4);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+		background: var(--surface-raised);
+		font-weight: var(--weight-medium);
+		text-align: start;
+
+		&:hover {
+			border-color: var(--border-strong);
+			background: var(--surface-hover);
+		}
+
+		&:focus-visible {
+			outline: var(--focus-width) solid var(--focus);
+			outline-offset: var(--focus-offset);
+		}
+	}
+
+	ol {
+		border-block: 1px solid var(--border);
+		counter-reset: step;
+
+		& li {
+			position: relative;
+			padding: var(--space-3) var(--space-2) var(--space-3) var(--space-10);
+			font-weight: var(--weight-medium);
+			counter-increment: step;
+
+			& + li {
+				border-block-start: 1px solid var(--border);
+			}
+
+			&::before {
+				position: absolute;
+				inset-inline-start: var(--space-3);
+				color: var(--fg-muted);
+				font-variant-numeric: tabular-nums;
+				content: counter(step);
+			}
+		}
+	}
+</style>

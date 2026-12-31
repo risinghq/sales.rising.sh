@@ -1,145 +1,167 @@
 <script lang="ts">
 import type { DeliveryZone } from "@vendeya/types";
+import { Button } from "@risinghq/ui/svelte/button";
+import { Checkbox } from "@risinghq/ui/svelte/checkbox";
+import { type Column, DataTable } from "@risinghq/ui/svelte/data-table";
+import { Dialog, DialogClose } from "@risinghq/ui/svelte/dialog";
+import { Badge } from "@risinghq/ui/svelte/elements";
+import { TextField } from "@risinghq/ui/svelte/field";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { invalidateAll } from "$app/navigation";
-import { toast } from "#lib/state/toast.svelte.js";
+import ConfirmDialog from "#lib/components/shared/confirm-dialog.svelte";
+import RecordSection from "#lib/components/shared/record-section.svelte";
 import { ApiError, fetchApi } from "#lib/utils/api.js";
-import { formatCents, parseCents } from "#lib/utils/money.js";
-import Badge from "#lib/components/ui/badge.svelte";
-import Button from "#lib/components/ui/button.svelte";
-import DataTable from "#lib/components/ui/data-table.svelte";
-import FormField from "#lib/components/ui/form-field.svelte";
-import Input from "#lib/components/ui/input.svelte";
-import Modal from "#lib/components/ui/modal.svelte";
-import SectionShell from "#lib/components/ui/section-shell.svelte";
+import { centsInput, formatCents, parseCents } from "#lib/utils/money.js";
 
 let { zones }: { zones: DeliveryZone[] } = $props();
 
-let open = $state(false);
-let editing = $state<DeliveryZone | null>(null);
-let form = $state({ name: "", fee: "", active: true });
-let errors = $state<Record<string, string>>({});
-let isSaving = $state(false);
+const formId = $props.id();
 
-function openFor(zone: DeliveryZone | null) {
-  editing = zone;
-  form = zone
-    ? {
-        name: zone.name,
-        fee: (zone.fee_cents / 100).toFixed(2),
-        active: zone.is_active === 1,
-      }
-    : { name: "", fee: "", active: true };
-  errors = {};
-  open = true;
+let isOpen = $state(false);
+let isSaving = $state(false);
+/** The zone being changed, or null for a new one. */
+let zone = $state<DeliveryZone | null>(null);
+let name = $state("");
+let fee = $state("");
+let isActive = $state(true);
+let nameError = $state<string | undefined>();
+let feeError = $state<string | undefined>();
+
+const columns: Column<DeliveryZone>[] = [
+  { key: "name", header: "Zona", line: 1, cell: nameCell },
+  { key: "fee_cents", header: "Envío", line: 1, align: "end", cell: feeCell },
+];
+
+function edit(opened: DeliveryZone | null) {
+  zone = opened;
+  name = opened?.name ?? "";
+  fee = opened ? centsInput(opened.fee_cents) : "";
+  isActive = opened?.is_active !== 0;
+  nameError = undefined;
+  feeError = undefined;
+  isOpen = true;
 }
 
-async function save() {
-  const fee = parseCents(form.fee);
-  errors = {};
-  if (!form.name.trim()) errors.name = "El nombre es obligatorio";
-  if (fee === null) errors.fee = "Escribe un monto, por ejemplo 10.00";
-  if (Object.keys(errors).length > 0) return;
+async function save(event: SubmitEvent) {
+  event.preventDefault();
+  if (isSaving) return;
+
+  const feeCents = parseCents(fee);
+  nameError = name.trim() ? undefined : "Escribe el nombre de la zona";
+  feeError =
+    feeCents === null ? "Escribe un monto, por ejemplo 10.00" : undefined;
+  if (nameError || feeError) return;
 
   isSaving = true;
   try {
-    await fetchApi<DeliveryZone>(
-      editing ? `/api/delivery-zones/${editing.id}` : "/api/delivery-zones",
+    await fetchApi(
+      zone ? `/api/delivery-zones/${zone.id}` : "/api/delivery-zones",
       {
-        method: editing ? "PATCH" : "POST",
+        method: zone ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: form.name.trim(),
-          fee_cents: fee,
-          is_active: form.active,
+          name: name.trim(),
+          fee_cents: feeCents,
+          is_active: isActive,
         }),
       },
     );
     await invalidateAll();
-    toast.success(editing ? "Zona actualizada" : "Zona agregada");
-    open = false;
+    toast.success(zone ? "Zona guardada" : "Zona agregada");
+    isOpen = false;
   } catch (error) {
     if (error instanceof ApiError && error.status === 409)
-      errors = { name: "Ya tienes una zona con este nombre" };
+      nameError = "Ya tienes una zona con este nombre";
     else toast.error("No se pudo guardar la zona");
   } finally {
     isSaving = false;
   }
 }
 
-async function remove() {
-  if (!editing) return;
-  if (
-    !confirm(
-      `¿Eliminar la zona ${editing.name}? Los envíos ya hechos la conservan.`,
-    )
-  )
-    return;
-  isSaving = true;
+async function remove({ id }: DeliveryZone): Promise<boolean> {
   try {
-    await fetchApi(`/api/delivery-zones/${editing.id}`, { method: "DELETE" });
+    await fetchApi(`/api/delivery-zones/${id}`, { method: "DELETE" });
     await invalidateAll();
     toast.success("Zona eliminada");
-    open = false;
+    isOpen = false;
+    return true;
   } catch {
     toast.error("No se pudo eliminar la zona");
-  } finally {
-    isSaving = false;
+    return false;
   }
 }
-
-const columns = [
-  { header: "Zona", cell: nameCell },
-  { header: "Costo de envío", cell: feeCell, align: "right" as const },
-];
 </script>
 
-<SectionShell
-  title="Zonas de entrega"
-  description="Dónde entregas y cuánto cobras por el envío. Un pedido sin zona se recoge en tienda."
->
-  {#snippet action()}
-    <Button size="sm" variant="secondary" onclick={() => openFor(null)}>Agregar zona</Button>
-  {/snippet}
+<RecordSection title="Zonas de entrega">
+	<p>Dónde entregas y cuánto cobras por el envío. Un pedido sin zona se recoge en tienda.</p>
 
-  {#if zones.length > 0}
-    <DataTable data={zones} {columns} keyField="id" onRowClick={openFor} />
-  {:else}
-    <p class="px-4 py-3 text-sm text-fg-muted">
-      Agrega una zona para cobrar el envío en tus pedidos.
-    </p>
-  {/if}
-</SectionShell>
+	{#if zones.length > 0}
+		<DataTable
+			label="Zonas de entrega"
+			rows={zones}
+			{columns}
+			rowKey={(row) => row.id}
+			onRowOpen={edit}
+			pageSize={25}
+			stack
+		/>
+	{/if}
 
-<Modal bind:open title={editing ? "Editar zona" : "Nueva zona"} onClose={() => (open = false)}>
-  <FormField label="Nombre*" for="zone-name" error={errors.name}>
-    <Input id="zone-name" bind:value={form.name} placeholder="Ej. Lima centro" />
-  </FormField>
-  <FormField label="Costo de envío*" for="zone-fee" error={errors.fee}>
-    <Input id="zone-fee" bind:value={form.fee} inputmode="decimal" placeholder="10.00" />
-  </FormField>
-  {#if editing}
-    <label class="flex items-center gap-2 text-base text-fg">
-      <input type="checkbox" bind:checked={form.active} />
-      Disponible para pedidos nuevos
-    </label>
-  {/if}
+	<div class="add"><Button onclick={() => edit(null)}>Agregar zona</Button></div>
+</RecordSection>
 
-  {#snippet footer()}
-    {#if editing}
-      <Button variant="danger" class="mr-auto" onclick={remove} disabled={isSaving}>Eliminar</Button>
-    {/if}
-    <Button variant="secondary" onclick={() => (open = false)} disabled={isSaving}>Cancelar</Button>
-    <Button onclick={save} disabled={isSaving}>{isSaving ? "Guardando…" : "Guardar"}</Button>
-  {/snippet}
-</Modal>
+<Dialog bind:open={isOpen} title={zone ? "Editar zona" : "Nueva zona"} closeOnOutsidePress={false}>
+	<form id={formId} onsubmit={save} novalidate>
+		<TextField label="Nombre" bind:value={name} autocomplete="off" placeholder="Ej. Lima centro" error={nameError} />
+		<TextField
+			label="Costo de envío (S/)"
+			description="Escribe 0 si el envío es gratis."
+			bind:value={fee}
+			inputmode="decimal"
+			autocomplete="off"
+			placeholder="10.00"
+			error={feeError}
+		/>
+		{#if zone}
+			<Checkbox bind:checked={isActive}>Disponible para pedidos nuevos</Checkbox>
+		{/if}
+	</form>
 
-{#snippet nameCell(z: DeliveryZone)}
-  <span class="text-fg">{z.name}</span>
-  {#if z.is_active === 0}
-    <Badge class="ml-2">Inactiva</Badge>
-  {/if}
+	{#snippet actions()}
+		{#if zone}
+			<ConfirmDialog
+				action="Eliminar"
+				title="¿Eliminar la zona {zone.name}?"
+				description="Ya no se podrá elegir. Los envíos que ya la usan la conservan."
+				onconfirm={async () => (zone ? remove(zone) : false)}
+			/>
+		{/if}
+		<DialogClose>Cancelar</DialogClose>
+		<Button type="submit" form={formId} variant="primary" pending={isSaving}>Guardar</Button>
+	{/snippet}
+</Dialog>
+
+{#snippet nameCell(row: DeliveryZone)}
+	{row.name}
+	{#if row.is_active === 0}<Badge>Inactiva</Badge>{/if}
 {/snippet}
 
-{#snippet feeCell(z: DeliveryZone)}
-  <span class="tabular-nums">S/ {formatCents(z.fee_cents)}</span>
+{#snippet feeCell({ fee_cents }: DeliveryZone)}
+	{fee_cents === 0 ? "Gratis" : `S/ ${formatCents(fee_cents)}`}
 {/snippet}
+
+<style>
+	p {
+		margin-block-end: var(--space-3);
+		color: var(--fg-muted);
+	}
+
+	.add {
+		margin-block-start: var(--space-3);
+	}
+
+	form {
+		display: grid;
+		gap: var(--space-4);
+	}
+</style>

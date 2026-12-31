@@ -1,4 +1,4 @@
-import type { ConversationRef } from "@vendeya/types";
+import type { ConversationRef, ConversationRefusal } from "@vendeya/types";
 import type { SendOutcome } from "../../adapters/whatsapp/types.ts";
 import {
   ChannelUnavailableError,
@@ -20,7 +20,11 @@ import { batch, db } from "../../db/index.ts";
 
 const MANUAL_TAKEOVER_REASON = "Manual takeover by agent";
 
-export type WriteResult = { success: boolean; error?: string };
+export type WriteResult = {
+  success: boolean;
+  error?: string;
+  code?: ConversationRefusal;
+};
 
 /**
  * A turn records its outcome when it ends. Without the lock a takeover that
@@ -47,6 +51,7 @@ export async function takeoverHeld(
     return {
       success: false,
       error: "Another agent has already taken this conversation",
+      code: "taken",
     };
   }
 
@@ -117,22 +122,34 @@ export async function releaseHeld(
   );
 }
 
-const SEND_FAILURE_MESSAGES = {
-  permanent:
-    "The message could not be sent, so the customer did not receive it",
-  transient:
-    "WhatsApp is not accepting messages right now, so the customer did not receive it. Try again in a moment",
-  ambiguous:
-    "WhatsApp did not confirm the message, so it may not have reached the customer",
+const SEND_FAILURES = {
+  permanent: {
+    error: "The message could not be sent, so the customer did not receive it",
+    code: "not_sent",
+  },
+  transient: {
+    error:
+      "WhatsApp is not accepting messages right now, so the customer did not receive it. Try again in a moment",
+    code: "try_later",
+  },
+  ambiguous: {
+    error:
+      "WhatsApp did not confirm the message, so it may not have reached the customer",
+    code: "unconfirmed",
+  },
 } as const;
 
 export async function sendManualMessage(
   ref: ConversationRef,
   content: string,
   userId: string,
-): Promise<{ success: boolean; error?: string }> {
+): Promise<WriteResult> {
   if (!content) {
-    return { success: false, error: "Message content required" };
+    return {
+      success: false,
+      error: "Message content required",
+      code: "empty",
+    };
   }
 
   let outcome: SendOutcome;
@@ -146,6 +163,7 @@ export async function sendManualMessage(
         success: false,
         error:
           "This conversation's WhatsApp number is not active, so nothing was sent",
+        code: "number_inactive",
       };
     }
     throw error;
@@ -164,7 +182,7 @@ export async function sendManualMessage(
         { message: content, deliveryUnconfirmed: true },
       );
     }
-    return { success: false, error: SEND_FAILURE_MESSAGES[outcome.kind] };
+    return { success: false, ...SEND_FAILURES[outcome.kind] };
   }
 
   // Keeps the idle reset away from a conversation an agent is answering.
@@ -204,7 +222,11 @@ export async function declineHeld(
   const conv = await findConversation(ref);
 
   if (!conv || conv.assigned_agent !== userId) {
-    return { success: false, error: "Not assigned to you" };
+    return {
+      success: false,
+      error: "Not assigned to you",
+      code: "not_assigned",
+    };
   }
 
   await byRef(

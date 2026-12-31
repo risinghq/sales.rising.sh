@@ -1,29 +1,30 @@
 import type { OrderStatus, ShipmentSummary } from "@vendeya/types";
+import { readApi } from "#lib/server/read-api.js";
 import type { PageServerLoad } from "./$types";
 
 const OPEN: OrderStatus[] = ["pending", "confirmed", "packed", "shipped"];
 
+/** More than a team works through at once; the oldest come first. */
+const MOST_OPEN = 200;
+
 /** Delivered shipments are history; the page shows only the latest. */
 const RECENT_DELIVERED = 20;
 
-export const load: PageServerLoad = async ({ cookies, fetch }) => {
-  const sessionToken = cookies.get("session");
-  if (!sessionToken) return { open: [], delivered: [] };
-
-  const read = async (statuses: OrderStatus[], limit: number) => {
-    const params = new URLSearchParams({
-      status: statuses.join(","),
-      limit: String(limit),
-    });
-    const res = await fetch(`/api/orders/shipments?${params}`, {
-      headers: { cookie: `session=${sessionToken}` },
-    });
-    return res.ok ? await res.json<ShipmentSummary[]>() : [];
-  };
+export const load: PageServerLoad = async ({ fetch }) => {
+  const shipments = (query: Record<string, string>) =>
+    readApi<ShipmentSummary[]>(
+      fetch,
+      `/api/orders/shipments?${new URLSearchParams(query)}`,
+    );
 
   const [open, delivered] = await Promise.all([
-    read(OPEN, 200),
-    read(["delivered"], RECENT_DELIVERED),
+    shipments({
+      status: OPEN.join(","),
+      sort: "oldest",
+      limit: String(MOST_OPEN),
+    }),
+    shipments({ status: "delivered", limit: String(RECENT_DELIVERED) }),
   ]);
-  return { open, delivered };
+
+  return { open, delivered, isCut: open.length === MOST_OPEN };
 };

@@ -1,5 +1,5 @@
 /**
- * The Proveedores page renders what `GET /api/providers/:dni` answers. These
+ * The Crédito page renders what `GET /api/providers/:dni` answers. These
  * tests take a real response body, built by the route from a credit check,
  * and render it with the page's result card.
  */
@@ -19,7 +19,7 @@ import {
 import providerRoutes from "../src/routes/providers.ts";
 import { frontendPath, importFrontend } from "./helpers/frontend.ts";
 
-const CARD_PATH = frontendPath("lib/components/providers/lookup-result.svelte");
+const CARD_PATH = frontendPath("lib/components/platform/lookup-result.svelte");
 const { renderComponent } = await importFrontend<{
   renderComponent: (
     path: string,
@@ -44,8 +44,7 @@ describe("the provider lookup page", () => {
       headers: { Cookie: cookie },
     });
     expect(response.status).toBe(200);
-    const { result } = (await response.json()) as { result: unknown };
-    return renderComponent(CARD_PATH, { result });
+    return renderComponent(CARD_PATH, { lookup: await response.json() });
   }
 
   beforeEach(async () => {
@@ -75,8 +74,8 @@ describe("the provider lookup page", () => {
 
     const page = await lookupPage();
 
-    expect(page).toContain(">Aprobado<");
-    expect(page).not.toContain(">Rechazado<");
+    expect(page).toContain(">Califica<");
+    expect(page).not.toContain(">No califica<");
     expect(page).toContain("Ana Pérez");
     expect(page).toContain("S/ 1,500.00");
     expect(page).toContain("FNB");
@@ -96,8 +95,8 @@ describe("the provider lookup page", () => {
 
     const page = await lookupPage();
 
-    expect(page).toContain(">Aprobado<");
-    expect(page).toContain("Gaso");
+    expect(page).toContain(">Califica<");
+    expect(page).toContain(">GASO (Power BI)<");
     expect(page).toContain("Nivel NSE");
   });
 
@@ -106,9 +105,9 @@ describe("the provider lookup page", () => {
 
     const page = await lookupPage();
 
-    expect(page).toContain(">Rechazado<");
-    expect(page).not.toContain(">Aprobado<");
-    expect(page).not.toContain("Línea aprobada");
+    expect(page).toContain(">No califica<");
+    expect(page).not.toContain(">Califica<");
+    expect(page).not.toContain(">Línea<");
     expect(page).not.toContain("NaN");
     expect(page).not.toContain("undefined");
   });
@@ -119,16 +118,17 @@ describe("the provider lookup page", () => {
     const page = await lookupPage();
 
     expect(page).toContain(">Sin respuesta<");
-    expect(page).not.toContain(">Rechazado<");
+    expect(page).not.toContain(">No califica<");
   });
 
-  it("shows the error when the check could not run", async () => {
+  it("says when the check could not run, without the internal error", async () => {
     execute.mockResolvedValue(Err(new Error("Cálidda no responde")) as never);
 
     const page = await lookupPage();
 
-    expect(page).toContain(">Error<");
-    expect(page).toContain("Cálidda no responde");
-    expect(page).not.toContain(">Rechazado<");
+    expect(page).toContain(">Sin respuesta<");
+    expect(page).toContain("No se pudo hacer la consulta");
+    expect(page).not.toContain("Cálidda no responde");
+    expect(page).not.toContain(">No califica<");
   });
 });

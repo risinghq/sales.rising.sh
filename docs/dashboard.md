@@ -21,29 +21,28 @@ it:
   `/api/...` takes this path, and so does every browser request under
   `bun run dev`.
 - For every page, it asks the backend's `/api/auth/me` who the `session` cookie
-  belongs to, and sends a visitor with no user from `/dashboard/*` to `/login`.
+  belongs to, and sends a visitor with no user from `/dashboard/*` to `/login`,
+  which returns them to the page they asked for.
 
 `/login` is prerendered and served from Workers assets, with no server code.
 
 Components call the API with `fetchApi` from
 [`lib/utils/api.ts`](../apps/frontend/src/lib/utils/api.ts), a thin `fetch`
 wrapper that throws `ApiError` with the backend's `error` text on a non-2xx.
-Server loads use SvelteKit's `fetch` and copy the `session` cookie into the
-request by hand:
+Server loads read the API with `readApi` from
+[`lib/server/read-api.ts`](../apps/frontend/src/lib/server/read-api.ts):
 
 ```ts
 // routes/dashboard/[tenantId=uuid]/catalog/+page.server.ts
-export const load: PageServerLoad = async ({ cookies, fetch }) => {
-  const sessionToken = cookies.get("session");
-  // ...
-  const res = await fetch("/api/catalog/products", {
-    headers: { cookie: `session=${sessionToken}` },
-  });
+export const load: PageServerLoad = async ({ fetch }) => ({
+  products: await readApi<Product[]>(fetch, "/api/catalog/products"),
+});
 ```
 
 A load must use the `fetch` it is given. The global `fetch` cannot resolve a
-relative `/api/...` URL on the server and throws. Most loads catch the error and
-return empty data, so the page renders as if there were nothing to show.
+relative `/api/...` URL on the server and throws. That `fetch` also carries the
+session cookie. When the API refuses or fails, `readApi` throws, and the error
+page says so with a way to try again.
 
 ## How auth state decides what renders
 
@@ -62,9 +61,11 @@ already shows the right role. Its getters (`isAdmin`, `canEditCatalog`,
 `canAccessSimulator`, `canAccessProviders` and the rest) decide which tiles and
 buttons show.
 
-Role lists live in three places: the `auth` getters, the page guards, and the
-backend's `requireRole`. Nothing keeps them equal. The backend's check is the
-one that holds.
+What each role may do is one table in
+[`role-rights.ts`](../apps/frontend/src/lib/utils/role-rights.ts). The `auth`
+getters and the "Qué puede hacer" list of a team member read it. The page guards
+and the backend's `requireRole` keep their own lists, and nothing keeps them
+equal to it. The backend's check is the one that holds.
 
 These pages check the role on the server:
 
@@ -75,11 +76,14 @@ These pages check the role on the server:
   `supervisor`.
 - `[tenantId]/asistente/probar/+page.server.ts` and
   `[tenantId]/asistente/registro/+page.server.ts` allow `admin`, `developer`.
+  Everyone else sees Asistente without its tabs.
 - [`(platform)/+layout.server.ts`](<../apps/frontend/src/routes/dashboard/(platform)/+layout.server.ts>)
   allows platform operators only, and sends anyone else to `/dashboard`.
 
-Other pages have no role guard. When the backend refuses their load with 403,
-the load returns empty data.
+Other pages have no role guard. A load reads the API through `readApi`
+([`lib/server/read-api.ts`](../apps/frontend/src/lib/server/read-api.ts)): a 404
+opens the not-found page, and any other refusal opens the error page. A load
+never turns a failure into an empty list.
 
 ## The business in the URL
 
@@ -96,8 +100,8 @@ work in two businesses, and a link names the business it points into.
 - `/dashboard` holds no business. It opens the business the session last named,
   else a member's only business, else lists the businesses to pick from.
 - `(platform)/` holds the pages of VendeYa's own staff, which belong to no
-  business: Negocios, Reportes, Historial, Proveedores and Ajustes, with their
-  own sidebar.
+  business: Negocios, Reportes, Historial, Crédito and Ajustes, with their own
+  sidebar.
 - `[...path]` catches a link from before the business was in the URL, such as
   `/dashboard/orders/42` in a WhatsApp alert, and opens it in the business last
   named.
@@ -116,6 +120,9 @@ routes/
   +page.svelte                      the public landing page
   precios/                          the public pricing page
   login/                            sign-in form, prerendered
+  registro/                         opens a business and its admin's account
+  invitacion/  [token]/             joins a business by invitation
+  pagar/  [chargeId]/               a customer pays an order with TAYPI
   dashboard/
     +page.server.ts                 opens a business, or lists them to pick
     +layout.svelte                  the shell, a drawer below md
@@ -124,7 +131,7 @@ routes/
       negocios/                     businesses: create, open
       reports/                      reports across businesses
       historial/                    what changed outside any business
-      providers/                    DNI lookup and provider checks
+      providers/                    Consulta de crédito: one DNI lookup
       ajustes/                      Power BI and the provider switches
     [tenantId=uuid]/                one business, named by the URL
       +page.svelte                  home: setup checklist and warnings
@@ -141,9 +148,23 @@ routes/
       historial/                    what the team changed: admin, developer, supervisor
       cuenta/                       the signed-in user's account
       admin/                        admin only
-        users/  [userId]/  create/
-        channels/  orders/  settings/
+        users/  [userId]/           the team and one member
+        channels/                   WhatsApp numbers and Instagram accounts
+        orders/                     delivery zones, payment methods, TAYPI
+        settings/                   the business, its OpenAI key, Cálidda
 ```
+
+## Pages outside the panel
+
+Login, sign-up, an invitation, a payment link, the business picker and the error
+page share one frame,
+[`entrance.svelte`](../apps/frontend/src/lib/components/shared/entrance.svelte).
+
+The payment page asks TAYPI for confirmation for one minute after a payment.
+Without an answer it tells the customer not to pay again and offers to check
+once more. The browser remembers that the payment was made, so a reload does not
+offer the pay button again. What the page shows in each case is decided by
+`payStep` in [`pay-page.ts`](../apps/frontend/src/lib/utils/pay-page.ts).
 
 ## Adding a page
 
@@ -157,12 +178,15 @@ A page under `dashboard/[tenantId=uuid]/` needs three things:
    [`app-sidebar.svelte`](../apps/frontend/src/lib/components/shared/app-sidebar.svelte)
    with `href: businessPath("/<area>")`, pushed under the `auth` getter for a
    restricted page. Without it nothing links to the page. A page under `admin/`
-   gets a tab in the admin layout instead. A platform page goes under
-   `(platform)/` and in
-   [`platform-sidebar.svelte`](../apps/frontend/src/lib/components/shared/platform-sidebar.svelte).
-3. **A title.** `<PageTitle title="..." />` sets the tab title, and
-   `<PageHeader>` draws the visible heading inside the page container that
-   [docs/design.md](./design.md) describes.
+   gets a tab in
+   [`admin-tabs.svelte`](../apps/frontend/src/lib/components/admin/admin-tabs.svelte)
+   instead. A platform page goes under `(platform)/` and in
+   [`platform-nav.ts`](../apps/frontend/src/lib/components/shared/platform-nav.ts),
+   which the sidebar and the phone tabs both read.
+3. **A title.** `<Page title="...">` from
+   [`page.svelte`](../apps/frontend/src/lib/components/shared/page.svelte) sets
+   the tab title and draws the heading in the top bar, so the content starts at
+   `h2`.
 
 The backend route it calls needs its own `requireRole`. The page guard only
 hides the page.
@@ -172,31 +196,32 @@ Conventions the pages follow:
 - Svelte 5 runes: `$props()` with a `Props` type, `$state`, `$derived`, callback
   props, snippets.
 - Mutations are client-side `fetchApi` calls with feedback through `toast` from
-  [`lib/state/toast.svelte.ts`](../apps/frontend/src/lib/state/toast.svelte.ts).
-  No page uses form actions.
+  `@risinghq/ui/svelte/toast`. No page uses form actions.
 - Dates and money go through
   [`lib/utils/formatters.ts`](../apps/frontend/src/lib/utils/formatters.ts),
   which formats for `es-PE` in `America/Lima`. Prices are written
   `S/ {formatPrice(x)}`. A variant's price and cost arrive in cents: show them
   with `formatCents` and read typed amounts with `parseCents`, both in
   [`lib/utils/money.ts`](../apps/frontend/src/lib/utils/money.ts).
-- Styling is Tailwind v4 utility classes on the tokens in
-  [`lib/styles/tokens.css`](../apps/frontend/src/lib/styles/tokens.css).
-  [docs/design.md](./design.md) owns the visual rules.
-- Shared UI pieces are in
-  [`lib/components/ui/`](../apps/frontend/src/lib/components/ui/).
+- A component holds its own styles in its `<style>` block and writes the tokens
+  of the kit. [docs/design.md](./design.md) owns the visual rules.
+- Controls come from `@risinghq/ui/svelte`. The pieces that several pages share
+  are in
+  [`lib/components/shared/`](../apps/frontend/src/lib/components/shared/).
 
-## The Proveedores page
+## The Crédito page
 
-The page calls `GET /api/providers/:dni` and shows the `result` in the answer.
-`result` is the `CreditCheck` from `@vendeya/types`: a `status` (`eligible`,
-`not_eligible` or `system_outage`) and, for an approval, the `source` that
-approved (`fnb` or `powerbi`), `credit`, `name` and `nse`. Only an approval
-carries a credit line. When the check itself failed, `result` is `{ error }`.
+The page asks for a business, whose Cálidda login the check uses, and a DNI. It
+calls `GET /api/providers/:dni?tenant=<tenant id>` and shows the `result` in the
+answer. `result` is the `CreditCheck` from `@vendeya/types`: a `status`
+(`eligible`, `not_eligible` or `system_outage`) and, for an approval, the
+`source` that approved (`fnb` or `powerbi`), `credit`, `name` and `nse`. Only an
+approval carries a credit line. When the check itself failed, `result` is
+`{ error }`.
 
-The two dots in the page header come from `providersChecked` in the same answer:
-the providers whose circuit breaker was closed for that lookup. They appear
-after the first lookup. The page does not read `/api/health`.
+Under the result, each provider reads "Consultado" or "No consultado". That
+comes from `providersChecked` in the same answer: the providers whose circuit
+breaker was closed for that lookup. The page does not read `/api/health`.
 
 ## Products, variants and stock
 
@@ -284,21 +309,24 @@ confirmed. A shipment is optional: an order with a delivery zone carries the
 zone's fee and an address; an order without one is a pickup. Who may do what is
 in [Tenancy](./tenancy.md).
 
-| Endpoint                                                        | Does                                                     |
-| --------------------------------------------------------------- | -------------------------------------------------------- |
-| `GET /api/orders[?status=&startDate=&endDate=]`                 | Summaries with customer, total, paid and payment state   |
-| `GET /api/orders/metrics`                                       | Count per status, outstanding and delivered cents        |
-| `GET /api/orders/:id`                                           | Customer, lines, payments, shipment                      |
-| `POST /api/orders`                                              | Create from a customer id or `{phone, name}`, with lines |
-| `POST /api/orders/:id/transition`                               | Move to `{status}`                                       |
-| `POST /api/orders/:id/payments`                                 | Record a payment                                         |
-| `POST /api/orders/:id/payments/:paymentId/confirm`              | Confirm it; `/reject` rejects it                         |
-| `PATCH /api/orders/:id/shipment`                                | Change the address, carrier or tracking                  |
-| `/api/customers`, `/api/delivery-zones`, `/api/payment-methods` | List, create, update and delete                          |
+| Endpoint                                                                      | Does                                                     |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `GET /api/orders[?queue=&status=&search=&startDate=&endDate=&limit=&offset=]` | One page of summaries, and the `total` that match        |
+| `GET /api/orders/shipments?status=`                                           | Shipments of the orders in those statuses                |
+| `GET /api/orders/metrics`                                                     | Count per status, outstanding and delivered cents        |
+| `GET /api/orders/:id`                                                         | Customer, lines, payments, shipment                      |
+| `POST /api/orders`                                                            | Create from a customer id or `{phone, name}`, with lines |
+| `POST /api/orders/:id/transition`                                             | Move to `{status}`                                       |
+| `POST /api/orders/:id/payments`                                               | Record a payment                                         |
+| `POST /api/orders/:id/payments/:paymentId/confirm`                            | Confirm it; `/reject` rejects it                         |
+| `PATCH /api/orders/:id/shipment`                                              | Change the address, carrier or tracking                  |
+| `/api/customers[?search=&limit=&offset=]`                                     | One page and its `total`; create, update and delete      |
+| `/api/delivery-zones`, `/api/payment-methods`                                 | List, create, update and delete                          |
 
-The Pedidos page lists orders with these filters. One order's page shows its
-lines, shipment and payments, and offers the next moves the caller's role
-allows.
+The Pedidos page sorts orders into queues by what they wait for (`queue`): to
+confirm, to dispatch or to collect. It also searches them. Reportes exports them
+by date. One order's page shows its lines, shipment and payments, and offers the
+next moves the caller's role allows.
 
 ### Product photos
 
@@ -320,29 +348,22 @@ answers 413, an eleventh photo 409, and a file the Images binding cannot
 read 400. There is no upload from a URL, so the server never fetches an address
 a user chose. Writing needs admin, developer or supervisor.
 
-## What has no page
-
-The API has endpoints the dashboard does not reach: registering channel accounts
-and the operator's DNI lookup. [Tenancy](./tenancy.md),
-[Connecting WhatsApp](./whatsapp.md) and [Eligibility](./eligibility.md) show
-the ones an operator needs as `curl` commands.
-
 ## Onboarding a business
 
 `/dashboard/negocios` is the platform operator's business page: the tenant list,
-a form that posts `POST /api/tenants` with a name, and an Entrar link per
-business that opens `/dashboard/<tenant id>`. People join a business by
-invitation from its Usuarios page (`/dashboard/<tenant id>/admin/users`):
-`POST /api/admin/invitations` with `{ email, role }` answers a link the admin
-copies and sends. The link opens `/invitacion/<token>`. A business owner who is
-not VendeYa staff starts at `/registro`, which opens the business and logs them
-in as its admin. Each user's own profile, password and API tokens are on the
-Cuenta page of a business they belong to (`/dashboard/<tenant id>/cuenta`), and
-so is the "Notificaciones en este teléfono" switch that subscribes the browser
-to Web Push alerts.
+whose rows open `/dashboard/<tenant id>`, and a "Crear negocio" dialog that
+posts `POST /api/tenants` with a name and opens the new business. People join a
+business by invitation from its Equipo page
+(`/dashboard/<tenant id>/admin/users`): `POST /api/admin/invitations` with
+`{ email, role }` answers a link the admin copies and sends. The link opens
+`/invitacion/<token>`. A business owner who is not VendeYa staff starts at
+`/registro`, which opens the business and logs them in as its admin. Each user's
+own profile, password and API tokens are on the Cuenta page of a business they
+belong to (`/dashboard/<tenant id>/cuenta`), and so is the "Avisos en este
+dispositivo" switch that subscribes the browser to Web Push alerts.
 
-While a business is unfinished, the home page and the Negocios page show a setup
-checklist (`lib/components/shared/setup-checklist.svelte`) fed by
+While a business is unfinished, its home page shows admins a setup checklist
+(`lib/components/home/setup-checklist.svelte`) that the server load fills from
 `GET /api/admin/setup-status`. Its steps run in the order a new business takes
 them: the OpenAI key, an active product with an active variant, units of such a
 variant that are not reserved, an active payment method, one conversation in the
@@ -351,7 +372,3 @@ pending step carries the primary action. The checklist hides once every step is
 done. A team and the Cálidda login are optional: the footer points to them, but
 they do not hold the checklist open. The owner who signed up is already a
 member.
-
-Pages that work inside one business show a pick-a-business message
-(`lib/components/shared/needs-tenant.svelte`) when the session has no active
-tenant, instead of an empty table or an error.

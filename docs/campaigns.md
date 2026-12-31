@@ -12,13 +12,24 @@ WhatsApp lets a business open a conversation outside the 24-hour
 customer-service window only with a template Meta approved. A template is a
 name, a language, a category (`marketing` or `utility`), and a body with
 `{{1}}`-style parameters. A parameter is fixed text or a field bound per
-recipient: `customer_name`, `order_number`, `order_total`, `pay_link`.
+recipient: `customer_name`, `order_number`, `order_total`, `pay_link`. A body
+may have no parameters.
+
+`packages/types/src/template-body.ts` holds the body rules, which are Meta's: at
+most 1024 characters, parameters numbered from 1 without gaps, and none at the
+start or the end. The dashboard and the API both check them before Meta is
+asked. A parameter is filled by its number, wherever it stands in the body and
+however often.
+
+An order field needs an order, and only the abandoned-cart reminder has one. A
+campaign or an inactive-customer reminder with such a template is refused.
 
 Creating a template registers it with the Graph API
-(`POST /{waba-id}/message_templates`) and stores it `pending`. Meta reports the
-review on the `message_template_status_update` webhook field, which the worker
-applies to the template's status. Only an `approved` template can send: a
-campaign on another status fails, a reminder on one skips its send.
+(`POST /{waba-id}/message_templates`), with a sample value for each parameter as
+Meta requires, and stores it `pending`. Meta reports the review on the
+`message_template_status_update` webhook field, which the worker applies to the
+template's status. Only an `approved` template can send: a campaign on another
+status fails, a reminder on one skips its send.
 
 The webhook for a review names the WABA, not a phone number, so the worker
 verifies its signature against the app secret of the account whose `waba_id`
@@ -102,9 +113,21 @@ All under `/api/campaigns`, tenant-scoped by session as every route
 | GET `/settings/reminders`    | Read reminder and marketing-cap settings | all               |
 | PUT `/settings/reminders`    | Save reminder and marketing-cap settings | admin, supervisor |
 | GET `/customers/:id/opt-out` | Read a customer's marketing opt-out      | all               |
-| PUT `/customers/:id/opt-out` | Set a customer's marketing opt-out       | admin, supervisor |
+| PUT `/customers/:id/opt-out` | Set a customer's marketing opt-out       | all               |
 
-The dashboard exposes the feature at `/{tenant}/campanas` in the business's
-navigation: templates with their status, campaigns with their results, a create
-form with the live audience count, and the two reminders with an on/off switch
-and their `N`.
+A refusal names itself in `code`:
+
+| Code                    | Status | Meaning                                                   |
+| ----------------------- | ------ | --------------------------------------------------------- |
+| `name_taken`            | 409    | The business has a template of that name in that language |
+| `no_channel_account`    | 409    | No WhatsApp number is connected to register the template  |
+| `meta_refused`          | 502    | Meta refused the template; `detail` is its explanation    |
+| `template_not_found`    | 404    | The template does not exist in this business              |
+| `template_not_approved` | 409    | Meta has not approved the template                        |
+| `template_needs_order`  | 409    | The template names an order and this send has none        |
+
+The dashboard shows this at `/campanas` of a business, one view per address:
+campaigns with their results (`?vista=campanas`), templates with their review
+(`?vista=plantillas`), and the reminders (`?vista=recordatorios`), which only an
+admin or a supervisor sees. A row opens its details, where a scheduled campaign
+can be cancelled.

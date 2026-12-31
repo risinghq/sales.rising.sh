@@ -134,7 +134,9 @@ These are what the code does today.
   value answers 400. `limit` is at most 500. A path parameter is read with
   `pathParam`.
 - **Audit.** A route that changes data calls `logAction` from
-  [`platform/audit/logger.ts`](../apps/backend/src/platform/audit/logger.ts).
+  [`platform/audit/logger.ts`](../apps/backend/src/platform/audit/logger.ts). A
+  new action goes in `HISTORY_ACTIONS` (`packages/types`), and the type check
+  then asks for its sentence in the Historial.
 - **Sends** go through `WhatsAppService` and act on the `SendResult` it returns.
   Most failures come back as an outcome, not a throw. An inactive number throws
   `ChannelUnavailableError`.

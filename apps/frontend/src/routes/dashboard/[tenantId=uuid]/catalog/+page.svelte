@@ -1,51 +1,41 @@
 <script lang="ts">
-import { businessPath } from "#lib/state/business.svelte.js";
-import { onMount } from "svelte";
+import { Button } from "@risinghq/ui/svelte/button";
 import { goto } from "$app/navigation";
-import type { Product } from "@vendeya/types";
-import { auth } from "#lib/state/auth.svelte.js";
-import PageHeader from "#lib/components/shared/page-header.svelte";
-import Button from "#lib/components/ui/button.svelte";
-import InventoryGrid from "#lib/components/catalog/inventory-grid.svelte";
 import CatalogImport from "#lib/components/catalog/catalog-import.svelte";
+import ProductDialog from "#lib/components/catalog/product-dialog.svelte";
+import ProductTable from "#lib/components/catalog/product-table.svelte";
 import ShopifyConnection from "#lib/components/catalog/shopify-connection.svelte";
 import Page from "#lib/components/shared/page.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
+import { businessKindProfile } from "#lib/catalog/business-kinds.js";
+import { auth } from "#lib/state/auth.svelte.js";
+import { businessPath } from "#lib/state/business.svelte.js";
 import type { PageData } from "./$types";
 
 let { data }: { data: PageData } = $props();
-let importing = $state(false);
 
-function handleProductClick(product: Product) {
-  goto(`${businessPath()}/catalog/inventory/${product.id}`);
-}
+let isImporting = $state(false);
+let isCreating = $state(false);
 
-onMount(() => {
-  if (!data.user) {
-    window.location.href = "/login";
-  }
-});
+const kind = $derived(businessKindProfile(auth.openTenant?.business_kind));
 </script>
 
-<PageTitle title="Catálogo" />
+<Page title="Catálogo">
+	{#snippet actions()}
+		{#if auth.canEditCatalog}
+			<Button size="sm" onclick={() => { isImporting = true; }}>Importar</Button>
+			<Button size="sm" variant="primary" onclick={() => { isCreating = true; }}>Nuevo producto</Button>
+		{/if}
+	{/snippet}
 
-<Page>
-  <PageHeader title="Catálogo">
-    {#snippet actions()}
-      {#if auth.canEditCatalog}
-        <Button size="sm" variant="secondary" onclick={() => (importing = true)}>Importar desde Excel</Button>
-        <Button size="sm" href="{businessPath()}/catalog/inventory/new">Nuevo producto</Button>
-      {/if}
-    {/snippet}
-  </PageHeader>
+	<ProductTable products={data.products} />
 
-  <InventoryGrid products={data.products} onProductClick={handleProductClick} />
-
-  {#if auth.canEditCatalog}
-    <ShopifyConnection />
-  {/if}
+	{#if auth.canEditCatalog}
+		<ShopifyConnection />
+	{/if}
 </Page>
 
 {#if auth.canEditCatalog}
-  <CatalogImport bind:open={importing} />
+	<CatalogImport bind:open={isImporting} />
+	<!-- The new product's page is where its variants and photos are added. -->
+	<ProductDialog bind:open={isCreating} {kind} onsaved={({ id }) => goto(businessPath(`/catalog/inventory/${id}`))} />
 {/if}

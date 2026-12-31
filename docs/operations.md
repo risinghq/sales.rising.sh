@@ -32,8 +32,8 @@ curl http://localhost:8787/cdn-cgi/local/scheduled
 
 Nothing is checked when a Worker starts. A missing LLM key shows up the first
 time it is used. The provider credentials are not on the Worker at all: each
-tenant's Cálidda login is a setting on the business's Ajustes page, and the
-platform's Power BI report ids are settings on `/dashboard/ajustes` (see
+tenant's Cálidda login is a setting on the business's Configuración page, and
+the platform's Power BI report ids are settings on `/dashboard/ajustes` (see
 [Eligibility](./eligibility.md#the-two-providers)). A tenant with no Cálidda
 login, or a platform with no report ids, gets the unavailable path on every
 check.

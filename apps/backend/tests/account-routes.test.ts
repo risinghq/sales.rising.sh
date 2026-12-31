@@ -384,6 +384,20 @@ describe("account routes", () => {
       ).toEqual({ name: "Rosa", phone_number: "51900000002" });
     });
 
+    it("stores the phone as WhatsApp needs it and refuses one it cannot reach", async () => {
+      const cookie = await login();
+      const save = (phoneNumber: string) =>
+        send("PATCH", "/api/auth/me", { name: "Rosa", phoneNumber }, cookie);
+
+      expect(await (await save("987 654 321")).json()).toMatchObject({
+        phoneNumber: "51987654321",
+      });
+
+      const refused = await save("98765");
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toMatchObject({ code: "invalid_phone" });
+    });
+
     it("refuses a password change with the wrong current password", async () => {
       const cookie = await login();
 

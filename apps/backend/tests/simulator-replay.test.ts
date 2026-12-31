@@ -108,7 +108,62 @@ describe("replaying a conversation from a second WhatsApp number", () => {
     expect(await response.json()).toMatchObject({
       status: "loaded",
       simulatorPhone: SIMULATOR_PHONE,
-      messageCount: 2,
+    });
+  });
+
+  it("replaces the last replay with a copy in the order it was written", async () => {
+    const source = {
+      sourcePhone: CUSTOMER,
+      sourceChannel: sourceRef.channelAccountId,
+    };
+    await load(source);
+    await MessageStore.log(sourceRef, "inbound", "text", "quiero un polo");
+
+    await load(source);
+
+    const response = await app.request(
+      `/api/simulator/conversation/${SIMULATOR_PHONE}`,
+      { headers: { Cookie: cookie, "X-Tenant-Id": alpha.tenantId } },
+    );
+    const { messages } = (await response.json()) as {
+      messages: { direction: string; content: string }[];
+    };
+    expect(messages.map((m) => [m.direction, m.content])).toEqual([
+      ["inbound", "hola"],
+      ["outbound", "¡Hola! ¿En qué ayudo?"],
+      ["inbound", "quiero un polo"],
+    ]);
+  });
+
+  it("starts a simulation over with no messages, ad or handover", async () => {
+    await load({
+      sourcePhone: CUSTOMER,
+      sourceChannel: sourceRef.channelAccountId,
+    });
+    const target = await simulatorRef(alpha.tenantId, SIMULATOR_PHONE);
+    await run(
+      `UPDATE conversations SET status = 'human_takeover', handover_reason = 'x',
+         ad_source_id = 'ad-1' WHERE channel_account_id = ?`,
+      [target.channelAccountId],
+    );
+
+    const headers = { Cookie: cookie, "X-Tenant-Id": alpha.tenantId };
+    await app.request(`/api/simulator/reset/${SIMULATOR_PHONE}`, {
+      method: "POST",
+      headers,
+    });
+
+    const response = await app.request(
+      `/api/simulator/conversation/${SIMULATOR_PHONE}`,
+      { headers },
+    );
+    expect(await response.json()).toMatchObject({
+      conversation: {
+        status: "active",
+        handover_reason: null,
+        ad_source_id: null,
+      },
+      messages: [],
     });
   });
 

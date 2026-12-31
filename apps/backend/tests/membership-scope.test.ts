@@ -31,6 +31,7 @@ import adminUserRoutes from "../src/routes/admin/users.ts";
 import adminChannelRoutes from "../src/routes/admin/channels.ts";
 import { takeoverConversation } from "../src/domains/conversations/write.ts";
 import { ChannelAccountService } from "../src/domains/channels/accounts.ts";
+import { MembershipService } from "../src/domains/tenants/index.ts";
 
 type Auth = { cookie: string; tenantId: string | null };
 
@@ -112,8 +113,10 @@ describe("membership scope", () => {
       request("POST", `/api/admin/users/${userId}/password`, auth, {
         newPassword: "a-new-password",
       });
-    const toggleStatus = (auth: Auth, userId: string) =>
-      request("PATCH", `/api/admin/users/${userId}/status`, auth);
+    const deactivate = (auth: Auth, userId: string) =>
+      request("PATCH", `/api/admin/users/${userId}/status`, auth, {
+        is_active: false,
+      });
 
     it("cannot have its password reset by a tenant admin of their tenant", async () => {
       const operator = await createOperator(alpha);
@@ -128,7 +131,7 @@ describe("membership scope", () => {
     it("cannot be deactivated by a tenant admin of their tenant", async () => {
       const operator = await createOperator(alpha);
 
-      const response = await toggleStatus(alphaAdmin, operator);
+      const response = await deactivate(alphaAdmin, operator);
 
       expect(response.status).toBe(403);
       expect((await accountOf(operator)).is_active).toBe(1);
@@ -144,7 +147,7 @@ describe("membership scope", () => {
         before.password_hash,
       );
 
-      expect((await toggleStatus(actor, target)).status).toBe(200);
+      expect((await deactivate(actor, target)).status).toBe(200);
       expect((await accountOf(target)).is_active).toBe(0);
     });
 
@@ -159,14 +162,67 @@ describe("membership scope", () => {
 
       for (const response of [
         await resetPassword(alphaAdmin, shared),
-        await toggleStatus(alphaAdmin, shared),
+        await deactivate(alphaAdmin, shared),
       ]) {
         expect(response.status).toBe(403);
-        expect(((await response.json()) as { error: string }).error).toContain(
-          "belongs to other businesses",
-        );
+        expect(await response.json()).toMatchObject({
+          code: "other_businesses",
+        });
       }
       expect(await accountOf(shared)).toEqual(before);
+    });
+  });
+
+  describe("an admin's own access", () => {
+    it.each([
+      ["PATCH", "status", { is_active: false }],
+      ["PATCH", "role", { role: "supervisor" }],
+      ["DELETE", "membership", undefined],
+      ["POST", "password", { newPassword: "a-new-password" }],
+    ] as const)(
+      "is not theirs to change: %s %s",
+      async (method, part, body) => {
+        const { userId } = await createMember(alpha, "admin");
+        const auth = await login(userId, alpha.tenantId);
+        const before = await accountOf(userId);
+
+        const response = await request(
+          method,
+          `/api/admin/users/${userId}/${part}`,
+          auth,
+          body,
+        );
+
+        expect(response.status).toBe(403);
+        expect(await response.json()).toMatchObject({ code: "own_access" });
+        expect(await accountOf(userId)).toEqual(before);
+        expect(
+          await MembershipService.get(alpha.tenantId, userId),
+        ).toMatchObject({
+          role: "admin",
+        });
+      },
+    );
+  });
+
+  describe("turning an account off", () => {
+    const setStatus = (userId: string, body: unknown) =>
+      request("PATCH", `/api/admin/users/${userId}/status`, alphaAdmin, body);
+
+    it("sent twice, as two admins may, leaves it off", async () => {
+      const { userId } = await createMember(alpha, "sales_agent");
+
+      await setStatus(userId, { is_active: false });
+      await setStatus(userId, { is_active: false });
+
+      expect((await accountOf(userId)).is_active).toBe(0);
+    });
+
+    it("is refused without the wanted state", async () => {
+      const { userId } = await createMember(alpha, "sales_agent");
+
+      expect((await setStatus(userId, {})).status).toBe(400);
+      expect((await accountOf(userId)).is_active).toBe(1);
     });
   });
 
@@ -214,10 +270,10 @@ describe("membership scope", () => {
 
     const orderIds = async (auth: Auth) =>
       (
-        (await (await request("GET", "/api/orders", auth)).json()) as Array<{
-          id: string;
-        }>
-      ).map((o) => o.id);
+        (await (await request("GET", "/api/orders", auth)).json()) as {
+          orders: Array<{ id: string }>;
+        }
+      ).orders.map((o) => o.id);
 
     const listed = async (auth: Auth) =>
       (

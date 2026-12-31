@@ -90,7 +90,7 @@ const ROUTES: Route[] = [
         ),
       ]);
     },
-    count: (body) => (body as unknown[]).length,
+    count: (body) => (body as { orders: unknown[] }).orders.length,
   },
   {
     name: "llm errors",
@@ -114,8 +114,8 @@ const ROUTES: Route[] = [
       for (let i = 0; i < count; i++) {
         await logAction(
           { userId, tenantId: tenant.tenantId },
-          `test.${i}`,
-          "thing",
+          "create_customer",
+          "customer",
         );
       }
     },
@@ -192,6 +192,39 @@ describe("limit and offset on the list routes", () => {
         expect(response.status).toBe(200);
         expect(route.count(await response.json())).toBe(route.fallback);
       }
+    });
+  });
+
+  describe("assistant calls status", () => {
+    const callsOf = async (query: string) => {
+      const response = await get("/api/assistant/calls", query);
+      return {
+        code: response.status,
+        body: (await response.json()) as {
+          calls: { status: string }[];
+          total: number;
+        },
+      };
+    };
+
+    it("counts every matching call, not only the page", async () => {
+      await seedLlmCalls(tenant, 3, "success");
+      await seedLlmCalls(tenant, 2, "error");
+
+      const all = await callsOf("limit=1");
+      expect(all.body.calls).toHaveLength(1);
+      expect(all.body.total).toBe(5);
+
+      const failed = await callsOf("status=error");
+      expect(failed.body.calls.map((call) => call.status)).toEqual([
+        "error",
+        "error",
+      ]);
+      expect(failed.body.total).toBe(2);
+    });
+
+    it("refuses a status that does not exist", async () => {
+      expect((await callsOf("status=broken")).code).toBe(400);
     });
   });
 

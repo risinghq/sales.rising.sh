@@ -1,97 +1,89 @@
 <script lang="ts">
 import { onMount } from "svelte";
+import { Button } from "@risinghq/ui/svelte/button";
+import { Note } from "@risinghq/ui/svelte/elements";
+import { TextField } from "@risinghq/ui/svelte/field";
+import { PasswordField } from "@risinghq/ui/svelte/password-field";
 import { goto } from "$app/navigation";
-import { auth } from "#lib/state/auth.svelte.js";
-import FormField from "#lib/components/ui/form-field.svelte";
-import Input from "#lib/components/ui/input.svelte";
-import Button from "#lib/components/ui/button.svelte";
-import { fetchApi } from "#lib/utils/api.js";
+import { page } from "$app/state";
+import Entrance from "#lib/components/shared/entrance.svelte";
 import PageTitle from "#lib/components/shared/page-title.svelte";
+import { auth } from "#lib/state/auth.svelte.js";
+import { ApiError, fetchApi } from "#lib/utils/api.js";
+import { afterLogin } from "#lib/utils/login-path.js";
 
 let email = $state("");
 let password = $state("");
-let error = $state("");
-let loading = $state(false);
+let wasSent = $state(false);
+let refusal = $state("");
+let isEntering = $state(false);
 
-async function handleSubmit() {
-  if (!(email && password)) {
-    error = "Correo y contraseña son requeridos";
-    return;
-  }
+const emailError = $derived(
+  wasSent && !email.trim() ? "Escribe tu correo" : undefined,
+);
+const passwordError = $derived(
+  wasSent && !password ? "Escribe tu contraseña" : undefined,
+);
 
-  loading = true;
-  error = "";
+// The page is prerendered, so only the browser knows the address's query.
+const destination = () => afterLogin(page.url.searchParams.get("next"));
 
+function refusalOf(error: unknown): string {
+  const status = error instanceof ApiError ? error.status : null;
+  if (status === 401) return "El correo o la contraseña no son correctos.";
+  if (status === 429) return "Demasiados intentos. Espera un minuto.";
+  return "No pudimos conectar con vendeya. Revisa tu conexión e inténtalo de nuevo.";
+}
+
+async function enter(event: SubmitEvent) {
+  event.preventDefault();
+  if (isEntering) return;
+
+  wasSent = true;
+  refusal = "";
+  if (!(email.trim() && password)) return;
+
+  isEntering = true;
   try {
-    const data = await fetchApi<{ user: any }>("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    });
-
-    auth.hydrate(data.user);
-    goto("/dashboard");
-  } catch {
-    error = "Credenciales no válidas";
+    const { user } = await fetchApi<{ user: typeof auth.user }>(
+      "/api/auth/login",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      },
+    );
+    auth.hydrate(user);
+    await goto(destination(), { refreshAll: true });
+  } catch (error) {
+    refusal = refusalOf(error);
   } finally {
-    loading = false;
+    isEntering = false;
   }
 }
 
 onMount(() => {
-  if (auth.isAuthenticated) {
-    goto("/dashboard");
-  }
+  if (auth.isAuthenticated) void goto(destination());
 });
 </script>
 
 <PageTitle title="Iniciar sesión" />
 
-<div class="flex min-h-dvh flex-col items-center justify-center bg-canvas p-4">
-	<div class="w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-sm">
-		<h1 class="text-lg font-medium text-fg">vendeya</h1>
-		<p class="mt-1 text-base text-fg-muted">
-			Un asistente que atiende tu WhatsApp: responde a tus clientes, cotiza tu catálogo y toma pedidos.
-		</p>
-		<p class="mt-4 mb-6 text-base text-fg-muted">Entra con tu correo y tu contraseña.</p>
+<Entrance title="Entra a tu negocio">
+	<form onsubmit={enter} novalidate>
+		<TextField
+			label="Correo"
+			type="email"
+			autocomplete="username"
+			bind:value={email}
+			error={emailError}
+		/>
+		<PasswordField label="Contraseña" bind:value={password} error={passwordError} />
+		{#if refusal}<div role="alert"><Note tone="danger">{refusal}</Note></div>{/if}
+		<Button type="submit" variant="primary" size="lg" pending={isEntering}>Entrar</Button>
+	</form>
 
-		<form
-			onsubmit={(e) => {
-				e.preventDefault();
-				handleSubmit();
-			}}
-		>
-			<FormField label="Correo" for="email">
-				<Input
-					id="email"
-					type="email"
-					autocomplete="email"
-					bind:value={email}
-					disabled={loading}
-				/>
-			</FormField>
-
-			<FormField label="Contraseña" for="password">
-				<Input
-					id="password"
-					type="password"
-					autocomplete="current-password"
-					bind:value={password}
-					disabled={loading}
-				/>
-			</FormField>
-
-			{#if error}
-				<p role="alert" class="mb-4 rounded-sm bg-danger-soft px-3 py-2 text-sm text-danger-text">{error}</p>
-			{/if}
-
-			<Button type="submit" disabled={loading} class="w-full">
-				{loading ? "Verificando…" : "Acceder"}
-			</Button>
-		</form>
-
-		<p class="mt-6 text-sm text-fg-muted">
-			¿Tu negocio aún no usa vendeya? <a href="/registro" class="text-fg underline underline-offset-2">Crea una cuenta</a>
-		</p>
-	</div>
-</div>
+	{#snippet footer()}
+		<p>¿Tu negocio aún no usa vendeya? <a href="/registro">Crea una cuenta</a></p>
+	{/snippet}
+</Entrance>

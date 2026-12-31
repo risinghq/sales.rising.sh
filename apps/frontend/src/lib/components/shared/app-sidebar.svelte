@@ -1,13 +1,11 @@
 <script lang="ts">
+import { Select } from "@risinghq/ui/svelte/select";
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
-import { fieldStyles } from "#lib/components/ui/field-styles.js";
 import { auth } from "#lib/state/auth.svelte.js";
 import { businessPath, samePageIn } from "#lib/state/business.svelte.js";
-import SidebarFrame, {
-  type NavItem,
-  type NavSection,
-} from "./sidebar-frame.svelte";
+import type { NavItem, NavSection } from "./navigation.js";
+import SidebarFrame from "./sidebar-frame.svelte";
 
 const sections = $derived.by((): NavSection[] => {
   const work: NavItem[] = [
@@ -49,20 +47,11 @@ const sections = $derived.by((): NavSection[] => {
       match: businessPath("/admin"),
     });
   }
-  const platform: NavItem[] = [];
-  if (auth.isPlatformOperator) {
-    platform.push(
-      { href: "/dashboard/negocios", label: "Negocios", icon: "building" },
-      { href: "/dashboard/reports", label: "Reportes", icon: "chart" },
-    );
-  }
-  if (auth.canAccessProviders) {
-    platform.push({
-      href: "/dashboard/providers",
-      label: "Proveedores",
-      icon: "card",
-    });
-  }
+  // The platform's other pages are one step from this one.
+  const platform: NavItem[] = auth.isPlatformOperator
+    ? [{ href: "/dashboard/negocios", label: "Negocios", icon: "building" }]
+    : [];
+
   return [
     { title: null, items: work },
     { title: "Herramientas", items: tools },
@@ -77,25 +66,16 @@ const tenantName = $derived(auth.tenants.find((t) => t.id === tenantId)?.name);
 <SidebarFrame home={businessPath()} {sections} account={businessPath("/cuenta")}>
 	{#snippet scope()}
 		{#if auth.tenants.length > 1}
-			<label class="block px-1">
-				<span class="mb-1 block px-1 text-xs text-fg-muted">Negocio</span>
-				<select
-					class="{fieldStyles(false)} h-8 py-0 pr-8 pointer-coarse:h-11"
-					value={tenantId}
-					onchange={(e) =>
-						// A load that never reads the business id still answers for it.
-						goto(samePageIn(e.currentTarget.value, page.url.pathname), { invalidateAll: true })}
-				>
-					{#each auth.tenants as tenant (tenant.id)}
-						<option value={tenant.id}>{tenant.name}</option>
-					{/each}
-				</select>
-			</label>
+			<Select
+				aria-label="Negocio"
+				options={auth.tenants.map(({ id, name }) => ({ value: id, label: name }))}
+				value={tenantId}
+				onValueChange={(id) =>
+					// A load that never reads the business id still answers for it.
+					goto(samePageIn(id, page.url.pathname), { invalidateAll: true })}
+			/>
 		{:else if tenantName}
-			<div class="px-2">
-				<p class="text-xs text-fg-muted">Negocio</p>
-				<p class="truncate text-base text-fg">{tenantName}</p>
-			</div>
+			<p>{tenantName}</p>
 		{/if}
 	{/snippet}
 </SidebarFrame>

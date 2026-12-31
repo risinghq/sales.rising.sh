@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { pathParam, type JsonBody } from "../../lib/http.ts";
+import { jsonObject, pathParam, type JsonBody } from "../../lib/http.ts";
 import { hashPassword } from "../../platform/auth/password.ts";
 import { auditStatement, logAction } from "../../platform/audit/logger.ts";
 import {
@@ -8,7 +8,7 @@ import {
 } from "../../domains/tenants/index.ts";
 import { meetsPasswordMinimum } from "../../domains/accounts/index.ts";
 import { activeTenantId, requireTenantScope } from "../../middleware/auth.ts";
-import { MIN_PASSWORD_LENGTH } from "@vendeya/types";
+import { MIN_PASSWORD_LENGTH, type MemberRefusal } from "@vendeya/types";
 import { batch, db, withoutTenantScope } from "../../db/index.ts";
 
 const users = new Hono();
@@ -55,6 +55,7 @@ users.get("/", async (c) => {
 
 const PASSWORD_TOO_SHORT = {
   error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
+  code: "password_too_short",
 } as const;
 
 async function memberOfActiveTenant(
@@ -76,6 +77,45 @@ async function isPlatformOperator(userId: string): Promise<boolean> {
   );
 }
 
+type Refusal = { error: string; code: MemberRefusal };
+
+const OWN_ACCESS: Refusal = {
+  error: "You cannot change your own access; ask another admin",
+  code: "own_access",
+};
+
+const OTHER_BUSINESSES: Refusal = {
+  error:
+    "This user belongs to other businesses too, so their account cannot be changed from here; remove their access to this business instead, or ask VendeYa staff",
+  code: "other_businesses",
+};
+
+const PLATFORM_OPERATOR: Refusal = {
+  error:
+    "This user is VendeYa staff, so their account can only be changed by VendeYa staff",
+  code: "platform_operator",
+};
+
+type Caller = { id: string; isPlatformOperator: boolean };
+
+/**
+ * Why the caller may not change this user's membership here, or null. A role
+ * or a membership is a tenant matter, so a user with other memberships is fair
+ * game. VendeYa staff is not: the operator keeps their powers on the account,
+ * but a tenant admin could still lock them out of this tenant.
+ *
+ * Nobody changes their own access. The admin who acts therefore stays one, so
+ * a business cannot be left without an admin from here.
+ */
+async function membershipRefusal(
+  caller: Caller,
+  userId: string,
+): Promise<Refusal | null> {
+  if (caller.id === userId) return OWN_ACCESS;
+  if (caller.isPlatformOperator) return null;
+  return (await isPlatformOperator(userId)) ? PLATFORM_OPERATOR : null;
+}
+
 /**
  * Why the caller may not change this user's password hash or active flag, or
  * null. Both reach every tenant the account belongs to, so a tenant admin may
@@ -84,30 +124,20 @@ async function isPlatformOperator(userId: string): Promise<boolean> {
  * memberships it kept. Anything else needs a platform operator.
  */
 async function globalAccountRefusal(
-  scope: { isPlatformOperator: boolean },
+  caller: Caller,
   userId: string,
-): Promise<{ error: string } | null> {
-  if (scope.isPlatformOperator) return null;
-  if (await isPlatformOperator(userId)) return PLATFORM_OPERATOR_ACCOUNT_ERROR;
-  if ((await MembershipService.countForUser(userId)) > 1) {
-    return CROSS_TENANT_ACCOUNT_ERROR;
-  }
-  return null;
+): Promise<Refusal | null> {
+  const refusal = await membershipRefusal(caller, userId);
+  if (refusal || caller.isPlatformOperator) return refusal;
+
+  const memberships = await MembershipService.countForUser(userId);
+  return memberships > 1 ? OTHER_BUSINESSES : null;
 }
-
-const CROSS_TENANT_ACCOUNT_ERROR = {
-  error:
-    "This user belongs to other businesses too, so their account cannot be changed from here; remove their access to this business instead, or ask VendeYa staff",
-} as const;
-
-const PLATFORM_OPERATOR_ACCOUNT_ERROR = {
-  error:
-    "This user is VendeYa staff, so their account can only be changed by VendeYa staff",
-} as const;
 
 /**
  * `is_active` is on the global user record, so this route is gated by
- * `globalAccountRefusal`, like a password reset.
+ * `globalAccountRefusal`, like a password reset. The body names the wanted
+ * state, so a request sent twice does not undo itself.
  */
 users.patch("/:id/status", async (c) => {
   const userId = pathParam(c, "id");
@@ -119,49 +149,45 @@ users.patch("/:id/status", async (c) => {
     return c.json({ error: "User not found" }, 404);
   }
 
-  const refusal = await globalAccountRefusal(scope, userId);
+  const refusal = await globalAccountRefusal(
+    { id: admin.id, isPlatformOperator: scope.isPlatformOperator },
+    userId,
+  );
   if (refusal) {
     return c.json(refusal, 403);
   }
 
-  const user = await accounts()
-    .selectFrom("users")
-    .select("is_active")
-    .where("id", "=", userId)
-    .executeTakeFirst();
-
-  if (!user) {
-    return c.json({ error: "User not found" }, 404);
+  const isActive = (await jsonObject(c))?.is_active;
+  if (typeof isActive !== "boolean") {
+    return c.json({ error: "is_active must be true or false" }, 400);
   }
-
-  const newStatus = user.is_active === 1 ? 0 : 1;
 
   // A deactivated account loses its sessions and the conversations it held.
   // Turning it back on does not return them.
   await batch([
     accounts()
       .updateTable("users")
-      .set({ is_active: newStatus })
+      .set({ is_active: isActive ? 1 : 0 })
       .where("id", "=", userId),
-    ...(newStatus === 0
-      ? [
+    ...(isActive
+      ? []
+      : [
           sessionsOf().deleteFrom("session").where("user_id", "=", userId),
           MembershipService.clearAllAssignments(userId),
-        ]
-      : []),
+        ]),
     auditStatement(
       { userId: admin.id, tenantId },
       "toggle_user_status",
       "user",
       userId,
       {
-        newStatus: newStatus === 1 ? "active" : "inactive",
+        newStatus: isActive ? "active" : "inactive",
         byPlatformOperator: scope.isPlatformOperator,
       },
     ),
   ]);
 
-  return c.json({ success: true, is_active: newStatus });
+  return c.json({ success: true, is_active: isActive ? 1 : 0 });
 });
 
 /**
@@ -179,7 +205,10 @@ users.post("/:id/password", async (c) => {
     return c.json({ error: "User not found" }, 404);
   }
 
-  const refusal = await globalAccountRefusal(scope, userId);
+  const refusal = await globalAccountRefusal(
+    { id: admin.id, isPlatformOperator: scope.isPlatformOperator },
+    userId,
+  );
   if (refusal) {
     return c.json(refusal, 403);
   }
@@ -211,22 +240,6 @@ users.post("/:id/password", async (c) => {
   return c.json({ success: true });
 });
 
-/**
- * Why the caller may not change this user's membership here, or null. A role
- * or a membership is a tenant matter, so a user with other memberships is fair
- * game. VendeYa staff is not: the operator keeps their powers on the account,
- * but a tenant admin could still lock them out of this tenant.
- */
-async function operatorMembershipRefusal(
-  scope: { isPlatformOperator: boolean },
-  userId: string,
-): Promise<{ error: string } | null> {
-  if (scope.isPlatformOperator) return null;
-  return (await isPlatformOperator(userId))
-    ? PLATFORM_OPERATOR_ACCOUNT_ERROR
-    : null;
-}
-
 // Update a member's role inside the active tenant
 users.patch("/:id/role", async (c) => {
   const userId = pathParam(c, "id");
@@ -244,7 +257,10 @@ users.patch("/:id/role", async (c) => {
     return c.json({ error: "User not found" }, 404);
   }
 
-  const refusal = await operatorMembershipRefusal(scope, userId);
+  const refusal = await membershipRefusal(
+    { id: admin.id, isPlatformOperator: scope.isPlatformOperator },
+    userId,
+  );
   if (refusal) return c.json(refusal, 403);
 
   const oldRole = membership.role;
@@ -284,7 +300,10 @@ users.delete("/:id/membership", async (c) => {
     return c.json({ error: "User not found" }, 404);
   }
 
-  const refusal = await operatorMembershipRefusal(scope, userId);
+  const refusal = await membershipRefusal(
+    { id: admin.id, isPlatformOperator: scope.isPlatformOperator },
+    userId,
+  );
   if (refusal) return c.json(refusal, 403);
 
   await batch([

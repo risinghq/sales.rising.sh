@@ -25,10 +25,7 @@ import {
   ensureConversation,
   findConversation,
 } from "../src/conversation/store.ts";
-import {
-  getRecentLLMCalls,
-  trackLLMCall,
-} from "../src/intelligence/tracker.ts";
+import { listLLMCalls, trackLLMCall } from "../src/intelligence/tracker.ts";
 import { assignNextAgentHeld } from "../src/domains/conversations/assignment.ts";
 import { MembershipService } from "../src/domains/tenants/index.ts";
 import { seedProducts } from "../src/db/seeds/products.ts";
@@ -107,6 +104,26 @@ describe("tenant isolation", () => {
 
       expect(rows.every((r) => r.tenant_id === alpha.tenantId)).toBe(true);
       expect(rows.map((r) => r.customer_name)).not.toContain("Beta Client");
+    });
+
+    it("lists each conversation once, with its own newest message", async () => {
+      await insertConversation(alphaRef);
+      await insertConversation(betaRef);
+      await MessageStore.log(alphaRef, "inbound", "text", "hola");
+      await MessageStore.log(alphaRef, "outbound", "text", "¿En qué te ayudo?");
+      await run("UPDATE messages SET created_at = 1 WHERE content = ?", [
+        "hola",
+      ]);
+      await MessageStore.log(betaRef, "inbound", "text", "hola beta");
+
+      const { scope } = await createMember(alpha, "admin");
+      const rows = await listConversations(scope, undefined);
+
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        last_message: "¿En qué te ayudo?",
+        last_message_direction: "outbound",
+      });
     });
 
     it("does not resolve another tenant's conversation by phone number", async () => {
@@ -207,23 +224,19 @@ describe("tenant isolation", () => {
 
       // trackLLMCall writes on a detached promise. Drain the microtask queue.
       return Promise.resolve().then(async () => {
-        const alphaCalls = (await getRecentLLMCalls(
-          alpha.tenantId,
-          50,
-        )) as Array<{
-          tenant_id: string;
-        }>;
-        const betaCalls = (await getRecentLLMCalls(
-          beta.tenantId,
-          50,
-        )) as Array<{
-          tenant_id: string;
-        }>;
+        const alphaCalls = await listLLMCalls(alpha.tenantId, {
+          limit: 50,
+          offset: 0,
+        });
+        const betaCalls = await listLLMCalls(beta.tenantId, {
+          limit: 50,
+          offset: 0,
+        });
 
-        expect(alphaCalls).toHaveLength(1);
-        expect(betaCalls).toHaveLength(1);
-        expect(alphaCalls[0]!.tenant_id).toBe(alpha.tenantId);
-        expect(betaCalls[0]!.tenant_id).toBe(beta.tenantId);
+        expect(alphaCalls.total).toBe(1);
+        expect(betaCalls.total).toBe(1);
+        expect(alphaCalls.calls[0]!.tenant_id).toBe(alpha.tenantId);
+        expect(betaCalls.calls[0]!.tenant_id).toBe(beta.tenantId);
       });
     });
   });

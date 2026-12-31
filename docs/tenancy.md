@@ -118,6 +118,9 @@ and gets 403. The operator's powers live on the account, but a tenant admin
 could still lock VendeYa staff out of that one tenant. An ordinary member is a
 tenant matter, even one with other memberships.
 
+Nobody changes their own access. An admin who tries to demote, deactivate or
+remove themselves gets 403, so a tenant always keeps the admin who acted.
+
 Operators are made only from the command line:
 
 ```sh
@@ -243,10 +246,10 @@ wait until it is active again.
 
 A platform operator registers a number (`POST /api/admin/channels`). A tenant
 admin lists their tenant's numbers and replaces a token or sets the status of
-one (`PATCH /api/admin/channels/:id`). The Canales page
-(`/dashboard/<tenant id>/admin/channels`) does both. How to get the values from
-Meta is in [Connecting WhatsApp](./whatsapp.md) and
-[Connecting Instagram](./instagram.md).
+one (`PATCH /api/admin/channels/:id`). The Números page
+(`/dashboard/<tenant id>/admin/channels`) does both; its Pausar and Activar set
+the status. How to get the values from Meta is in
+[Connecting WhatsApp](./whatsapp.md) and [Connecting Instagram](./instagram.md).
 
 When a tenant has several numbers and the caller names none (such as an alert),
 the tenant's default is its oldest active account, then its oldest pending one.
@@ -285,12 +288,12 @@ tenant.
 ## The tenant's OpenAI key
 
 Each business brings its own OpenAI key. A tenant admin enters it on the
-business's Ajustes page, `/dashboard/<tenant id>/admin/settings`, where it is
-stored in `tenant_secrets` under the key `openai_api_key`, write-only like the
-Cálidda password. There is no platform key: the turn builds the OpenAI client
-from the tenant's stored key, and a tenant with none takes the same unavailable
-path as an OpenAI outage. The dashboard's system status says the key is missing
-while it is unset.
+business's Configuración page, `/dashboard/<tenant id>/admin/settings`, where it
+is stored in `tenant_secrets` under the key `openai_api_key`, write-only like
+the Cálidda password. There is no platform key: the turn builds the OpenAI
+client from the tenant's stored key, and a tenant with none takes the same
+unavailable path as an OpenAI outage. The dashboard's system status says the key
+is missing while it is unset.
 
 The save asks OpenAI for its model list with the new key. When OpenAI answers
 401, the save fails with 400 (`reason: "invalid_openai_key"`) and writes none of

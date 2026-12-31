@@ -32,7 +32,7 @@ const requireSettingsWrite = requireRole("admin", "developer", "supervisor");
  * list of. Sales agents read it to fill in orders.
  */
 function settingRoutes<T extends { id: string; name: string }, F>(
-  entity: string,
+  entity: "delivery_zone" | "payment_method",
   service: Service<T, F>,
   parse: (
     body: Record<string, unknown>,

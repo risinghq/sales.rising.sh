@@ -48,6 +48,7 @@ const paths = {
   close: ["M18 6 6 18", "m6 6 12 12"],
   check: ["M20 6 9 17l-5-5"],
   arrow: ["M5 12h14", "m12 5 7 7-7 7"],
+  back: ["M19 12H5", "m12 19-7-7 7-7"],
   plus: ["M5 12h14", "M12 5v14"],
   trash: [
     "M3 6h18",
@@ -98,13 +99,10 @@ export type IconName = keyof typeof paths;
 </script>
 
 <script lang="ts">
-type Props = { name: IconName; class?: string };
-
-let { name, class: className = "size-4" }: Props = $props();
+let { name }: { name: IconName } = $props();
 </script>
 
 <svg
-	class="shrink-0 {className}"
 	viewBox="0 0 24 24"
 	fill="none"
 	stroke="currentColor"
@@ -115,3 +113,14 @@ let { name, class: className = "size-4" }: Props = $props();
 >
 	{#each paths[name] as d}<path {d} />{/each}
 </svg>
+
+<style>
+	/* In a layer, so the kit part or component that holds an icon can size it. */
+	@layer base {
+		svg {
+			flex: none;
+			width: 1rem;
+			height: 1rem;
+		}
+	}
+</style>

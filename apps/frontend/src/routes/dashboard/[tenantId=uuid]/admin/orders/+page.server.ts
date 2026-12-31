@@ -1,20 +1,14 @@
 import type { DeliveryZone, PaymentMethod } from "@vendeya/types";
 import type { TaypiStatus } from "#lib/components/orders/taypi-connection.svelte";
+import { readApi } from "#lib/server/read-api.js";
 import type { PageServerLoad } from "./$types";
 
-export const load: PageServerLoad = async ({ cookies, fetch }) => {
-  const sessionToken = cookies.get("session");
-  if (!sessionToken) return { zones: [], methods: [], taypi: null };
-  const headers = { cookie: `session=${sessionToken}` };
-
-  const [zonesRes, methodsRes, taypiRes] = await Promise.all([
-    fetch("/api/delivery-zones", { headers }),
-    fetch("/api/payment-methods", { headers }),
-    fetch("/api/admin/taypi", { headers }),
+export const load: PageServerLoad = async ({ fetch }) => {
+  const [zones, methods, taypi] = await Promise.all([
+    readApi<DeliveryZone[]>(fetch, "/api/delivery-zones"),
+    readApi<PaymentMethod[]>(fetch, "/api/payment-methods"),
+    readApi<TaypiStatus>(fetch, "/api/admin/taypi"),
   ]);
-  return {
-    zones: zonesRes.ok ? await zonesRes.json<DeliveryZone[]>() : [],
-    methods: methodsRes.ok ? await methodsRes.json<PaymentMethod[]>() : [],
-    taypi: taypiRes.ok ? await taypiRes.json<TaypiStatus>() : null,
-  };
+
+  return { zones, methods, taypi };
 };

@@ -1,19 +1,14 @@
-import type { CustomerSummary } from "@vendeya/types";
+import type { CustomerPage } from "@vendeya/types";
+import { apiParams, listQuery, PAGE_SIZE } from "#lib/server/list-query.js";
+import { readApi } from "#lib/server/read-api.js";
 import type { PageServerLoad } from "./$types";
 
-/** The list reads at most this many; a search narrows it. */
-const LIMIT = 100;
+export const load: PageServerLoad = async ({ url, fetch }) => {
+  const view = listQuery(url.searchParams);
+  const { customers, total } = await readApi<CustomerPage>(
+    fetch,
+    `/api/customers?${apiParams(view)}`,
+  );
 
-export const load: PageServerLoad = async ({ url, cookies, fetch }) => {
-  const search = url.searchParams.get("q") ?? "";
-  const sessionToken = cookies.get("session");
-  if (!sessionToken) return { customers: [], search, limit: LIMIT };
-
-  const params = new URLSearchParams({ limit: String(LIMIT) });
-  if (search) params.set("search", search);
-  const res = await fetch(`/api/customers?${params}`, {
-    headers: { cookie: `session=${sessionToken}` },
-  });
-  const customers = res.ok ? await res.json<CustomerSummary[]>() : [];
-  return { customers, search, limit: LIMIT };
+  return { customers, total, view, pageSize: PAGE_SIZE };
 };
