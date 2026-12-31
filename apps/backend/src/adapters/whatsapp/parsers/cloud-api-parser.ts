@@ -137,6 +137,17 @@ export function parseIncomingMessage(webhookMessage: any): IncomingMessage {
   };
 }
 
+function parseOwnerMessage(echo: any): OwnerMessage {
+  return {
+    id: String(echo?.id ?? ""),
+    to: String(echo?.to ?? ""),
+    body: bodyOf(echo, mapCloudApiType(echo?.type)),
+  };
+}
+
+/** A message the owner sent from the WhatsApp Business app on their phone. */
+export type OwnerMessage = { id: string; to: string; body: string };
+
 /** Which of our numbers the message arrived on, and under which WABA. */
 export type InboundRouting = {
   /** Meta's `metadata.phone_number_id`, the account key we route on. */
@@ -150,8 +161,9 @@ export type InboundRouting = {
 /** One `entry[].changes[]` element: the number it arrived on, and its messages. */
 export type ParsedChange = {
   routing: InboundRouting;
-  /** Empty for a change that carried no messages (status callbacks, echoes). */
+  /** Empty for a change that carried no messages, such as a status callback. */
   messages: IncomingMessage[];
+  ownerMessages: OwnerMessage[];
 };
 
 /**
@@ -171,6 +183,11 @@ export function parseWebhookBody(body: any): ParsedChange[] {
       const messages: any[] = Array.isArray(value?.messages)
         ? value.messages
         : [];
+      const echoes: any[] =
+        change?.field === "smb_message_echoes" &&
+        Array.isArray(value?.message_echoes)
+          ? value.message_echoes
+          : [];
 
       return {
         // Routing is returned even for a change with no messages, so callers
@@ -181,6 +198,7 @@ export function parseWebhookBody(body: any): ParsedChange[] {
           wabaId: entry?.id ?? null,
         },
         messages: messages.map(parseIncomingMessage),
+        ownerMessages: echoes.map(parseOwnerMessage),
       };
     });
   });

@@ -16,7 +16,6 @@ import { LinkButton } from "@risinghq/ui/svelte/button";
 import RecordSection from "#lib/components/shared/record-section.svelte";
 import Icon from "#lib/components/ui/icon.svelte";
 import { businessPath } from "#lib/state/business.svelte.js";
-import { SUPPORT } from "#lib/utils/support.js";
 
 let { status }: { status: SetupStatus } = $props();
 
@@ -55,9 +54,9 @@ const steps = $derived([
   {
     isDone: status.whatsapp_configured,
     label: "Conecta tu WhatsApp",
-    hint: `Nosotros conectamos tu número de WhatsApp Business. Escríbenos al ${SUPPORT.phoneDisplay}.`,
-    action: "Ver números",
-    href: "/admin/channels",
+    hint: "Eliges tu número en una ventana de Meta. Puedes seguir usándolo en tu celular.",
+    action: "Conectar",
+    href: "/admin/channels/conectar",
   },
 ]);
 

@@ -234,19 +234,23 @@ A channel account is one WhatsApp business number, a row in `channel_accounts`
 ([`domains/channels/accounts.ts`](../apps/backend/src/domains/channels/accounts.ts)).
 Its key is Meta's `phone_number_id`, unique across every tenant. Its status is:
 
-| Status     | Receives | Sends | Set by                                                    |
-| ---------- | -------- | ----- | --------------------------------------------------------- |
-| `pending`  | no       | no    | the default; an account with no access token              |
-| `active`   | yes      | yes   | storing an access token on a pending account, or an admin |
-| `disabled` | no       | no    | an admin                                                  |
+| Status     | Receives | Sends | Set by                                                   |
+| ---------- | -------- | ----- | -------------------------------------------------------- |
+| `pending`  | no       | no    | the default; an account with no access token             |
+| `active`   | yes      | yes   | Meta's signup, a token on a pending account, or an admin |
+| `disabled` | no       | no    | an admin                                                 |
 
 An account cannot be made `active` without an access token. Messages for a
 non-active number are dropped at the webhook. Messages already queued for it
 wait until it is active again.
 
-A platform operator registers a number (`POST /api/admin/channels`). A tenant
-admin lists their tenant's numbers and replaces a token or sets the status of
-one (`PATCH /api/admin/channels/:id`). The Números page
+A tenant admin connects a number through Meta's signup, where Meta checks who
+owns it. A platform operator can register one by hand
+(`POST /api/admin/channels`). `connection` says which: `signup` or `manual`. A
+`signup` account's webhooks are signed with the platform's `META_APP_SECRET`, a
+`manual` one's with its own stored secret. A tenant admin also lists their
+tenant's numbers and replaces a token or sets the status of one
+(`PATCH /api/admin/channels/:id`). The Números page
 (`/dashboard/<tenant id>/admin/channels`) does both; its Pausar and Activar set
 the status. How to get the values from Meta is in
 [Connecting WhatsApp](./whatsapp.md) and [Connecting Instagram](./instagram.md).

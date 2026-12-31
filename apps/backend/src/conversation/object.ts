@@ -2,6 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import type { ConversationRef } from "@vendeya/types";
 import {
   declineHeld,
+  ownerRepliedHeld,
   releaseHeld,
   takeoverHeld,
   type WriteResult,
@@ -62,6 +63,13 @@ export class ConversationObject extends DurableObject<Env> {
 
   takeover(ref: ConversationRef, userId: string): Promise<Locked<WriteResult>> {
     return this.#locked(ref, () => takeoverHeld(ref, userId));
+  }
+
+  ownerReplied(
+    ref: ConversationRef,
+    message: { id: string; body: string },
+  ): Promise<Locked<void>> {
+    return this.#locked(ref, () => ownerRepliedHeld(ref, message));
   }
 
   release(ref: ConversationRef, userId: string): Promise<Locked<void>> {

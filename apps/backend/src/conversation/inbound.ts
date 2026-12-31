@@ -6,6 +6,7 @@ import type {
 import { newId } from "@vendeya/utils";
 import { WhatsAppService } from "../adapters/whatsapp/index.ts";
 import { MessageStore } from "../adapters/whatsapp/message-store.ts";
+import type { OwnerMessage } from "../adapters/whatsapp/parsers/index.ts";
 import { recordAd } from "../domains/ads/index.ts";
 import { attachmentStatement } from "../domains/attachments/index.ts";
 import { ATTRIBUTION_DAYS } from "../domains/campaigns/campaigns.ts";
@@ -13,7 +14,7 @@ import { batch, db } from "../db/index.ts";
 import { createLogger } from "../lib/logger.ts";
 import { isQueued, storeIncomingMessage } from "./message-inbox.ts";
 import { ensureConversation } from "./store.ts";
-import { conversationStub } from "./stub.ts";
+import { conversationStub, unlocked } from "./stub.ts";
 
 const logger = createLogger("webhook");
 
@@ -146,6 +147,28 @@ export async function handleInbound(
     queued: ref,
     ...(message.attachment && { withFile: messageId }),
   };
+}
+
+/**
+ * A message the owner sent from the phone that shares the number. It goes
+ * through the conversation lock, so a turn in flight cannot answer over it.
+ */
+export async function handleOwnerMessage(
+  account: ChannelAccount,
+  message: OwnerMessage,
+): Promise<{ status: string }> {
+  // A reaction, a sticker or a deleted message answers nobody.
+  if (!message.id || !message.to || !message.body) {
+    return { status: "unsupported_ignored" };
+  }
+
+  const ref: ConversationRef = {
+    tenantId: account.tenant_id,
+    channelAccountId: account.id,
+    phoneNumber: message.to,
+  };
+  unlocked(ref, await conversationStub(ref).ownerReplied(ref, message));
+  return { status: "owner_replied" };
 }
 
 /** Starts each queued conversation's turn after the webhook has answered. */

@@ -7,6 +7,7 @@ const HANDOVER_CODES: Record<string, string> = {
   ai_paused_today: "El asistente está en pausa hasta mañana",
   assistant_unavailable:
     "El asistente creó el pedido, pero no pudo terminar de responder",
+  owner_replied: "Respondiste desde el celular",
   reply_undeliverable: "No se pudo entregar una respuesta al cliente",
   turn_failed: "El asistente no pudo responder al cliente",
 };

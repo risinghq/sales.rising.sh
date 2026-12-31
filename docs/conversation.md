@@ -408,6 +408,10 @@ Handing off sets `conversations.status` to `human_takeover` and
 `escalation_triggered`. The assistant tells the customer someone will write
 soon. The other reasons send nothing.
 
+The owner answering from their own phone also hands off, with the reason
+`owner_replied`. It assigns no agent and sends no alert, because a person is
+already in the chat ([WhatsApp](./whatsapp.md#a-reply-from-the-phone)).
+
 The alert goes to the conversation's assigned agent if it has one, else to the
 tenant's sales target, the `whatsapp_group_sales` tenant setting. A tenant
 without it gets no group alert; there is no platform fallback

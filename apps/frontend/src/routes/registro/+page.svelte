@@ -89,7 +89,7 @@ async function create(event: SubmitEvent) {
 
 <Entrance
 	title="Crea tu negocio en vendeya"
-	lead="Quedas como administrador. Luego cargas tu catálogo, pruebas el asistente y nosotros conectamos tu WhatsApp."
+	lead="Quedas como administrador. Luego cargas tu catálogo, pruebas el asistente y conectas tu WhatsApp."
 >
 	<form onsubmit={create} novalidate>
 		<TextField

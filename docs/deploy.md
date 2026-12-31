@@ -97,6 +97,13 @@ To change the secret later:
 bunx wrangler secret put SECRETS_KEY
 ```
 
+Businesses connect their own WhatsApp through the platform's Meta app. Set its
+secret once ([WhatsApp](./whatsapp.md#the-platforms-meta-app)):
+
+```sh
+bunx wrangler secret put META_APP_SECRET
+```
+
 Web Push is off while its VAPID pair is unset. To turn it on, generate a pair
 once and set the public key and contact as variables, the private key as a
 secret:

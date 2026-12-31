@@ -164,7 +164,7 @@ routes/
       cuenta/                       the signed-in user's account
       admin/                        admin only
         users/  [userId]/           the team and one member
-        channels/                   WhatsApp numbers and Instagram accounts
+        channels/  conectar/        WhatsApp numbers and Instagram accounts; connecting a number
         orders/                     delivery zones, payment methods, TAYPI
         settings/                   the business, its plan, Cálidda
 ```

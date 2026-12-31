@@ -59,6 +59,10 @@
     "BOT_RESPONSE_DELAY_MS": "2300",
     // What Workers AI gives away each day. Past it, Cloudflare charges.
     "AI_DAILY_NEURONS": "10000",
+    // The Meta app businesses connect their WhatsApp through, and its signup
+    // configuration. Its secret is META_APP_SECRET.
+    "META_APP_ID": "1447479963972448",
+    "META_SIGNUP_CONFIG_ID": "1175658911697535",
     "PLATFORM_OPS_PHONE_NUMBER_ID": "",
     "WHATSAPP_GROUP_DEV": "",
     // Web Push: the public key the browser subscribes with, and the contact the
