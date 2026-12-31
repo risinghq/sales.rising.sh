@@ -24,7 +24,7 @@
   "devDependencies": {
     "@fontsource-variable/geist-mono": "^6.0.2",
     "@fontsource-variable/inter": "^6.0.2",
-    "@risinghq/ui": "0.0.70",
+    "@risinghq/ui": "0.0.71",
     "@sveltejs/adapter-cloudflare": "8.0.2",
     "@sveltejs/kit": "^3.7.1",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
