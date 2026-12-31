@@ -1,16 +1,18 @@
 <script lang="ts">
 import { onMount } from "svelte";
+import { Button } from "@risinghq/ui/svelte/button";
+import { Note, Skeleton } from "@risinghq/ui/svelte/elements";
+import { TextField } from "@risinghq/ui/svelte/field";
+import { PasswordField } from "@risinghq/ui/svelte/password-field";
+import { MIN_PASSWORD_LENGTH } from "@vendeya/types";
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
-import { MIN_PASSWORD_LENGTH } from "@vendeya/types";
+import Entrance from "#lib/components/shared/entrance.svelte";
+import PageTitle from "#lib/components/shared/page-title.svelte";
 import { auth } from "#lib/state/auth.svelte.js";
-import FormField from "#lib/components/ui/form-field.svelte";
-import Input from "#lib/components/ui/input.svelte";
-import Button from "#lib/components/ui/button.svelte";
 import { ApiError, fetchApi } from "#lib/utils/api.js";
 import { PASSWORD_TOO_SHORT_MESSAGE } from "#lib/utils/password.js";
 import { roleLabel } from "#lib/utils/roles.js";
-import PageTitle from "#lib/components/shared/page-title.svelte";
 
 type Preview = {
   tenantName: string;
@@ -19,38 +21,63 @@ type Preview = {
   hasAccount: boolean;
 };
 
-const token = page.params.token ?? "";
-let preview = $state<Preview | null>(null);
-let invalid = $state(false);
+const api = `/api/auth/invitations/${encodeURIComponent(page.params.token ?? "")}`;
 
+let link = $state<Preview | "loading" | "invalid" | "failed">("loading");
 let name = $state("");
 let password = $state("");
-let error = $state("");
-let loading = $state(false);
+let wasSent = $state(false);
+let wrongPassword = $state<string | null>(null);
+let refusal = $state("");
+let isJoining = $state(false);
 
-onMount(async () => {
-  try {
-    preview = await fetchApi<Preview>(
-      `/api/auth/invitations/${encodeURIComponent(token)}`,
-    );
-  } catch {
-    invalid = true;
-  }
+const preview = $derived(typeof link === "string" ? null : link);
+const nameProblem = $derived(
+  preview?.hasAccount || name.trim() ? undefined : "Escribe tu nombre",
+);
+const passwordProblem = $derived.by(() => {
+  if (!password) return "Escribe tu contraseña";
+  if (password === wrongPassword) return "La contraseña no es correcta";
+  if (!preview?.hasAccount && password.length < MIN_PASSWORD_LENGTH)
+    return PASSWORD_TOO_SHORT_MESSAGE;
 });
 
-async function accept(e: Event) {
-  e.preventDefault();
-  if (!preview) return;
-  if (!preview.hasAccount && password.length < MIN_PASSWORD_LENGTH) {
-    error = PASSWORD_TOO_SHORT_MESSAGE;
-    return;
-  }
-
-  loading = true;
-  error = "";
+async function read() {
+  link = "loading";
   try {
-    const data = await fetchApi<{ user: any }>(
-      `/api/auth/invitations/${encodeURIComponent(token)}/accept`,
+    link = await fetchApi<Preview>(api);
+  } catch (error) {
+    const isGone = error instanceof ApiError && error.status === 404;
+    link = isGone ? "invalid" : "failed";
+  }
+}
+
+function explain(error: unknown) {
+  const status = error instanceof ApiError ? error.status : null;
+
+  if (status === 404) link = "invalid";
+  else if (status === 401) wrongPassword = password;
+  else if (status === 403)
+    refusal =
+      "Tu cuenta está desactivada. Pide a quien te invitó que la reactive.";
+  else if (status === 429) refusal = "Demasiados intentos. Espera un minuto.";
+  else
+    refusal =
+      "No pudimos aceptar la invitación. Revisa tu conexión e inténtalo de nuevo.";
+}
+
+async function join(event: SubmitEvent) {
+  event.preventDefault();
+  if (isJoining || !preview) return;
+
+  wasSent = true;
+  refusal = "";
+  if (nameProblem || passwordProblem) return;
+
+  isJoining = true;
+  try {
+    const { user } = await fetchApi<{ user: typeof auth.user }>(
+      `${api}/accept`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -59,74 +86,78 @@ async function accept(e: Event) {
         ),
       },
     );
-    auth.hydrate(data.user);
-    goto("/dashboard");
-  } catch (err) {
-    if (err instanceof ApiError && err.status === 404) {
-      invalid = true;
-    } else if (err instanceof ApiError && err.status === 401) {
-      error = "La contraseña no es correcta";
-    } else if (err instanceof ApiError && err.status === 403) {
-      error = "Tu cuenta está desactivada";
-    } else {
-      error = "No se pudo aceptar la invitación";
-    }
+    auth.hydrate(user);
+    await goto("/dashboard", { refreshAll: true });
+  } catch (error) {
+    explain(error);
   } finally {
-    loading = false;
+    isJoining = false;
   }
 }
+
+// The browser asks, not the server: the backend limits these requests by the
+// visitor's address, which a server load does not carry.
+onMount(read);
 </script>
 
 <PageTitle title="Invitación" />
 
-<div class="flex min-h-dvh flex-col items-center justify-center bg-canvas p-4">
-	<div class="w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-sm">
-		{#if invalid}
-			<h1 class="text-lg font-medium text-fg">Este enlace no sirve</h1>
-			<p class="mt-1 text-base text-fg-muted">
-				Ya se usó, venció o fue anulado. Pide un enlace nuevo a quien te invitó.
-			</p>
-			<p class="mt-6 text-sm"><a href="/login" class="text-fg underline underline-offset-2">Iniciar sesión</a></p>
-		{:else if !preview}
-			<div class="h-24 animate-pulse rounded-sm bg-sunken" aria-busy="true"></div>
-		{:else}
-			<h1 class="text-lg font-medium text-fg">Únete a {preview.tenantName}</h1>
-			<p class="mt-1 mb-6 text-base text-fg-muted">
-				Te invitaron como {roleLabel(preview.role).toLowerCase()} con el correo {preview.email}.
-				{preview.hasAccount ? "Confirma con la contraseña de tu cuenta." : "Elige tu nombre y una contraseña."}
-			</p>
+{#if preview}
+	<Entrance
+		title="Únete a {preview.tenantName}"
+		lead="Te invitaron como {roleLabel(preview.role).toLowerCase()} con el correo {preview.email}. {preview.hasAccount
+			? 'Confirma con la contraseña de tu cuenta.'
+			: 'Elige tu nombre y una contraseña.'}"
+	>
+		<form onsubmit={join} novalidate>
+			{#if preview.hasAccount}
+				<PasswordField
+					label="Contraseña"
+					bind:value={password}
+					error={wasSent ? passwordProblem : undefined}
+				/>
+			{:else}
+				<TextField
+					label="Tu nombre"
+					autocomplete="name"
+					maxlength={80}
+					bind:value={name}
+					error={wasSent ? nameProblem : undefined}
+				/>
+				<PasswordField
+					label="Contraseña"
+					description="Mínimo {MIN_PASSWORD_LENGTH} caracteres."
+					autocomplete="new-password"
+					bind:value={password}
+					error={wasSent ? passwordProblem : undefined}
+				/>
+			{/if}
+			{#if refusal}<div role="alert"><Note tone="danger">{refusal}</Note></div>{/if}
+			<Button type="submit" variant="primary" size="lg" pending={isJoining}>Unirme</Button>
+		</form>
+	</Entrance>
+{:else if link === "invalid"}
+	<Entrance
+		title="Este enlace ya no sirve"
+		lead="Se usó, venció o fue anulado. Pide un enlace nuevo a quien te invitó."
+	>
+		{#snippet footer()}<p>¿Ya tienes cuenta? <a href="/login">Inicia sesión</a></p>{/snippet}
+	</Entrance>
+{:else if link === "failed"}
+	<Entrance
+		title="No pudimos abrir la invitación"
+		lead="El enlace puede estar bien. Revisa tu conexión o espera un minuto."
+	>
+		<div class="retry"><Button onclick={read}>Reintentar</Button></div>
+	</Entrance>
+{:else}
+	<Entrance title="Abriendo tu invitación…">
+		<div class="retry" aria-hidden="true"><Skeleton style="height: 6rem" /></div>
+	</Entrance>
+{/if}
 
-			<form onsubmit={accept}>
-				{#if !preview.hasAccount}
-					<FormField label="Tu nombre" for="name">
-						<Input id="name" bind:value={name} autocomplete="name" disabled={loading} />
-					</FormField>
-				{/if}
-				<FormField label="Contraseña" for="password">
-					<Input
-						id="password"
-						type="password"
-						bind:value={password}
-						autocomplete={preview.hasAccount ? "current-password" : "new-password"}
-						disabled={loading}
-					/>
-					{#if !preview.hasAccount}
-						<p class="mt-1.5 text-sm text-fg-muted">Mínimo {MIN_PASSWORD_LENGTH} caracteres.</p>
-					{/if}
-				</FormField>
-
-				{#if error}
-					<p role="alert" class="mb-4 rounded-sm bg-danger-soft px-3 py-2 text-sm text-danger-text">{error}</p>
-				{/if}
-
-				<Button
-					type="submit"
-					disabled={loading || !password || (!preview.hasAccount && !name.trim())}
-					class="w-full"
-				>
-					{loading ? "Uniéndote…" : "Unirme"}
-				</Button>
-			</form>
-		{/if}
-	</div>
-</div>
+<style>
+	.retry {
+		margin-block-start: var(--space-6);
+	}
+</style>

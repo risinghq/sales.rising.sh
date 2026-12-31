@@ -1,95 +1,123 @@
 <script lang="ts">
-import { goto } from "$app/navigation";
+import { Button } from "@risinghq/ui/svelte/button";
+import { Note } from "@risinghq/ui/svelte/elements";
+import { TextField } from "@risinghq/ui/svelte/field";
+import { PasswordField } from "@risinghq/ui/svelte/password-field";
 import { MIN_PASSWORD_LENGTH } from "@vendeya/types";
+import { goto } from "$app/navigation";
+import Entrance from "#lib/components/shared/entrance.svelte";
+import PageTitle from "#lib/components/shared/page-title.svelte";
 import { auth } from "#lib/state/auth.svelte.js";
-import FormField from "#lib/components/ui/form-field.svelte";
-import Input from "#lib/components/ui/input.svelte";
-import Button from "#lib/components/ui/button.svelte";
 import { ApiError, fetchApi } from "#lib/utils/api.js";
 import { PASSWORD_TOO_SHORT_MESSAGE } from "#lib/utils/password.js";
-import PageTitle from "#lib/components/shared/page-title.svelte";
 import { SUPPORT } from "#lib/utils/support.js";
 
 let businessName = $state("");
 let name = $state("");
 let email = $state("");
 let password = $state("");
-let error = $state("");
-let loading = $state(false);
 
-async function handleSubmit(e: Event) {
-  e.preventDefault();
-  if (password.length < MIN_PASSWORD_LENGTH) {
-    error = PASSWORD_TOO_SHORT_MESSAGE;
-    return;
-  }
+let wasSent = $state(false);
+let isCreating = $state(false);
+let refusal = $state("");
+/** The address the backend refused, and why. Another address clears it. */
+let refusedEmail = $state<{ email: string; reason: string } | null>(null);
 
-  loading = true;
-  error = "";
+const problems = $derived({
+  businessName: businessName.trim()
+    ? undefined
+    : "Escribe el nombre de tu negocio",
+  name: name.trim() ? undefined : "Escribe tu nombre",
+  email: email.trim()
+    ? refusedEmail?.email === email
+      ? refusedEmail.reason
+      : undefined
+    : "Escribe tu correo",
+  password:
+    password.length < MIN_PASSWORD_LENGTH
+      ? PASSWORD_TOO_SHORT_MESSAGE
+      : undefined,
+});
+const shown = $derived<Partial<typeof problems>>(wasSent ? problems : {});
+
+function explain(error: unknown) {
+  const { code, status } =
+    error instanceof ApiError ? error : { code: undefined, status: null };
+
+  if (code === "email_taken")
+    refusedEmail = {
+      email,
+      reason: "Ya hay una cuenta con ese correo. Inicia sesión.",
+    };
+  else if (code === "invalid_email")
+    refusedEmail = { email, reason: "Escribe un correo como ana@tienda.pe" };
+  else if (status === 429) refusal = "Demasiados intentos. Espera un minuto.";
+  else
+    refusal =
+      "No pudimos crear tu cuenta. Revisa tu conexión e inténtalo de nuevo.";
+}
+
+async function create(event: SubmitEvent) {
+  event.preventDefault();
+  if (isCreating) return;
+
+  wasSent = true;
+  refusal = "";
+  if (Object.values(problems).some(Boolean)) return;
+
+  isCreating = true;
   try {
-    const data = await fetchApi<{ user: any }>("/api/auth/signup", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ businessName, name, email, password }),
-    });
-    auth.hydrate(data.user);
-    goto("/dashboard");
-  } catch (err) {
-    error =
-      err instanceof ApiError && err.status === 409
-        ? "Ya hay una cuenta con ese correo. Inicia sesión."
-        : err instanceof ApiError && err.status === 429
-          ? "Demasiados intentos. Espera un minuto."
-          : "Revisa los datos: el correo debe ser válido y todos los campos son requeridos.";
+    const { user } = await fetchApi<{ user: typeof auth.user }>(
+      "/api/auth/signup",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ businessName, name, email, password }),
+      },
+    );
+    auth.hydrate(user);
+    await goto("/dashboard", { refreshAll: true });
+  } catch (error) {
+    explain(error);
   } finally {
-    loading = false;
+    isCreating = false;
   }
 }
 </script>
 
 <PageTitle title="Crear cuenta" />
 
-<div class="flex min-h-dvh flex-col items-center justify-center bg-canvas p-4">
-	<div class="w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-sm">
-		<h1 class="text-lg font-medium text-fg">Crea tu negocio en vendeya</h1>
-		<p class="mt-1 mb-6 text-base text-fg-muted">
-			Quedas como administrador. Luego cargas tu catálogo, pruebas el asistente y el equipo de VendeYa conecta tu número de WhatsApp.
+<Entrance
+	title="Crea tu negocio en vendeya"
+	lead="Quedas como administrador. Luego cargas tu catálogo, pruebas el asistente y nosotros conectamos tu WhatsApp."
+>
+	<form onsubmit={create} novalidate>
+		<TextField
+			label="Nombre del negocio"
+			autocomplete="organization"
+			maxlength={80}
+			bind:value={businessName}
+			error={shown.businessName}
+		/>
+		<TextField label="Tu nombre" autocomplete="name" maxlength={80} bind:value={name} error={shown.name} />
+		<TextField label="Correo" type="email" autocomplete="username" bind:value={email} error={shown.email} />
+		<PasswordField
+			label="Contraseña"
+			description="Mínimo {MIN_PASSWORD_LENGTH} caracteres."
+			autocomplete="new-password"
+			bind:value={password}
+			error={shown.password}
+		/>
+		{#if refusal}<div role="alert"><Note tone="danger">{refusal}</Note></div>{/if}
+		<Button type="submit" variant="primary" size="lg" pending={isCreating}>Crear cuenta</Button>
+	</form>
+
+	{#snippet footer()}
+		<p>¿Ya tienes cuenta? <a href="/login">Inicia sesión</a></p>
+		<p>
+			¿Dudas? Escríbenos por
+			<a href={SUPPORT.whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp al {SUPPORT.phoneDisplay}</a>
+			o a <a href="mailto:{SUPPORT.email}">{SUPPORT.email}</a>.
 		</p>
-
-		<form onsubmit={handleSubmit}>
-			<FormField label="Nombre del negocio" for="business-name">
-				<Input id="business-name" bind:value={businessName} autocomplete="organization" disabled={loading} />
-			</FormField>
-			<FormField label="Tu nombre" for="name">
-				<Input id="name" bind:value={name} autocomplete="name" disabled={loading} />
-			</FormField>
-			<FormField label="Correo" for="email">
-				<Input id="email" type="email" bind:value={email} autocomplete="email" disabled={loading} />
-			</FormField>
-			<FormField label="Contraseña" for="password">
-				<Input id="password" type="password" bind:value={password} autocomplete="new-password" disabled={loading} />
-				<p class="mt-1.5 text-sm text-fg-muted">Mínimo {MIN_PASSWORD_LENGTH} caracteres.</p>
-			</FormField>
-
-			{#if error}
-				<p role="alert" class="mb-4 rounded-sm bg-danger-soft px-3 py-2 text-sm text-danger-text">{error}</p>
-			{/if}
-
-			<Button
-				type="submit"
-				disabled={loading || !(businessName.trim() && name.trim() && email.trim() && password)}
-				class="w-full"
-			>
-				{loading ? "Creando…" : "Crear cuenta"}
-			</Button>
-		</form>
-
-		<p class="mt-6 text-sm text-fg-muted">
-			¿Ya tienes cuenta? <a href="/login" class="text-fg underline underline-offset-2">Inicia sesión</a>
-		</p>
-		<p class="mt-2 text-sm text-fg-muted">
-			¿Dudas? Escríbenos por <a href={SUPPORT.whatsappUrl} target="_blank" rel="noopener noreferrer" class="text-fg underline underline-offset-2">WhatsApp al {SUPPORT.phoneDisplay}</a>
-			o a <a href="mailto:{SUPPORT.email}" class="text-fg underline underline-offset-2">{SUPPORT.email}</a>.
-		</p>
-	</div>
-</div>
+	{/snippet}
+</Entrance>

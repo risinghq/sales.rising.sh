@@ -21,7 +21,8 @@ it:
   `/api/...` takes this path, and so does every browser request under
   `bun run dev`.
 - For every page, it asks the backend's `/api/auth/me` who the `session` cookie
-  belongs to, and sends a visitor with no user from `/dashboard/*` to `/login`.
+  belongs to, and sends a visitor with no user from `/dashboard/*` to `/login`,
+  which returns them to the page they asked for.
 
 `/login` is prerendered and served from Workers assets, with no server code.
 
@@ -119,6 +120,9 @@ routes/
   +page.svelte                      the public landing page
   precios/                          the public pricing page
   login/                            sign-in form, prerendered
+  registro/                         opens a business and its admin's account
+  invitacion/  [token]/             joins a business by invitation
+  pagar/  [chargeId]/               a customer pays an order with TAYPI
   dashboard/
     +page.server.ts                 opens a business, or lists them to pick
     +layout.svelte                  the shell, a drawer below md
@@ -149,6 +153,18 @@ routes/
         orders/                     delivery zones, payment methods, TAYPI
         settings/                   the business, its OpenAI key, Cálidda
 ```
+
+## Pages outside the panel
+
+Login, sign-up, an invitation, a payment link, the business picker and the error
+page share one frame,
+[`entrance.svelte`](../apps/frontend/src/lib/components/shared/entrance.svelte).
+
+The payment page asks TAYPI for confirmation for one minute after a payment.
+Without an answer it tells the customer not to pay again and offers to check
+once more. The browser remembers that the payment was made, so a reload does not
+offer the pay button again. What the page shows in each case is decided by
+`payStep` in [`pay-page.ts`](../apps/frontend/src/lib/utils/pay-page.ts).
 
 ## Adding a page
 
