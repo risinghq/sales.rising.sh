@@ -24,6 +24,7 @@ let { user, children }: { user?: App.Locals["user"]; children: Snippet } =
 
 {#snippet links()}
 	<li><a href="/precios">Precios</a></li>
+	<li><a href="/ayuda">Ayuda</a></li>
 	{#if !user}<li><a href="/login">Entrar</a></li>{/if}
 {/snippet}
 
@@ -40,7 +41,7 @@ let { user, children }: { user?: App.Locals["user"]; children: Snippet } =
 	<p>Un asistente que vende por tu WhatsApp.</p>
 {/snippet}
 
-<!-- The frame of the public pages: `/`, `/precios` and `/para/…`. -->
+<!-- The frame of the public pages, from `/` to the guides in `/ayuda`. -->
 <WordsProvider words={SPANISH}>
 	<div data-context="site">
 		<SkipLink />
@@ -59,7 +60,9 @@ let { user, children }: { user?: App.Locals["user"]; children: Snippet } =
 						<li><a href={shopPath(shop)}>{shopLabel(shop)}</a></li>
 					{/each}
 				</FooterSection>
-				<FooterSection title="Contacto">
+				<FooterSection title="Ayuda">
+					<li><a href="/ayuda">Guías</a></li>
+					<li><a href="/privacidad">Privacidad</a></li>
 					<li>
 						<a href={SUPPORT.whatsappUrl} target="_blank" rel="noopener noreferrer"
 							>WhatsApp {SUPPORT.phoneDisplay}</a

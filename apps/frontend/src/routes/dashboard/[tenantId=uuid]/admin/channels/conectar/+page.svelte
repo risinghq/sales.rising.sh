@@ -75,7 +75,8 @@ const problem = $derived(signupProblem(page.url.searchParams.get("problema")));
 
 		<p class="help">
 			¿Tu número es personal, o algo no sale?
-			<a href={SUPPORT.whatsappUrl} target="_blank" rel="noopener">Escríbenos</a> y lo vemos contigo.
+			<a href="/ayuda/conectar-whatsapp" target="_blank" rel="noopener">Mira la guía</a> o
+			<a href={SUPPORT.whatsappUrl} target="_blank" rel="noopener">escríbenos</a>.
 		</p>
 	</div>
 </Page>

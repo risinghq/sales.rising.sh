@@ -1,0 +1,74 @@
+{
+  "conectar": {
+    "width": 804,
+    "height": 700
+  },
+  "catalogo": {
+    "width": 804,
+    "height": 600
+  },
+  "asistente": {
+    "width": 804,
+    "height": 744
+  },
+  "chat-asistente": {
+    "width": 804,
+    "height": 744
+  },
+  "chat-persona": {
+    "width": 804,
+    "height": 744
+  },
+  "pedidos": {
+    "width": 804,
+    "height": 744
+  },
+  "pedido": {
+    "width": 804,
+    "height": 650
+  },
+  "cobros": {
+    "width": 804,
+    "height": 650
+  },
+  "promociones": {
+    "width": 804,
+    "height": 400
+  },
+  "roles": {
+    "width": 804,
+    "height": 270
+  },
+  "plan": {
+    "width": 804,
+    "height": 187
+  },
+  "importar": {
+    "width": 704,
+    "height": 400
+  },
+  "producto": {
+    "width": 448,
+    "height": 550
+  },
+  "pago": {
+    "width": 448,
+    "height": 330
+  },
+  "movimiento": {
+    "width": 448,
+    "height": 404
+  },
+  "promocion": {
+    "width": 448,
+    "height": 424
+  },
+  "plantilla": {
+    "width": 576,
+    "height": 532
+  },
+  "invitar": {
+    "width": 448,
+    "height": 612
+  }
+}

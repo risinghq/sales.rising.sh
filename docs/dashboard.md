@@ -181,6 +181,23 @@ once more. The browser remembers that the payment was made, so a reload does not
 offer the pay button again. What the page shows in each case is decided by
 `payStep` in [`pay-page.ts`](../apps/frontend/src/lib/utils/pay-page.ts).
 
+### The help guides
+
+`/ayuda` lists the guides for the people of a business, and `/ayuda/<slug>` is
+one guide: numbered steps with a picture, then what to do when something fails.
+All of them are data in
+[`lib/help/guides.ts`](../apps/frontend/src/lib/help/guides.ts). A word between
+two asterisks is a label of the panel, written exactly as the panel writes it.
+
+To add a guide, add an entry to its group. The list, the menu, the next and
+previous links and the sitemap follow. A picture is a webp at twice its shown
+size in `static/ayuda/`, with its shown size in `lib/help/pictures.json`.
+
+When you rename a button or change a screen, update the guide that names it.
+
+`/privacidad` says what the platform stores, for what, and who receives it.
+Change it in the same commit as a new service, cookie or kind of personal data.
+
 ## Adding a page
 
 A page under `dashboard/[tenantId=uuid]/` needs three things:
