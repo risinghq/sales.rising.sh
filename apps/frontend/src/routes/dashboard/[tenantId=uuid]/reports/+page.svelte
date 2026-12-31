@@ -1,14 +1,12 @@
 <script lang="ts">
 import ReportOverview from "#lib/components/reports/report-overview.svelte";
-import PageHeader from "#lib/components/shared/page-header.svelte";
 import Page from "#lib/components/shared/page.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
 import Button from "#lib/components/ui/button.svelte";
 import FormField from "#lib/components/ui/form-field.svelte";
 import Input from "#lib/components/ui/input.svelte";
 import Select from "#lib/components/ui/select.svelte";
 import SectionShell from "#lib/components/ui/section-shell.svelte";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { apiFetch } from "#lib/utils/api.js";
 import { limaDateString } from "#lib/utils/formatters.js";
 import { orderStatusLabels } from "#lib/utils/order-status.js";
@@ -95,10 +93,7 @@ async function generateOrders(e: Event) {
 }
 </script>
 
-<PageTitle title="Reportes" />
-
-<Page>
-	<PageHeader title="Reportes" subtitle="Cómo van las ventas, y los datos en Excel." />
+<Page title="Reportes">
 
 	<div class="mb-6 flex flex-col gap-6">
 		<ReportOverview scope="business" />

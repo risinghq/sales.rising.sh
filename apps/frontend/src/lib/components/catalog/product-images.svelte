@@ -1,9 +1,9 @@
 <script lang="ts">
 import type { ProductImage, ProductVariant } from "@vendeya/types";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { fetchApi } from "#lib/utils/api.js";
 import { hasPart, sharedParts } from "#lib/catalog/variant-parts.js";
-import Badge from "#lib/components/ui/badge.svelte";
+import { Badge } from "@risinghq/ui/svelte/elements";
 import Button from "#lib/components/ui/button.svelte";
 import Modal from "#lib/components/ui/modal.svelte";
 import SectionShell from "#lib/components/ui/section-shell.svelte";

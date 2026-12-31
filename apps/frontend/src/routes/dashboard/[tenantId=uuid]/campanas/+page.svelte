@@ -9,10 +9,8 @@ import type {
   ParamField,
 } from "@vendeya/types";
 import { PARAM_FIELDS, TEMPLATE_LANGUAGES } from "@vendeya/types";
-import PageHeader from "#lib/components/shared/page-header.svelte";
 import Page from "#lib/components/shared/page.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
-import Badge from "#lib/components/ui/badge.svelte";
+import { Badge } from "@risinghq/ui/svelte/elements";
 import Button from "#lib/components/ui/button.svelte";
 import DataTable from "#lib/components/ui/data-table.svelte";
 import EmptyState from "#lib/components/ui/empty-state.svelte";
@@ -24,7 +22,7 @@ import SectionShell from "#lib/components/ui/section-shell.svelte";
 import Select from "#lib/components/ui/select.svelte";
 import Textarea from "#lib/components/ui/textarea.svelte";
 import { auth } from "#lib/state/auth.svelte.js";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { ApiError, fetchApi } from "#lib/utils/api.js";
 import { formatCents } from "#lib/utils/money.js";
 import type { PageData } from "./$types";
@@ -37,14 +35,14 @@ const TEMPLATE_STATUS: Record<
   string,
   {
     label: string;
-    variant: "default" | "success" | "warning" | "error";
+    tone: "neutral" | "success" | "warning" | "danger";
   }
 > = {
-  pending: { label: "Pendiente", variant: "warning" },
-  approved: { label: "Aprobada", variant: "success" },
-  rejected: { label: "Rechazada", variant: "error" },
-  paused: { label: "Pausada", variant: "default" },
-  disabled: { label: "Deshabilitada", variant: "default" },
+  pending: { label: "Pendiente", tone: "warning" },
+  approved: { label: "Aprobada", tone: "success" },
+  rejected: { label: "Rechazada", tone: "danger" },
+  paused: { label: "Pausada", tone: "neutral" },
+  disabled: { label: "Deshabilitada", tone: "neutral" },
 };
 
 const CAMPAIGN_STATUS: Record<string, string> = {
@@ -312,17 +310,13 @@ function formatDate(at: number | null): string {
 }
 </script>
 
-<PageTitle title="Campañas" />
-
-<Page>
-	<PageHeader title="Campañas" subtitle="Mensajes de WhatsApp para grupos de clientes y recordatorios automáticos.">
+<Page title="Campañas">
 		{#snippet actions()}
 			{#if canWrite}
 				<Button variant="secondary" onclick={() => (templateOpen = true)}>Nueva plantilla</Button>
 				<Button onclick={() => (campaignOpen = true)}>Nueva campaña</Button>
 			{/if}
 		{/snippet}
-	</PageHeader>
 
 	<div class="flex flex-col gap-6">
 		<SectionShell title="Plantillas" description="Las plantillas que Meta aprobó se pueden enviar fuera de la ventana de 24 horas.">
@@ -567,8 +561,8 @@ function formatDate(at: number | null): string {
 {/snippet}
 
 {#snippet tplStatus(t: MessageTemplate)}
-	{@const s = TEMPLATE_STATUS[t.status] ?? { label: t.status, variant: "default" as const }}
-	<Badge variant={s.variant}>{s.label}</Badge>
+	{@const s = TEMPLATE_STATUS[t.status] ?? { label: t.status, tone: "neutral" as const }}
+	<Badge tone={s.tone}>{s.label}</Badge>
 {/snippet}
 
 {#snippet tplBody(t: MessageTemplate)}

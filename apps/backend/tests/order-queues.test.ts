@@ -133,7 +133,9 @@ describe("the orders list", () => {
     });
 
     it("refuses a queue it does not know", async () => {
-      const response = await app.request("/api/orders?queue=later", { headers });
+      const response = await app.request("/api/orders?queue=later", {
+        headers,
+      });
       expect(response.status).toBe(400);
     });
   });
@@ -145,7 +147,10 @@ describe("the orders list", () => {
 
   it("is searched by name, number and a phone typed in groups", async () => {
     const ana = await orderAt([], { phone: "51987654321", name: "Ana Torres" });
-    const luis = await orderAt([], { phone: "51911222333", name: "Luis 24 Horas" });
+    const luis = await orderAt([], {
+      phone: "51911222333",
+      name: "Luis 24 Horas",
+    });
 
     expect(await numbersFor("search=torr")).toEqual([ana.number]);
     expect(await numbersFor("search=luis%2024")).toEqual([luis.number]);

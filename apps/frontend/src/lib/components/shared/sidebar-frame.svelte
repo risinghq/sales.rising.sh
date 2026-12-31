@@ -1,25 +1,17 @@
-<script lang="ts" module>
-import type { IconName } from "#lib/components/ui/icon.svelte";
-
-export type NavItem = {
-  href: string;
-  label: string;
-  icon: IconName;
-  /** The path prefix the item stays highlighted under, when not `href`. */
-  match?: string;
-  /** Highlight only on `href` itself, not on the pages below it. */
-  exact?: boolean;
-};
-export type NavSection = { title: string | null; items: NavItem[] };
-</script>
-
 <script lang="ts">
 import type { Snippet } from "svelte";
+import {
+  Logo,
+  Sidebar,
+  SidebarLink,
+  SidebarSection,
+} from "@risinghq/ui/svelte/shell";
 import { page } from "$app/state";
 import Icon from "#lib/components/ui/icon.svelte";
 import { auth } from "#lib/state/auth.svelte.js";
 import { roleLabel } from "#lib/utils/roles.js";
 import { SUPPORT } from "#lib/utils/support.js";
+import { isCurrent, type NavSection } from "./navigation.js";
 
 let {
   home,
@@ -35,58 +27,47 @@ let {
   scope: Snippet;
 } = $props();
 
-function isActive(item: NavItem): boolean {
-  const path = page.url.pathname;
-  if (item.exact) return path === item.href;
-  const base = item.match ?? item.href;
-  return path === base || path.startsWith(`${base}/`);
-}
-
 const visible = $derived(sections.filter((s) => s.items.length > 0));
+const role = $derived(
+  auth.isPlatformOperator
+    ? "Operador de plataforma"
+    : roleLabel(auth.user?.role),
+);
 </script>
 
-<div class="flex h-full flex-col gap-4 p-3">
-	<a href={home} class="flex h-8 items-center px-2 text-md font-medium text-fg">vendeya</a>
+{#snippet person()}
+	<span class="name">{auth.user?.name || auth.user?.email}</span>
+	<span class="role">{role}</span>
+{/snippet}
 
-	{@render scope()}
+<Sidebar>
+	<header>
+		<Logo href={home}>vendeya</Logo>
+	</header>
 
-	<nav class="flex flex-1 flex-col gap-4 overflow-y-auto" aria-label="Principal">
-		{#each visible as section (section.title)}
-			<div>
-				{#if section.title}
-					<p class="mb-1 px-2 text-xs text-fg-muted">{section.title}</p>
-				{/if}
-				<ul class="flex flex-col gap-px">
-					{#each section.items as item (item.href)}
-						{@const active = isActive(item)}
-						<li>
-							<a
-								href={item.href}
-								aria-current={active ? "page" : undefined}
-								class="flex h-8 items-center gap-2.5 rounded-sm px-2 text-base transition-colors duration-150 ease-out pointer-coarse:h-11 {active
-									? 'bg-sunken-strong text-fg'
-									: 'text-fg-muted hover:bg-hover hover:text-fg'}"
-							>
-								<Icon name={item.icon} />
-								{item.label}
-							</a>
-						</li>
-					{/each}
-				</ul>
-			</div>
-		{/each}
-	</nav>
+	<div class="scope">{@render scope()}</div>
 
-	<div class="flex flex-col gap-2 border-t border-border-subtle pt-3">
+	{#each visible as section (section.title)}
+		<SidebarSection title={section.title ?? undefined}>
+			{#each section.items as item (item.href)}
+				<SidebarLink href={item.href} current={isCurrent(item, page.url.pathname)}>
+					{#snippet icon()}<Icon name={item.icon} class="" />{/snippet}
+					{item.label}
+				</SidebarLink>
+			{/each}
+		</SidebarSection>
+	{/each}
+
+	<footer>
 		{#if auth.isSalesAgent}
 			<button
 				type="button"
 				role="switch"
 				aria-checked={auth.isAvailable}
+				class="row"
 				onclick={() => auth.toggleAvailability()}
-				class="flex h-8 items-center gap-2.5 rounded-sm px-2 text-base text-fg transition-colors hover:bg-hover pointer-coarse:h-11"
 			>
-				<span class="size-2 rounded-full {auth.isAvailable ? 'bg-success' : 'bg-fg-subtle'}"></span>
+				<span class="dot"></span>
 				{auth.isAvailable ? "Disponible" : "No disponible"}
 			</button>
 		{/if}
@@ -95,32 +76,107 @@ const visible = $derived(sections.filter((s) => s.items.length > 0));
 			target="_blank"
 			rel="noopener noreferrer"
 			title="WhatsApp {SUPPORT.phoneDisplay} · {SUPPORT.email}"
-			class="flex h-8 items-center gap-2.5 rounded-sm px-2 text-base text-fg-muted transition-colors hover:bg-hover hover:text-fg pointer-coarse:h-11"
 		>
-			<Icon name="help" />
+			<Icon name="help" class="" />
 			Ayuda
 		</a>
-		<div class="flex items-center gap-2 px-2">
-			<svelte:element
-				this={account ? "a" : "div"}
-				href={account}
-				title={account ? "Mi cuenta" : undefined}
-				class="-mx-1 min-w-0 flex-1 rounded-sm px-1 py-0.5 {account ? 'transition-colors hover:bg-hover' : ''}"
-			>
-				<p class="truncate text-base text-fg">{auth.user?.name || auth.user?.email}</p>
-				<p class="truncate text-xs text-fg-muted">
-					{auth.isPlatformOperator ? "Operador de plataforma" : roleLabel(auth.user?.role)}
-				</p>
-			</svelte:element>
-			<button
-				type="button"
-				onclick={() => auth.logout()}
-				class="inline-flex size-8 items-center justify-center rounded-sm text-fg-muted transition-colors hover:bg-hover hover:text-fg pointer-coarse:size-11"
-				aria-label="Salir"
-				title="Salir"
-			>
+
+		<div class="account">
+			{#if account}
+				<a class="person" href={account} title="Mi cuenta">{@render person()}</a>
+			{:else}
+				<div class="person">{@render person()}</div>
+			{/if}
+			<button type="button" class="leave" aria-label="Salir" title="Salir" onclick={() => auth.logout()}>
 				<Icon name="logout" />
 			</button>
 		</div>
-	</div>
-</div>
+	</footer>
+</Sidebar>
+
+<style>
+	.scope {
+		margin-block-end: var(--space-4);
+	}
+
+	.row,
+	.leave {
+		display: flex;
+		align-items: center;
+		border-radius: var(--radius-sm);
+		color: var(--fg-muted);
+		touch-action: manipulation;
+
+		&:hover {
+			background: var(--surface-hover);
+			color: var(--fg);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--focus);
+			outline-offset: -2px;
+		}
+	}
+
+	.row {
+		gap: var(--space-2);
+		width: 100%;
+		min-height: var(--control-sm);
+		padding: var(--space-1) var(--space-2);
+		font-size: var(--text-sm);
+	}
+
+	.dot {
+		width: 0.5rem;
+		height: 0.5rem;
+		margin-inline: 0.25rem;
+		border-radius: var(--radius-full);
+		background: var(--fg-subtle);
+
+		[aria-checked="true"] > & {
+			background: var(--success);
+		}
+	}
+
+	.account {
+		display: flex;
+		align-items: center;
+		gap: var(--space-1);
+		margin-block-start: var(--space-2);
+		padding-block-start: var(--space-2);
+		border-block-start: 1px solid var(--border);
+	}
+
+	.account .person {
+		display: grid;
+		flex: 1;
+		gap: 0;
+		min-width: 0;
+		padding: var(--space-1) var(--space-2);
+		line-height: 1.35;
+	}
+
+	.name,
+	.role {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.name {
+		color: var(--fg);
+		font-size: var(--text-sm);
+	}
+
+	.role {
+		color: var(--fg-muted);
+		font-size: var(--text-xs);
+	}
+
+	.leave {
+		flex: none;
+		justify-content: center;
+		width: var(--control);
+		height: var(--control);
+	}
+</style>

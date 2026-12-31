@@ -1,14 +1,14 @@
 <script lang="ts">
 import { businessPath } from "#lib/state/business.svelte.js";
 import { onMount } from "svelte";
-import Badge from "#lib/components/ui/badge.svelte";
+import { Badge } from "@risinghq/ui/svelte/elements";
 import Button from "#lib/components/ui/button.svelte";
 import DataTable from "#lib/components/ui/data-table.svelte";
 import FormField from "#lib/components/ui/form-field.svelte";
 import Input from "#lib/components/ui/input.svelte";
 import Select from "#lib/components/ui/select.svelte";
 import SectionShell from "#lib/components/ui/section-shell.svelte";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { ApiError, fetchApi } from "#lib/utils/api.js";
 import { formatDate } from "#lib/utils/formatters.js";
 import { roleLabel, roleLabels } from "#lib/utils/roles.js";
@@ -110,13 +110,12 @@ onMount(() => {
   load();
 });
 
-const roleVariants: Record<string, "accent" | "info" | "default" | "success"> =
-  {
-    admin: "accent",
-    developer: "info",
-    supervisor: "default",
-    sales_agent: "success",
-  };
+const roleTones: Record<string, "accent" | "info" | "neutral" | "success"> = {
+  admin: "accent",
+  developer: "info",
+  supervisor: "neutral",
+  sales_agent: "success",
+};
 
 const columns = [
   { header: "Nombre", cell: nameCell },
@@ -188,11 +187,11 @@ const columns = [
 {/snippet}
 
 {#snippet roleCell(u: User)}
-	<Badge variant={roleVariants[u.role] ?? "default"}>{roleLabel(u.role)}</Badge>
+	<Badge tone={roleTones[u.role] ?? "neutral"}>{roleLabel(u.role)}</Badge>
 {/snippet}
 
 {#snippet statusCell(u: User)}
-	<Badge variant={u.is_active ? "success" : "default"}>{u.is_active ? "Activo" : "Inactivo"}</Badge>
+	<Badge tone={u.is_active ? "success" : "neutral"}>{u.is_active ? "Activo" : "Inactivo"}</Badge>
 {/snippet}
 
 {#snippet createdCell(u: User)}

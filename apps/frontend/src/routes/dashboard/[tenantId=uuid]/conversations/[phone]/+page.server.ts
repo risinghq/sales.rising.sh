@@ -1,71 +1,23 @@
 import type { Conversation, ConversationMessage, Order } from "@vendeya/types";
+import { readApi } from "#lib/server/read-api.js";
 import type { PageServerLoad } from "./$types";
 
-export const load: PageServerLoad = async ({ params, url, cookies, fetch }) => {
-  const sessionToken = cookies.get("session");
-  if (!sessionToken) {
-    return { conversation: null, messages: [], user: null };
-  }
+type Thread = { conversation: Conversation; messages: ConversationMessage[] };
 
+export const load: PageServerLoad = async ({ params, url, fetch }) => {
   // A conversation is (tenant, channel account, phone number). The inbox links
   // carry the channel account. Without it the API refuses to guess between two
   // threads from the same contact on different business numbers.
   const channel = url.searchParams.get("channel");
   const channelQuery = channel ? `?channel=${encodeURIComponent(channel)}` : "";
 
-  try {
-    const [convRes, userRes] = await Promise.all([
-      fetch(`/api/conversations/${params.phone}${channelQuery}`, {
-        headers: { cookie: `session=${sessionToken}` },
-      }),
-      fetch("/api/auth/me", {
-        headers: { cookie: `session=${sessionToken}` },
-      }),
-    ]);
+  const [{ conversation, messages }, { order }] = await Promise.all([
+    readApi<Thread>(fetch, `/api/conversations/${params.phone}${channelQuery}`),
+    readApi<{ order: Order | null }>(
+      fetch,
+      `/api/orders/by-conversation/${params.phone}${channelQuery}`,
+    ).catch(() => ({ order: null })),
+  ]);
 
-    const userData = userRes.ok
-      ? await userRes.json<{ user: App.Locals["user"] }>()
-      : { user: null };
-
-    if (!convRes.ok) {
-      return {
-        conversation: null,
-        messages: [],
-        order: null,
-        user: userData.user,
-      };
-    }
-
-    const data = await convRes.json<{
-      conversation: Conversation | null;
-      messages: ConversationMessage[];
-    }>();
-
-    // Load order if conversation exists
-    let orderData: Order | null = null;
-    if (data.conversation) {
-      const orderRes = await fetch(
-        `/api/orders/by-conversation/${params.phone}${channelQuery}`,
-        { headers: { cookie: `session=${sessionToken}` } },
-      );
-      if (orderRes.ok) {
-        const orderJson = await orderRes.json<{ order: Order | null }>();
-        orderData = orderJson.order;
-      }
-    }
-
-    return {
-      conversation: data.conversation,
-      messages: data.messages,
-      order: orderData,
-      user: userData.user,
-    };
-  } catch {
-    return {
-      conversation: null,
-      messages: [],
-      order: null,
-      user: null,
-    };
-  }
+  return { conversation, messages, order };
 };

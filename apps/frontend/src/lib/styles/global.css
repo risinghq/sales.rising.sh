@@ -1,35 +1,9 @@
+@import "@risinghq/ui/theme/tailwind.css";
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/geist-mono";
-@import "tailwindcss";
-@import "./tokens.css";
+@import "./brand.css";
+@import "./roles.css";
 @plugin "@tailwindcss/forms";
-
-html {
-  background-color: var(--color-canvas);
-  color: var(--color-fg);
-  font-family: var(--font-sans);
-  font-size: 100%;
-  font-weight: var(--font-weight-normal);
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
-
-body {
-  font-size: var(--text-base);
-  line-height: var(--text-base--line-height);
-}
-
-h1,
-h2,
-h3,
-h4 {
-  font-weight: var(--font-weight-medium);
-  text-wrap: balance;
-}
-
-::selection {
-  background-color: var(--color-accent-soft);
-}
 
 @media (prefers-reduced-motion: reduce) {
   *,

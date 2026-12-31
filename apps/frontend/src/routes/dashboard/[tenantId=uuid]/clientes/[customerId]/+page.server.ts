@@ -1,26 +1,19 @@
 import type { Customer, CustomerAddress, OrderPage } from "@vendeya/types";
+import { readApi } from "#lib/server/read-api.js";
 import type { PageServerLoad } from "./$types";
 
-export const load: PageServerLoad = async ({ params, cookies, fetch }) => {
-  const sessionToken = cookies.get("session");
-  if (!sessionToken) return { customer: null, addresses: [], orders: [] };
-  const headers = { cookie: `session=${sessionToken}` };
-  const id = params.customerId;
+export const load: PageServerLoad = async ({ params, fetch }) => {
+  const id = encodeURIComponent(params.customerId);
 
-  const [customerRes, addressesRes, ordersRes, optOutRes] = await Promise.all([
-    fetch(`/api/customers/${id}`, { headers }),
-    fetch(`/api/customers/${id}/addresses`, { headers }),
-    fetch(`/api/orders?customer_id=${encodeURIComponent(id)}`, { headers }),
-    fetch(`/api/campaigns/customers/${id}/opt-out`, { headers }),
+  const [customer, addresses, { orders }, { optedOut }] = await Promise.all([
+    readApi<Customer>(fetch, `/api/customers/${id}`),
+    readApi<CustomerAddress[]>(fetch, `/api/customers/${id}/addresses`),
+    readApi<OrderPage>(fetch, `/api/orders?customer_id=${id}`),
+    readApi<{ optedOut: boolean }>(
+      fetch,
+      `/api/campaigns/customers/${id}/opt-out`,
+    ),
   ]);
-  return {
-    customer: customerRes.ok ? await customerRes.json<Customer>() : null,
-    addresses: addressesRes.ok
-      ? await addressesRes.json<CustomerAddress[]>()
-      : [],
-    orders: ordersRes.ok ? (await ordersRes.json<OrderPage>()).orders : [],
-    optedOut: optOutRes.ok
-      ? (await optOutRes.json<{ optedOut: boolean }>()).optedOut
-      : false,
-  };
+
+  return { customer, addresses, orders, optedOut };
 };

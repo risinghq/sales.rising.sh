@@ -6,11 +6,9 @@ import FormField from "#lib/components/ui/form-field.svelte";
 import Input from "#lib/components/ui/input.svelte";
 import SectionShell from "#lib/components/ui/section-shell.svelte";
 import PushOptIn from "#lib/components/shared/push-opt-in.svelte";
-import PageHeader from "#lib/components/shared/page-header.svelte";
 import Page from "#lib/components/shared/page.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
 import { auth } from "#lib/state/auth.svelte.js";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { fetchApi } from "#lib/utils/api.js";
 import { PASSWORD_TOO_SHORT_MESSAGE } from "#lib/utils/password.js";
 
@@ -146,10 +144,7 @@ async function changePassword(e: Event) {
 }
 </script>
 
-<PageTitle title="Mi cuenta" />
-
-<Page width="narrow">
-	<PageHeader title="Mi cuenta" subtitle={email} />
+<Page width="narrow" title="Mi cuenta" note={email}>
 
 	<div class="flex flex-col gap-6">
 		<form onsubmit={saveProfile}>

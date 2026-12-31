@@ -1,10 +1,10 @@
-import { error } from "@sveltejs/kit";
 import {
   ORDER_QUEUES,
   type OrderMetrics,
   type OrderPage,
   type OrderQueue,
 } from "@vendeya/types";
+import { readApi } from "#lib/server/read-api.js";
 import type { PageServerLoad } from "./$types";
 
 const PAGE_SIZE = 25;
@@ -33,26 +33,17 @@ function apiQuery({ queue, search, page }: OrdersView): URLSearchParams {
   return query;
 }
 
-export const load: PageServerLoad = async ({ url, cookies, fetch }) => {
+export const load: PageServerLoad = async ({ url, fetch }) => {
   const view = viewOf(url.searchParams);
-  const sessionToken = cookies.get("session");
-  if (!sessionToken) {
-    return { orders: [], total: 0, counts: null, view, pageSize: PAGE_SIZE };
-  }
 
-  const headers = { cookie: `session=${sessionToken}` };
-  const [ordersRes, metricsRes] = await Promise.all([
-    fetch(`/api/orders?${apiQuery(view)}`, { headers }),
-    fetch("/api/orders/metrics", { headers }),
+  const [{ orders, total }, counts] = await Promise.all([
+    readApi<OrderPage>(fetch, `/api/orders?${apiQuery(view)}`),
+    // The list is of use without the numbers beside its queues.
+    readApi<OrderMetrics>(fetch, "/api/orders/metrics").then(
+      ({ byQueue }) => byQueue,
+      () => null,
+    ),
   ]);
-
-  // An empty list would tell the seller there is nothing to do.
-  if (!ordersRes.ok) error(502, "No pudimos cargar los pedidos.");
-
-  const { orders, total } = await ordersRes.json<OrderPage>();
-  const counts = metricsRes.ok
-    ? (await metricsRes.json<OrderMetrics>()).byQueue
-    : null;
 
   return { orders, total, counts, view, pageSize: PAGE_SIZE };
 };

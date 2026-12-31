@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import { ApiError, fetchApi } from "#lib/utils/api.js";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import Banner from "#lib/components/ui/banner.svelte";
 import Button from "#lib/components/ui/button.svelte";
 import FormField from "#lib/components/ui/form-field.svelte";

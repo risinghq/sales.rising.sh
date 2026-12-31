@@ -3,7 +3,7 @@ import { onMount } from "svelte";
 import type { Conversation } from "@vendeya/types";
 import { fetchApi } from "#lib/utils/api.js";
 import ConversationList from "#lib/components/conversations/conversation-list.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
+import Page from "#lib/components/shared/page.svelte";
 import type { PageData } from "./$types";
 
 let { data }: { data: PageData } = $props();
@@ -32,13 +32,12 @@ onMount(() => {
 });
 </script>
 
-<PageTitle title="Conversaciones" />
+<Page title="Conversaciones" width="fill">
+	<div class="flex min-h-0 flex-1">
+		<ConversationList {conversations} />
 
-<!-- 3rem is the mobile top bar in the dashboard layout. -->
-<div class="flex h-[calc(100dvh-3rem)] overflow-hidden md:h-dvh">
-	<ConversationList {conversations} />
-
-	<div class="hidden min-w-0 flex-1 items-center justify-center md:flex">
-		<p class="text-base text-fg-muted">Elige una conversación de la lista.</p>
+		<div class="hidden min-w-0 flex-1 items-center justify-center md:flex">
+			<p class="text-base text-fg-muted">Elige una conversación de la lista.</p>
+		</div>
 	</div>
-</div>
+</Page>

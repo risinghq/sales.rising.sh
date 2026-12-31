@@ -2,7 +2,7 @@
 import { onMount } from "svelte";
 import Button from "#lib/components/ui/button.svelte";
 import SectionShell from "#lib/components/ui/section-shell.svelte";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { fetchApi } from "#lib/utils/api.js";
 
 type PushState =

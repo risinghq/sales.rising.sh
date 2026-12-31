@@ -2,10 +2,8 @@
 import { businessPath } from "#lib/state/business.svelte.js";
 import type { OrderStatus, ShipmentSummary } from "@vendeya/types";
 import { goto } from "$app/navigation";
-import PageHeader from "#lib/components/shared/page-header.svelte";
 import Page from "#lib/components/shared/page.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
-import Badge from "#lib/components/ui/badge.svelte";
+import { Badge } from "@risinghq/ui/svelte/elements";
 import DataTable from "#lib/components/ui/data-table.svelte";
 import EmptyState from "#lib/components/ui/empty-state.svelte";
 import SectionShell from "#lib/components/ui/section-shell.svelte";
@@ -13,9 +11,9 @@ import { formatDateTime, formatPhone } from "#lib/utils/formatters.js";
 import {
   orderLabel,
   orderStatusLabel,
-  orderStatusVariant,
+  orderStatusTone,
   paymentStateLabels,
-  paymentStateVariant,
+  paymentStateTone,
 } from "#lib/utils/order-status.js";
 import type { PageData } from "./$types";
 
@@ -73,10 +71,7 @@ function openOrder(s: ShipmentSummary) {
 }
 </script>
 
-<PageTitle title="Envíos" />
-
-<Page>
-	<PageHeader title="Envíos" subtitle="Los pedidos que se entregan a domicilio, de la preparación a la entrega." />
+<Page title="Envíos">
 
 	{#if data.open.length === 0 && data.delivered.length === 0}
 		<div class="rounded-md border border-border bg-surface">
@@ -109,7 +104,7 @@ function openOrder(s: ShipmentSummary) {
 {#snippet orderCell(s: ShipmentSummary)}
 	<a href="{businessPath()}/orders/{s.order_id}" class="font-mono whitespace-nowrap text-fg hover:underline">{orderLabel(s.order_number)}</a>
 	{#if s.order_status === "pending"}
-		<div class="mt-0.5"><Badge variant={orderStatusVariant(s.order_status)}>{orderStatusLabel(s.order_status)}</Badge></div>
+		<div class="mt-0.5"><Badge tone={orderStatusTone(s.order_status)}>{orderStatusLabel(s.order_status)}</Badge></div>
 	{/if}
 {/snippet}
 
@@ -141,7 +136,7 @@ function openOrder(s: ShipmentSummary) {
 {/snippet}
 
 {#snippet paymentCell(s: ShipmentSummary)}
-	<Badge variant={paymentStateVariant(s.payment_state)}>{paymentStateLabels[s.payment_state]}</Badge>
+	<Badge tone={paymentStateTone(s.payment_state)}>{paymentStateLabels[s.payment_state]}</Badge>
 {/snippet}
 
 {#snippet deliveredCell(s: ShipmentSummary)}

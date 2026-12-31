@@ -1,6 +1,6 @@
 <script lang="ts">
 import Button from "#lib/components/ui/button.svelte";
-import Badge from "#lib/components/ui/badge.svelte";
+import { Badge } from "@risinghq/ui/svelte/elements";
 import SiteShell from "#lib/components/marketing/site-shell.svelte";
 import Screenshot from "#lib/components/marketing/screenshot.svelte";
 import PageTitle from "#lib/components/shared/page-title.svelte";

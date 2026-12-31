@@ -2,10 +2,11 @@
 import { businessPath } from "#lib/state/business.svelte.js";
 import { onMount } from "svelte";
 import { ApiError, fetchApi } from "#lib/utils/api.js";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { formatPhone } from "#lib/utils/formatters.js";
+import Page from "#lib/components/shared/page.svelte";
 import Button from "#lib/components/ui/button.svelte";
-import Badge from "#lib/components/ui/badge.svelte";
+import { Badge } from "@risinghq/ui/svelte/elements";
 import Banner from "#lib/components/ui/banner.svelte";
 import EmptyState from "#lib/components/ui/empty-state.svelte";
 import Icon from "#lib/components/ui/icon.svelte";
@@ -14,7 +15,6 @@ import MessageBubble from "#lib/components/conversations/message-bubble.svelte";
 import MessageInput from "#lib/components/conversations/message-input.svelte";
 import ConversationItem from "#lib/components/conversations/conversation-item.svelte";
 import AssistantTabs from "#lib/components/assistant/assistant-tabs.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
 import type { Conversation, ReplayData, ReplayMetadata } from "@vendeya/types";
 import type { PageData } from "./$types";
 
@@ -327,14 +327,9 @@ onMount(() => {
 });
 </script>
 
-<PageTitle title="Probar el asistente" />
-
-<!-- 3rem is the mobile top bar in the dashboard layout, and 3rem more this page's tab bar. -->
-<div class="flex h-12 shrink-0 items-end gap-4 border-b border-border-subtle bg-surface px-4">
-	<h1 class="flex h-9 items-center text-md font-medium text-fg">Asistente</h1>
-	<AssistantTabs />
-</div>
-<div class="flex h-[calc(100dvh-6rem)] overflow-hidden md:h-[calc(100dvh-3rem)]">
+<Page title="Asistente" width="fill">
+<AssistantTabs class="shrink-0 border-b border-border-subtle px-4" />
+<div class="flex min-h-0 flex-1">
 	<div
 		class="w-full shrink-0 flex-col border-r border-border-subtle bg-surface md:flex md:w-80 {selectedPhone
 			? 'hidden'
@@ -390,7 +385,7 @@ onMount(() => {
 					{/if}
 				</div>
 				{#if conversation.status === "human_takeover"}
-					<Badge variant="error">
+					<Badge tone="danger">
 						<span title={conversation.handover_reason || undefined}>Intervención activa</span>
 					</Badge>
 				{/if}
@@ -492,3 +487,4 @@ onMount(() => {
 		{/if}
 	</div>
 </div>
+</Page>

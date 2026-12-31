@@ -2,7 +2,7 @@
 import { onMount } from "svelte";
 import type { CommentReplySettings } from "@vendeya/types";
 import { fetchApi } from "#lib/utils/api.js";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import Button from "#lib/components/ui/button.svelte";
 import FormField from "#lib/components/ui/form-field.svelte";
 import SectionShell from "#lib/components/ui/section-shell.svelte";

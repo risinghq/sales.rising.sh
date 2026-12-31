@@ -9,9 +9,7 @@ import type {
 import { goto } from "$app/navigation";
 import CustomerPicker from "#lib/components/orders/customer-picker.svelte";
 import ProductPicker from "#lib/components/orders/product-picker.svelte";
-import PageHeader from "#lib/components/shared/page-header.svelte";
 import Page from "#lib/components/shared/page.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
 import Button from "#lib/components/ui/button.svelte";
 import EmptyState from "#lib/components/ui/empty-state.svelte";
 import FormField from "#lib/components/ui/form-field.svelte";
@@ -21,7 +19,7 @@ import SectionShell from "#lib/components/ui/section-shell.svelte";
 import Select from "#lib/components/ui/select.svelte";
 import Textarea from "#lib/components/ui/textarea.svelte";
 import { auth } from "#lib/state/auth.svelte.js";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { ApiError, fetchApi } from "#lib/utils/api.js";
 import { formatCents } from "#lib/utils/money.js";
 import {
@@ -146,14 +144,7 @@ async function submit() {
 }
 </script>
 
-<PageTitle title="Nuevo pedido" />
-
-<Page>
-	<a href="{businessPath()}/orders" class="mb-3 inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
-		<Icon name="arrow" class="size-3.5 rotate-180" />
-		Pedidos
-	</a>
-	<PageHeader title="Nuevo pedido" subtitle="Registra una venta tomada por teléfono, en tienda o por chat." />
+<Page title="Nuevo pedido" back={{ href: businessPath("/orders"), label: "Pedidos" }}>
 
 	{#if !auth.canTakeOrders}
 		<div class="rounded-md border border-border bg-surface">

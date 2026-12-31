@@ -9,10 +9,10 @@ import type {
 import { page } from "$app/state";
 import { ApiError, fetchApi } from "#lib/utils/api.js";
 import { auth } from "#lib/state/auth.svelte.js";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { formatCents } from "#lib/utils/money.js";
 import { formatDateTime } from "#lib/utils/formatters.js";
-import Badge from "#lib/components/ui/badge.svelte";
+import { Badge } from "@risinghq/ui/svelte/elements";
 import Button from "#lib/components/ui/button.svelte";
 import DataTable from "#lib/components/ui/data-table.svelte";
 import EmptyState from "#lib/components/ui/empty-state.svelte";
@@ -22,8 +22,6 @@ import Modal from "#lib/components/ui/modal.svelte";
 import SectionShell from "#lib/components/ui/section-shell.svelte";
 import Select from "#lib/components/ui/select.svelte";
 import Page from "#lib/components/shared/page.svelte";
-import PageHeader from "#lib/components/shared/page-header.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
 
 const KIND_LABELS: Record<StockMovementKind, string> = {
   receive: "Entrada",
@@ -210,10 +208,7 @@ const movementColumns = [
 ];
 </script>
 
-<PageTitle title="Inventario" />
-
-<Page>
-	<PageHeader title="Inventario" subtitle="Cuántas unidades hay de cada variante y qué movió el stock.">
+<Page title="Inventario">
 		{#snippet actions()}
 			{#if locations.length > 1}
 				<Select
@@ -233,7 +228,6 @@ const movementColumns = [
 				{/if}
 			{/if}
 		{/snippet}
-	</PageHeader>
 
 	{#if !loading && rows.length === 0}
 		<div class="rounded-md border border-border bg-surface">
@@ -328,7 +322,7 @@ const movementColumns = [
 
 {#snippet availableCell(r: StockRow)}
 	{#if r.available === 0}
-		<Badge variant="error">Agotado</Badge>
+		<Badge tone="danger">Agotado</Badge>
 	{:else}
 		<span class="font-medium text-fg tabular-nums">{r.available}</span>
 	{/if}

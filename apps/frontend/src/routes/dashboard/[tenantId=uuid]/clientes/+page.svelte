@@ -4,16 +4,14 @@ import type { Customer, CustomerSummary } from "@vendeya/types";
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
 import CustomerFields from "#lib/components/orders/customer-fields.svelte";
-import PageHeader from "#lib/components/shared/page-header.svelte";
 import Page from "#lib/components/shared/page.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
 import Button from "#lib/components/ui/button.svelte";
 import DataTable from "#lib/components/ui/data-table.svelte";
 import EmptyState from "#lib/components/ui/empty-state.svelte";
 import Input from "#lib/components/ui/input.svelte";
 import Modal from "#lib/components/ui/modal.svelte";
 import { auth } from "#lib/state/auth.svelte.js";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { ApiError, fetchApi } from "#lib/utils/api.js";
 import {
   customerBody,
@@ -80,16 +78,12 @@ async function create() {
 }
 </script>
 
-<PageTitle title="Clientes" />
-
-<Page>
-	<PageHeader title="Clientes" subtitle="Quién te compra, cómo contactarlo y dónde entregarle.">
+<Page title="Clientes">
 		{#snippet actions()}
 			{#if canCreate}
 				<Button onclick={openCreate}>Nuevo cliente</Button>
 			{/if}
 		{/snippet}
-	</PageHeader>
 
 	<div class="rounded-md border border-border bg-surface">
 		<form class="flex gap-2 border-b border-border-subtle p-4" role="search" onsubmit={applySearch}>

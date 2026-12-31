@@ -4,10 +4,10 @@ import { invalidateAll } from "$app/navigation";
 import { businessKindProfile } from "#lib/catalog/business-kinds.js";
 import { importTemplate } from "#lib/catalog/import-template.js";
 import { auth } from "#lib/state/auth.svelte.js";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { ApiError, fetchApi } from "#lib/utils/api.js";
 import { formatCents } from "#lib/utils/money.js";
-import Badge from "#lib/components/ui/badge.svelte";
+import { Badge } from "@risinghq/ui/svelte/elements";
 import Banner from "#lib/components/ui/banner.svelte";
 import Button from "#lib/components/ui/button.svelte";
 import FileUpload from "#lib/components/ui/file-upload.svelte";
@@ -232,9 +232,9 @@ function plural(n: number, one: string, many: string) {
                   </td>
                   <td class="px-2 py-1.5">
                     {#if row.action === "create"}
-                      <Badge variant="success">Nueva</Badge>
+                      <Badge tone="success">Nueva</Badge>
                     {:else}
-                      <Badge variant="info">Actualiza</Badge>
+                      <Badge tone="info">Actualiza</Badge>
                     {/if}
                   </td>
                 </tr>

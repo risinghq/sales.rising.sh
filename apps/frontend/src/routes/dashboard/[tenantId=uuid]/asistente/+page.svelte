@@ -7,7 +7,7 @@ import {
 } from "@vendeya/types";
 import { fetchApi } from "#lib/utils/api.js";
 import { auth } from "#lib/state/auth.svelte.js";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { formatDateTime } from "#lib/utils/formatters.js";
 import Button from "#lib/components/ui/button.svelte";
 import FormField from "#lib/components/ui/form-field.svelte";
@@ -16,8 +16,6 @@ import Select from "#lib/components/ui/select.svelte";
 import Textarea from "#lib/components/ui/textarea.svelte";
 import AssistantTabs from "#lib/components/assistant/assistant-tabs.svelte";
 import Page from "#lib/components/shared/page.svelte";
-import PageHeader from "#lib/components/shared/page-header.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
 
 const MODEL_ITEMS: { value: AssistantModel; label: string }[] = [
   { value: "gpt-5-mini", label: "Equilibrado (recomendado)" },
@@ -117,13 +115,7 @@ async function save() {
 }
 </script>
 
-<PageTitle title="Asistente" />
-
-<Page width="narrow">
-	<PageHeader
-		title="Asistente"
-		subtitle="Lo que el asistente sabe del negocio, además del catálogo, el stock, las zonas de envío y los métodos de pago."
-	>
+<Page width="narrow" title="Asistente">
 		{#snippet actions()}
 			{#if canEdit}
 				<Button size="sm" onclick={save} disabled={!changed || saving}>
@@ -131,7 +123,6 @@ async function save() {
 				</Button>
 			{/if}
 		{/snippet}
-	</PageHeader>
 
 	<AssistantTabs class="-mx-4 mb-6 border-b border-border-subtle px-4 md:mx-0 md:px-0" />
 

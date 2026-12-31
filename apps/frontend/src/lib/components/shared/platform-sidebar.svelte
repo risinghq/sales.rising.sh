@@ -1,9 +1,7 @@
 <script lang="ts">
 import { auth } from "#lib/state/auth.svelte.js";
-import SidebarFrame, {
-  type NavItem,
-  type NavSection,
-} from "./sidebar-frame.svelte";
+import type { NavItem, NavSection } from "./navigation.js";
+import SidebarFrame from "./sidebar-frame.svelte";
 
 const sections = $derived.by((): NavSection[] => {
   const platform: NavItem[] = [
@@ -37,9 +35,6 @@ const sections = $derived.by((): NavSection[] => {
 
 <SidebarFrame home="/dashboard/negocios" {sections}>
 	{#snippet scope()}
-		<div class="px-2">
-			<p class="text-xs text-fg-muted">Área</p>
-			<p class="truncate text-base text-fg">Plataforma</p>
-		</div>
+		<p class="px-2 text-base text-fg">Plataforma</p>
 	{/snippet}
 </SidebarFrame>

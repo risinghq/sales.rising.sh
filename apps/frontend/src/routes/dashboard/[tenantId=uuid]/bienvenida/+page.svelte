@@ -2,12 +2,11 @@
 import { BUSINESS_KINDS, type BusinessKind } from "@vendeya/types";
 import { goto } from "$app/navigation";
 import Page from "#lib/components/shared/page.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
 import Button from "#lib/components/ui/button.svelte";
 import { BUSINESS_KIND_PROFILES } from "#lib/catalog/business-kinds.js";
 import { auth } from "#lib/state/auth.svelte.js";
 import { businessPath } from "#lib/state/business.svelte.js";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { fetchApi } from "#lib/utils/api.js";
 
 let step = $state<"kind" | "tour">("kind");
@@ -53,9 +52,7 @@ const tour = [
 ];
 </script>
 
-<PageTitle title="Bienvenida" />
-
-<Page>
+<Page title="Bienvenida">
 	<div class="mx-auto flex w-full max-w-2xl flex-col gap-6 py-6">
 		{#if step === "kind"}
 			<div class="flex flex-col gap-1">

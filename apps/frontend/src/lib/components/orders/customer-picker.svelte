@@ -4,7 +4,7 @@ import CustomerFields from "#lib/components/orders/customer-fields.svelte";
 import Button from "#lib/components/ui/button.svelte";
 import Input from "#lib/components/ui/input.svelte";
 import Modal from "#lib/components/ui/modal.svelte";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { ApiError, fetchApi } from "#lib/utils/api.js";
 import {
   customerBody,

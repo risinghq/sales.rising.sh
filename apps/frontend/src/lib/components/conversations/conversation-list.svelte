@@ -22,12 +22,7 @@ function conversationKey(conv: Conversation): string {
 }
 </script>
 
-<div class="flex w-full shrink-0 flex-col border-r border-border-subtle bg-surface md:w-80">
-	<div class="flex h-12 shrink-0 items-center border-b border-border-subtle px-4">
-		<h1 class="text-md font-medium text-fg">Conversaciones</h1>
-		<span class="ml-2 text-sm text-fg-muted tabular-nums">{conversations.length}</span>
-	</div>
-
+<div class="flex w-full shrink-0 flex-col border-r border-border-subtle md:w-80">
 	<div class="flex-1 overflow-y-auto">
 		{#each conversations as conv (conversationKey(conv))}
 			<ConversationItem

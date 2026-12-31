@@ -6,12 +6,12 @@ import { goto } from "$app/navigation";
 import { fetchApi } from "#lib/utils/api.js";
 import { MIN_PASSWORD_LENGTH } from "@vendeya/types";
 import { PASSWORD_TOO_SHORT_MESSAGE } from "#lib/utils/password.js";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { auth } from "#lib/state/auth.svelte.js";
 import Button from "#lib/components/ui/button.svelte";
 import FormField from "#lib/components/ui/form-field.svelte";
 import Select from "#lib/components/ui/select.svelte";
-import Badge from "#lib/components/ui/badge.svelte";
+import { Badge } from "@risinghq/ui/svelte/elements";
 import PageTitle from "#lib/components/shared/page-title.svelte";
 import PermissionMatrix from "#lib/components/admin/permission-matrix.svelte";
 import Input from "#lib/components/ui/input.svelte";
@@ -118,7 +118,7 @@ onMount(() => {
 				<h2 class="text-lg text-fg">{user.name}</h2>
 				<p class="mt-0.5 text-sm text-fg-muted">{user.email}</p>
 			</div>
-			<Badge variant={user.is_active ? "success" : "default"}>
+			<Badge tone={user.is_active ? "success" : "neutral"}>
 				{user.is_active ? "Activo" : "Inactivo"}
 			</Badge>
 		</header>

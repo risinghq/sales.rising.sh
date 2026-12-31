@@ -1,14 +1,12 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import { ApiError, fetchApi } from "#lib/utils/api.js";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import Button from "#lib/components/ui/button.svelte";
 import FormField from "#lib/components/ui/form-field.svelte";
 import Input from "#lib/components/ui/input.svelte";
 import SectionShell from "#lib/components/ui/section-shell.svelte";
 import Page from "#lib/components/shared/page.svelte";
-import PageHeader from "#lib/components/shared/page-header.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
 
 // The platform table also holds deployment settings this page does not show,
 // so a save posts only these keys.
@@ -73,10 +71,7 @@ async function save() {
 }
 </script>
 
-<PageTitle title="Ajustes de la plataforma" />
-
-<Page width="narrow">
-	<PageHeader title="Ajustes de la plataforma" subtitle="Valores que comparten todos los negocios." />
+<Page width="narrow" title="Ajustes de la plataforma" note="Valores que comparten todos los negocios.">
 
 	{#if loading}
 		<div class="flex flex-col gap-3" aria-busy="true">

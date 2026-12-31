@@ -10,8 +10,6 @@ import Select from "#lib/components/ui/select.svelte";
 import Button from "#lib/components/ui/button.svelte";
 import FormField from "#lib/components/ui/form-field.svelte";
 import Page from "#lib/components/shared/page.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
-import PageHeader from "#lib/components/shared/page-header.svelte";
 import LookupResultCard from "#lib/components/providers/lookup-result.svelte";
 import { onMount } from "svelte";
 
@@ -67,10 +65,7 @@ async function handleQuery() {
 }
 </script>
 
-<PageTitle title="Proveedores" />
-
-<Page width="narrow">
-	<PageHeader title="Historial crediticio" subtitle="Consulta si un cliente califica para crédito en Cálidda.">
+<Page width="narrow" title="Historial crediticio" note="Consulta si un cliente califica para crédito en Cálidda.">
 		{#snippet actions()}
 			{#if providersChecked}
 				<ul class="flex gap-4 text-sm text-fg-muted">
@@ -79,7 +74,6 @@ async function handleQuery() {
 				</ul>
 			{/if}
 		{/snippet}
-	</PageHeader>
 
 	<form
 		class="mb-6 rounded-md border border-border bg-surface p-4"

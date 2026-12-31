@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Product, ProductStatus } from "@vendeya/types";
-import Badge from "#lib/components/ui/badge.svelte";
+import { Badge } from "@risinghq/ui/svelte/elements";
 import DataTable from "#lib/components/ui/data-table.svelte";
 
 type Props = {
@@ -12,11 +12,11 @@ let { products, onProductClick }: Props = $props();
 
 const STATUS: Record<
   ProductStatus,
-  { label: string; variant: "success" | "default" | "warning" }
+  { label: string; tone: "success" | "neutral" | "warning" }
 > = {
-  active: { label: "Activo", variant: "success" },
-  draft: { label: "Borrador", variant: "warning" },
-  archived: { label: "Archivado", variant: "default" },
+  active: { label: "Activo", tone: "success" },
+  draft: { label: "Borrador", tone: "warning" },
+  archived: { label: "Archivado", tone: "neutral" },
 };
 
 const columns = [
@@ -63,5 +63,5 @@ const columns = [
 
 {#snippet statusCell(p: Product)}
 	{@const status = STATUS[p.status]}
-	<Badge variant={status.variant}>{status.label}</Badge>
+	<Badge tone={status.tone}>{status.label}</Badge>
 {/snippet}

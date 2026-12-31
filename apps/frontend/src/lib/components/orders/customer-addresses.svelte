@@ -7,7 +7,7 @@ import Icon from "#lib/components/ui/icon.svelte";
 import Input from "#lib/components/ui/input.svelte";
 import Modal from "#lib/components/ui/modal.svelte";
 import SectionShell from "#lib/components/ui/section-shell.svelte";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { fetchApi } from "#lib/utils/api.js";
 
 type Props = {

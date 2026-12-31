@@ -1,21 +1,7 @@
 import type { Conversation } from "@vendeya/types";
+import { readApi } from "#lib/server/read-api.js";
 import type { PageServerLoad } from "./$types";
 
-export const load: PageServerLoad = async ({ cookies, fetch }) => {
-  const sessionToken = cookies.get("session");
-  if (!sessionToken) {
-    return { conversations: [] };
-  }
-
-  try {
-    const response = await fetch("/api/conversations", {
-      headers: { cookie: `session=${sessionToken}` },
-    });
-
-    if (response.ok) {
-      return { conversations: await response.json<Conversation[]>() };
-    }
-  } catch {}
-
-  return { conversations: [] };
-};
+export const load: PageServerLoad = async ({ fetch }) => ({
+  conversations: await readApi<Conversation[]>(fetch, "/api/conversations"),
+});

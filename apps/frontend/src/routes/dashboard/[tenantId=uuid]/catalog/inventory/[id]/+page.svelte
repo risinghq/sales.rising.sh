@@ -3,7 +3,7 @@ import { businessPath } from "#lib/state/business.svelte.js";
 import { goto } from "$app/navigation";
 import type { Product, ProductStatus, ProductVariant } from "@vendeya/types";
 import { auth } from "#lib/state/auth.svelte.js";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { fetchApi } from "#lib/utils/api.js";
 import {
   validateRequired,
@@ -11,9 +11,7 @@ import {
   type ValidationErrors,
 } from "#lib/utils/validation.js";
 import Button from "#lib/components/ui/button.svelte";
-import PageHeader from "#lib/components/shared/page-header.svelte";
 import Page from "#lib/components/shared/page.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
 import FormField from "#lib/components/ui/form-field.svelte";
 import Input from "#lib/components/ui/input.svelte";
 import Select from "#lib/components/ui/select.svelte";
@@ -131,15 +129,12 @@ async function handleSave() {
 }
 </script>
 
-<PageTitle title={product ? product.name : "Nuevo producto"} />
-
-<Page width="narrow">
-    <PageHeader
-        title={product ? product.name : "Nuevo producto"}
-        subtitle={product
-            ? "Lo que el asistente sabe de este producto, y sus variantes."
-            : "Primero los datos del producto; después agregas sus variantes."}
-    />
+<Page
+	width="narrow"
+	title={product ? product.name : "Nuevo producto"}
+	back={{ href: businessPath("/catalog"), label: "Catálogo" }}
+	note={product ? undefined : "Primero los datos del producto; después agregas sus variantes."}
+>
 
     <div class="flex flex-col gap-6">
         <div class="rounded-md border border-border bg-surface">

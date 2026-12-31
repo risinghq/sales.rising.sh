@@ -5,29 +5,26 @@ import { goto, invalidateAll } from "$app/navigation";
 import CustomerAddresses from "#lib/components/orders/customer-addresses.svelte";
 import CustomerFields from "#lib/components/orders/customer-fields.svelte";
 import Page from "#lib/components/shared/page.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
-import Badge from "#lib/components/ui/badge.svelte";
+import { Badge } from "@risinghq/ui/svelte/elements";
 import Button from "#lib/components/ui/button.svelte";
 import DataTable from "#lib/components/ui/data-table.svelte";
-import EmptyState from "#lib/components/ui/empty-state.svelte";
-import Icon from "#lib/components/ui/icon.svelte";
 import SectionShell from "#lib/components/ui/section-shell.svelte";
 import { auth } from "#lib/state/auth.svelte.js";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { ApiError, fetchApi } from "#lib/utils/api.js";
 import {
   customerBody,
   customerForm,
   customerFormProblems,
 } from "#lib/utils/customer-form.js";
-import { formatDateTime, formatPhone } from "#lib/utils/formatters.js";
+import { formatDateTime } from "#lib/utils/formatters.js";
 import { formatCents } from "#lib/utils/money.js";
 import {
   orderLabel,
   orderStatusLabel,
-  orderStatusVariant,
+  orderStatusTone,
   paymentStateLabels,
-  paymentStateVariant,
+  paymentStateTone,
 } from "#lib/utils/order-status.js";
 import type { PageData } from "./$types";
 
@@ -39,10 +36,11 @@ let isSaving = $state(false);
 
 // A save or another customer reloads `data`; the form follows it.
 $effect.pre(() => {
-  form = customerForm(data.customer ?? undefined);
+  form = customerForm(data.customer);
   errors = {};
 });
 
+const customer = $derived(data.customer);
 const canEdit = $derived(auth.canTakeOrders);
 
 const orderColumns = [
@@ -116,82 +114,59 @@ async function remove(customer: Customer) {
 }
 </script>
 
-<PageTitle title={data.customer?.name ?? "Cliente"} />
-
-<Page>
-	<a href="{businessPath()}/clientes" class="mb-3 inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
-		<Icon name="arrow" class="size-3.5 rotate-180" />
-		Clientes
-	</a>
-
-	{#if !data.customer}
-		<div class="rounded-md border border-border bg-surface">
-			<EmptyState title="Cliente no encontrado" description="Puede que lo hayan eliminado o que el enlace esté mal.">
-				{#snippet action()}
-					<Button href="{businessPath()}/clientes" variant="secondary">Volver a clientes</Button>
-				{/snippet}
-			</EmptyState>
-		</div>
-	{:else}
-		{@const customer = data.customer}
-		<header class="mb-6 flex flex-wrap items-start justify-between gap-3">
-			<div class="min-w-0">
-				<h1 class="text-xl text-fg">{customer.name}</h1>
-				{#if customer.phone}
-					<p class="mt-1 font-mono text-base text-fg-muted">{formatPhone(customer.phone)}</p>
-				{/if}
-			</div>
-			<div class="flex gap-2">
-				{#if auth.canDeleteCustomers && data.orders.length === 0}
-					<Button variant="danger" size="sm" onclick={() => remove(customer)} disabled={isSaving}>Eliminar cliente</Button>
-				{/if}
-				{#if canEdit}
-					<Button size="sm" href="{businessPath()}/orders/nuevo?customer={customer.id}">Nuevo pedido</Button>
-				{/if}
-			</div>
-		</header>
-
-		{#if customer.phone}
-			<label class="mb-4 flex items-center gap-2 text-sm text-fg">
-				<input
-					type="checkbox"
-					checked={optedOut}
-					disabled={!canEdit}
-					onchange={(e) => setOptOut(customer, e.currentTarget.checked)}
-				/>
-				Sin mensajes promocionales (baja de marketing)
-			</label>
+<Page
+	title={customer.name}
+	back={{ href: businessPath("/clientes"), label: "Clientes" }}
+>
+	{#snippet actions()}
+		{#if auth.canDeleteCustomers && data.orders.length === 0}
+			<Button variant="ghost" size="sm" onclick={() => remove(customer)} disabled={isSaving}>Eliminar</Button>
 		{/if}
+		{#if canEdit}
+			<Button size="sm" href="{businessPath()}/orders/nuevo?customer={customer.id}">Nuevo pedido</Button>
+		{/if}
+	{/snippet}
 
-		<div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-			<div class="flex flex-col gap-4 lg:col-span-2">
-				<SectionShell title="Pedidos" description="Lo que compró, del más reciente al más antiguo.">
-					{#if data.orders.length > 0}
-						<DataTable data={data.orders} columns={orderColumns} keyField="id" onRowClick={(o) => goto(`${businessPath()}/orders/${o.id}`)} />
-					{:else}
-						<p class="px-4 py-3 text-sm text-fg-muted">Todavía no tiene pedidos.</p>
-					{/if}
-				</SectionShell>
-
-				<CustomerAddresses customerId={customer.id} addresses={data.addresses} {canEdit} />
-			</div>
-
-			<SectionShell title="Datos">
-				<form
-					class="p-4"
-					onsubmit={(event) => {
-						event.preventDefault();
-						void save(customer);
-					}}
-				>
-					<CustomerFields bind:form {errors} disabled={!canEdit || isSaving} />
-					{#if canEdit}
-						<Button type="submit" disabled={isSaving}>{isSaving ? "Guardando…" : "Guardar"}</Button>
-					{/if}
-				</form>
-			</SectionShell>
-		</div>
+	{#if customer.phone}
+		<label class="mb-4 flex items-center gap-2 text-sm text-fg">
+			<input
+				type="checkbox"
+				checked={optedOut}
+				disabled={!canEdit}
+				onchange={(e) => setOptOut(customer, e.currentTarget.checked)}
+			/>
+			Sin mensajes promocionales (baja de marketing)
+		</label>
 	{/if}
+
+	<div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+		<div class="flex flex-col gap-4 lg:col-span-2">
+			<SectionShell title="Pedidos" description="Lo que compró, del más reciente al más antiguo.">
+				{#if data.orders.length > 0}
+					<DataTable data={data.orders} columns={orderColumns} keyField="id" onRowClick={(o) => goto(`${businessPath()}/orders/${o.id}`)} />
+				{:else}
+					<p class="px-4 py-3 text-sm text-fg-muted">Todavía no tiene pedidos.</p>
+				{/if}
+			</SectionShell>
+
+			<CustomerAddresses customerId={customer.id} addresses={data.addresses} {canEdit} />
+		</div>
+
+		<SectionShell title="Datos">
+			<form
+				class="p-4"
+				onsubmit={(event) => {
+					event.preventDefault();
+					void save(customer);
+				}}
+			>
+				<CustomerFields bind:form {errors} disabled={!canEdit || isSaving} />
+				{#if canEdit}
+					<Button type="submit" disabled={isSaving}>{isSaving ? "Guardando…" : "Guardar"}</Button>
+				{/if}
+			</form>
+		</SectionShell>
+	</div>
 </Page>
 
 {#snippet numberCell(o: OrderSummary)}
@@ -203,11 +178,11 @@ async function remove(customer: Customer) {
 {/snippet}
 
 {#snippet paymentCell(o: OrderSummary)}
-	<Badge variant={paymentStateVariant(o.payment_state)}>{paymentStateLabels[o.payment_state]}</Badge>
+	<Badge tone={paymentStateTone(o.payment_state)}>{paymentStateLabels[o.payment_state]}</Badge>
 {/snippet}
 
 {#snippet statusCell(o: OrderSummary)}
-	<Badge variant={orderStatusVariant(o.status)}>{orderStatusLabel(o.status)}</Badge>
+	<Badge tone={orderStatusTone(o.status)}>{orderStatusLabel(o.status)}</Badge>
 {/snippet}
 
 {#snippet dateCell(o: OrderSummary)}

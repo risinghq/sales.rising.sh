@@ -27,7 +27,6 @@ import { importFrontend } from "./helpers/frontend.ts";
 const { load } = await importFrontend<{
   load: (event: {
     url: URL;
-    cookies: { get: (name: string) => string | undefined };
     fetch: typeof fetch;
   }) => Promise<{
     orders: Array<{ id: string }>;
@@ -46,15 +45,15 @@ describe("the orders page load", () => {
 
   /**
    * What SvelteKit passes to `load`: a relative URL is answered in-process,
-   * with the business header `handleFetch` adds from the page's URL.
+   * with the session cookie, and the business header `handleFetch` adds.
    */
   const kitFetch = ((input: string | URL | Request, init?: RequestInit) => {
     const headers = new Headers(init?.headers);
+    headers.set("Cookie", `session=${token}`);
     headers.set("X-Tenant-Id", tenant.tenantId);
     return app.request(String(input), { ...init, headers });
   }) as typeof fetch;
 
-  const cookies = { get: (name: string) => (name === "session" ? token : "") };
   const pageUrl = (query = "") =>
     new URL(`http://dashboard.test/dashboard/orders${query}`);
 
@@ -74,7 +73,7 @@ describe("the orders page load", () => {
   });
 
   it("returns the tenant's orders and what waits in each queue", async () => {
-    const data = await load({ url: pageUrl(), cookies, fetch: kitFetch });
+    const data = await load({ url: pageUrl(), fetch: kitFetch });
 
     expect(data.orders.map((o) => o.id)).toEqual([orderId]);
     expect(data.total).toBe(1);
@@ -89,7 +88,7 @@ describe("the orders page load", () => {
     ["?search=nobody", 0],
     ["?page=2", 0],
   ])("shows what %s asks for", async (query, shown) => {
-    const data = await load({ url: pageUrl(query), cookies, fetch: kitFetch });
+    const data = await load({ url: pageUrl(query), fetch: kitFetch });
 
     expect(data.orders).toHaveLength(shown);
   });
@@ -99,17 +98,7 @@ describe("the orders page load", () => {
       new Response(null, { status: 500 })) as typeof fetch;
 
     await expect(
-      load({ url: pageUrl(), cookies, fetch: failing }),
+      load({ url: pageUrl(), fetch: failing }),
     ).rejects.toMatchObject({ status: 502 });
-  });
-
-  it("returns nothing without a session", async () => {
-    const data = await load({
-      url: pageUrl(),
-      cookies: { get: () => undefined },
-      fetch: kitFetch,
-    });
-
-    expect(data).toMatchObject({ orders: [], total: 0, counts: null });
   });
 });

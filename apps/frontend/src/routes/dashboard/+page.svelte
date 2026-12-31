@@ -1,5 +1,5 @@
 <script lang="ts">
-import Badge from "#lib/components/ui/badge.svelte";
+import { Badge } from "@risinghq/ui/svelte/elements";
 import Icon from "#lib/components/ui/icon.svelte";
 import PageTitle from "#lib/components/shared/page-title.svelte";
 import { auth } from "#lib/state/auth.svelte.js";
@@ -48,7 +48,7 @@ let { data }: { data: PageData } = $props();
 							>
 								<span class="min-w-0 truncate text-base text-fg">{tenant.name}</span>
 								{#if auth.isPlatformOperator && !tenant.ai_configured}
-									<Badge variant="warning">Sin clave de OpenAI</Badge>
+									<Badge tone="warning">Sin clave de OpenAI</Badge>
 								{/if}
 							</a>
 						</li>

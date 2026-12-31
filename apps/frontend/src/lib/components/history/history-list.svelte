@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { HistoryEntry } from "@vendeya/types";
-import Badge from "#lib/components/ui/badge.svelte";
+import { Badge } from "@risinghq/ui/svelte/elements";
 import { byDay, phrase, type HistoryPlace } from "#lib/utils/history.js";
 import { formatClock } from "#lib/utils/formatters.js";
 
@@ -40,7 +40,7 @@ const days = $derived(byDay(entries, now));
 								{/if}
 								{p.tail}
 								{#if p.unconfirmed}
-									<Badge variant="warning" class="ml-1 align-middle">Entrega sin confirmar</Badge>
+									<Badge tone="warning" class="ml-1 align-middle">Entrega sin confirmar</Badge>
 								{/if}
 							</p>
 							{#if p.quote}

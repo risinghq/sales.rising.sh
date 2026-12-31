@@ -1,0 +1,41 @@
+/* VendeYa's own values for the kit's tokens. docs/design.md explains them. */
+@layer theme,
+  ui-sdk,
+  rising-tokens,
+  rising-brand,
+  base,
+  rising-base,
+  rising-sdk,
+  rising-layout,
+  rising-components,
+  components,
+  utilities;
+
+@layer rising-brand {
+  :root,
+  [data-context] {
+    --accent-hue: 195;
+    --font-sans: "Inter Variable", system-ui, sans-serif;
+    --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+
+    --primary: light-dark(hsl(180 100% 24%), hsl(180 100% 25.7%));
+    --primary-hover: light-dark(hsl(180 100% 20%), hsl(180 100% 29%));
+    --on-primary: #fff;
+
+    /* The page is a sheet on a tinted ground, which holds the sidebar. */
+    --shell-ground: light-dark(hsl(180 6% 95.5%), hsl(180 4% 7%));
+    --shell-rule: transparent;
+    --shell-main-shadow: 0 0 0 1px var(--border);
+    --eyebrow-font: var(--font-sans);
+    --eyebrow-transform: none;
+    --eyebrow-tracking: 0;
+  }
+
+  @media (min-width: 48rem) {
+    :root,
+    [data-context] {
+      --shell-inset: var(--space-2);
+      --radius-shell: 0.625rem;
+    }
+  }
+}

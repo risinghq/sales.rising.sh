@@ -1,5 +1,5 @@
 <script lang="ts">
-import { formatTime } from "#lib/utils/formatters.js";
+import { formatClock } from "#lib/utils/formatters.js";
 import type { Snippet } from "svelte";
 import type { StoredMessageType } from "@vendeya/types";
 
@@ -53,7 +53,7 @@ const exception = $derived(status ? exceptionLabels[status] : undefined);
       <p class="text-base whitespace-pre-wrap break-words">{content}</p>
     {/if}
     <span class="mt-1 block text-right text-xs text-fg-muted tabular-nums">
-      {formatTime(createdAt)}{#if exception}&nbsp;· <span class={status === "failed" ? "text-danger-text" : ""}>{exception}</span>{/if}
+      {formatClock(createdAt)}{#if exception}&nbsp;· <span class={status === "failed" ? "text-danger-text" : ""}>{exception}</span>{/if}
     </span>
   </div>
 </div>

@@ -1,10 +1,10 @@
 <script lang="ts">
 import type { DeliveryZone } from "@vendeya/types";
 import { invalidateAll } from "$app/navigation";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { ApiError, fetchApi } from "#lib/utils/api.js";
 import { formatCents, parseCents } from "#lib/utils/money.js";
-import Badge from "#lib/components/ui/badge.svelte";
+import { Badge } from "@risinghq/ui/svelte/elements";
 import Button from "#lib/components/ui/button.svelte";
 import DataTable from "#lib/components/ui/data-table.svelte";
 import FormField from "#lib/components/ui/form-field.svelte";

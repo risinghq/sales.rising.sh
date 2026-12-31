@@ -469,10 +469,7 @@ describe("an order", () => {
         ).status,
       ).toBe(404);
 
-      const all = await json<OrderPage>(
-        await admin("GET", "/api/orders"),
-        200,
-      );
+      const all = await json<OrderPage>(await admin("GET", "/api/orders"), 200);
       expect(all.total).toBe(2);
     });
   });

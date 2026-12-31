@@ -3,32 +3,15 @@ import type {
   MessageTemplate,
   ReminderSettings,
 } from "@vendeya/types";
-import { DEFAULT_REMINDER_SETTINGS } from "@vendeya/types";
+import { readApi } from "#lib/server/read-api.js";
 import type { PageServerLoad } from "./$types";
 
-export const load: PageServerLoad = async ({ cookies, fetch }) => {
-  const sessionToken = cookies.get("session");
-  const headers = { cookie: `session=${sessionToken}` };
-  if (!sessionToken) {
-    return {
-      templates: [] as MessageTemplate[],
-      campaigns: [] as CampaignSummary[],
-      reminders: DEFAULT_REMINDER_SETTINGS,
-    };
-  }
-
+export const load: PageServerLoad = async ({ fetch }) => {
   const [templates, campaigns, reminders] = await Promise.all([
-    fetch("/api/campaigns/templates", { headers })
-      .then((r) => (r.ok ? r.json<MessageTemplate[]>() : []))
-      .catch(() => [] as MessageTemplate[]),
-    fetch("/api/campaigns", { headers })
-      .then((r) => (r.ok ? r.json<CampaignSummary[]>() : []))
-      .catch(() => [] as CampaignSummary[]),
-    fetch("/api/campaigns/settings/reminders", { headers })
-      .then((r) =>
-        r.ok ? r.json<ReminderSettings>() : DEFAULT_REMINDER_SETTINGS,
-      )
-      .catch(() => DEFAULT_REMINDER_SETTINGS),
+    readApi<MessageTemplate[]>(fetch, "/api/campaigns/templates"),
+    readApi<CampaignSummary[]>(fetch, "/api/campaigns"),
+    readApi<ReminderSettings>(fetch, "/api/campaigns/settings/reminders"),
   ]);
+
   return { templates, campaigns, reminders };
 };

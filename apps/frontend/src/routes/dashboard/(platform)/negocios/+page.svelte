@@ -2,16 +2,14 @@
 import { goto } from "$app/navigation";
 import { auth } from "#lib/state/auth.svelte.js";
 import { fetchApi, ApiError } from "#lib/utils/api.js";
-import { toast } from "#lib/state/toast.svelte.js";
-import Badge from "#lib/components/ui/badge.svelte";
+import { toast } from "@risinghq/ui/svelte/toast";
+import { Badge } from "@risinghq/ui/svelte/elements";
 import Button from "#lib/components/ui/button.svelte";
 import EmptyState from "#lib/components/ui/empty-state.svelte";
 import FormField from "#lib/components/ui/form-field.svelte";
 import Input from "#lib/components/ui/input.svelte";
 import SectionShell from "#lib/components/ui/section-shell.svelte";
-import PageHeader from "#lib/components/shared/page-header.svelte";
 import Page from "#lib/components/shared/page.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
 
 let newName = $state("");
 let creating = $state(false);
@@ -40,10 +38,7 @@ async function createBusiness(e: Event) {
 }
 </script>
 
-<PageTitle title="Negocios" />
-
-<Page>
-	<PageHeader title="Negocios" subtitle="Crea negocios y entra a uno para configurarlo." />
+<Page title="Negocios">
 
 	<div class="flex max-w-2xl flex-col gap-6">
 		<SectionShell title="Negocios" description="Entra a un negocio para administrarlo.">
@@ -59,7 +54,7 @@ async function createBusiness(e: Event) {
 							>
 								<span class="min-w-0 truncate text-base text-fg">{tenant.name}</span>
 								{#if !tenant.ai_configured}
-									<Badge variant="warning">Sin clave de OpenAI</Badge>
+									<Badge tone="warning">Sin clave de OpenAI</Badge>
 								{/if}
 							</a>
 						</li>

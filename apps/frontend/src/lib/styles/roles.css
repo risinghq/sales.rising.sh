@@ -1,0 +1,37 @@
+/* The colour roles and sizes the kit's Tailwind theme does not name. Each one
+   reads a kit token, so the brand in brand.css sets both. */
+@theme inline {
+  --text-md: var(--text-lg);
+
+  --font-weight-normal: var(--weight-regular);
+  --font-weight-medium: var(--weight-medium);
+
+  --shadow-sm: var(--shadow-2);
+  --shadow-md: var(--shadow-3);
+  --ease-popup: var(--ease-out);
+
+  --color-canvas: var(--shell-ground);
+  --color-sunken: var(--surface-sunken);
+  --color-sunken-strong: var(--surface-active);
+  --color-border-subtle: var(--border);
+  --color-popover-border: var(--border);
+  --color-inverse: var(--fg);
+  --color-inverse-fg: var(--surface);
+  --color-inverse-hover: color-mix(in oklch, var(--fg) 86%, var(--surface));
+  --color-hover: var(--surface-hover);
+  --color-ring: var(--focus);
+  --color-overlay: light-dark(rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.55));
+  --color-on-solid: var(--on-primary);
+
+  --color-accent: var(--primary);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-text: var(--danger);
+  --color-success-soft: var(--success-soft);
+  --color-success-text: var(--success);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-text: var(--warning);
+  --color-info-soft: var(--info-soft);
+  --color-info-text: var(--info);
+}

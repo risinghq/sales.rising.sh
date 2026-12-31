@@ -1,6 +1,6 @@
 <script lang="ts">
 import Button from "#lib/components/ui/button.svelte";
-import Badge from "#lib/components/ui/badge.svelte";
+import { Badge } from "@risinghq/ui/svelte/elements";
 import SiteShell from "#lib/components/marketing/site-shell.svelte";
 import PageTitle from "#lib/components/shared/page-title.svelte";
 import { SUPPORT } from "#lib/utils/support.js";
@@ -120,7 +120,7 @@ const faqs = [
 					<div class="flex items-center gap-2">
 						<h2 class="text-lg font-medium text-fg">{plan.name}</h2>
 						{#if plan.recommended}
-							<Badge variant="accent">Recomendado</Badge>
+							<Badge tone="accent">Recomendado</Badge>
 						{/if}
 					</div>
 					<p class="mt-1 text-sm text-fg-muted">{plan.blurb}</p>

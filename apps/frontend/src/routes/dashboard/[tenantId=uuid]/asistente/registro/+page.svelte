@@ -4,14 +4,12 @@ import { businessPath } from "#lib/state/business.svelte.js";
 import { fetchApi } from "#lib/utils/api.js";
 import { formatDateTime, formatPhone } from "#lib/utils/formatters.js";
 import AssistantTabs from "#lib/components/assistant/assistant-tabs.svelte";
-import Badge from "#lib/components/ui/badge.svelte";
+import { Badge } from "@risinghq/ui/svelte/elements";
 import Banner from "#lib/components/ui/banner.svelte";
 import Button from "#lib/components/ui/button.svelte";
 import DataTable from "#lib/components/ui/data-table.svelte";
 import Sheet from "#lib/components/ui/sheet.svelte";
-import PageHeader from "#lib/components/shared/page-header.svelte";
 import Page from "#lib/components/shared/page.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
 
 /** The page size the calls route answers by default. */
 const PAGE = 50;
@@ -57,13 +55,7 @@ const columns = [
 ];
 </script>
 
-<PageTitle title="Registro del asistente" />
-
-<Page>
-	<PageHeader
-		title="Asistente"
-		subtitle="Cada respuesta que el asistente pidió al modelo, con lo que leyó y lo que contestó."
-	/>
+<Page title="Asistente">
 
 	<AssistantTabs class="-mx-4 mb-6 border-b border-border-subtle px-4 md:mx-0 md:px-0" />
 
@@ -148,9 +140,9 @@ const columns = [
 
 {#snippet statusCell(call: AssistantCall)}
 	{#if call.status === "error"}
-		<Badge variant="error">Falló</Badge>
+		<Badge tone="danger">Falló</Badge>
 	{:else}
-		<Badge variant="success">Respondió</Badge>
+		<Badge tone="success">Respondió</Badge>
 	{/if}
 {/snippet}
 

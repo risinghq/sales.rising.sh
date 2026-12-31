@@ -29,7 +29,11 @@ let {
   onRowClick,
 }: Props<T> = $props();
 
-const alignClass = { left: "text-left", center: "text-center", right: "text-right" };
+const alignClass = {
+  left: "text-left",
+  center: "text-center",
+  right: "text-right",
+};
 </script>
 
 <div class="overflow-x-auto">

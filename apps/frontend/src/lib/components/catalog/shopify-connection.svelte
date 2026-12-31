@@ -1,9 +1,9 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import { invalidateAll } from "$app/navigation";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { ApiError, apiFetch, fetchApi } from "#lib/utils/api.js";
-import Badge from "#lib/components/ui/badge.svelte";
+import { Badge } from "@risinghq/ui/svelte/elements";
 import Button from "#lib/components/ui/button.svelte";
 import FormField from "#lib/components/ui/form-field.svelte";
 import Input from "#lib/components/ui/input.svelte";

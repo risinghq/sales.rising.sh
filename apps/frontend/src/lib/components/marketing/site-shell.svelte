@@ -11,7 +11,7 @@ type Props = {
 let { user = null, children }: Props = $props();
 </script>
 
-<div class="flex min-h-dvh flex-col">
+<div class="flex min-h-dvh flex-col" data-context="site">
 	<SiteHeader {user} />
 	<main id="main" class="flex-1">
 		{@render children()}

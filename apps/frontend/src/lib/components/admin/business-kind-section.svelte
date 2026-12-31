@@ -5,7 +5,7 @@ import FormField from "#lib/components/ui/form-field.svelte";
 import SectionShell from "#lib/components/ui/section-shell.svelte";
 import Select from "#lib/components/ui/select.svelte";
 import { auth } from "#lib/state/auth.svelte.js";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { fetchApi } from "#lib/utils/api.js";
 
 const items = BUSINESS_KINDS.map((kind) => ({

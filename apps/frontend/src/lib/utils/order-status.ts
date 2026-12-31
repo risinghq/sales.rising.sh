@@ -1,13 +1,5 @@
 import type { OrderStatus, PaymentState, PaymentStatus } from "@vendeya/types";
 
-type BadgeVariant =
-  | "default"
-  | "success"
-  | "error"
-  | "warning"
-  | "info"
-  | "accent";
-
 export const orderStatusLabels: Record<OrderStatus, string> = {
   pending: "Pendiente",
   confirmed: "Confirmado",
@@ -17,21 +9,24 @@ export const orderStatusLabels: Record<OrderStatus, string> = {
   cancelled: "Cancelado",
 };
 
-const statusVariants: Record<OrderStatus, BadgeVariant> = {
-  pending: "warning",
-  confirmed: "info",
-  packed: "accent",
-  shipped: "accent",
-  delivered: "success",
-  cancelled: "default",
-};
-
 export function orderStatusLabel(status: string): string {
   return orderStatusLabels[status as OrderStatus] ?? status;
 }
 
-export function orderStatusVariant(status: string): BadgeVariant {
-  return statusVariants[status as OrderStatus] ?? "default";
+type Tone = "neutral" | "accent" | "info" | "success" | "warning" | "danger";
+
+/** One hue for work under way; amber only while the order waits for a yes. */
+const statusTones: Record<OrderStatus, Tone> = {
+  pending: "warning",
+  confirmed: "info",
+  packed: "info",
+  shipped: "accent",
+  delivered: "success",
+  cancelled: "neutral",
+};
+
+export function orderStatusTone(status: string): Tone {
+  return statusTones[status as OrderStatus] ?? "neutral";
 }
 
 /**
@@ -57,7 +52,7 @@ export const paymentStateLabels: Record<PaymentState, string> = {
   paid: "Pagado",
 };
 
-export function paymentStateVariant(state: PaymentState): BadgeVariant {
+export function paymentStateTone(state: PaymentState): Tone {
   return state === "paid"
     ? "success"
     : state === "partial"
@@ -71,11 +66,11 @@ export const paymentStatusLabels: Record<PaymentStatus, string> = {
   rejected: "Rechazado",
 };
 
-export function paymentStatusVariant(status: PaymentStatus): BadgeVariant {
+export function paymentStatusTone(status: PaymentStatus): Tone {
   return status === "confirmed"
     ? "success"
     : status === "rejected"
-      ? "error"
+      ? "danger"
       : "warning";
 }
 

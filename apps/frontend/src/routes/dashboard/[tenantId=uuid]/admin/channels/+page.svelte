@@ -1,11 +1,11 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import { ApiError, fetchApi } from "#lib/utils/api.js";
-import { toast } from "#lib/state/toast.svelte.js";
+import { toast } from "@risinghq/ui/svelte/toast";
 import { auth } from "#lib/state/auth.svelte.js";
 import { businessPath } from "#lib/state/business.svelte.js";
 import { SUPPORT } from "#lib/utils/support.js";
-import Badge from "#lib/components/ui/badge.svelte";
+import { Badge } from "@risinghq/ui/svelte/elements";
 import Button from "#lib/components/ui/button.svelte";
 import EmptyState from "#lib/components/ui/empty-state.svelte";
 import FormField from "#lib/components/ui/form-field.svelte";
@@ -71,10 +71,10 @@ const statusLabels: Record<string, string> = {
   disabled: "Deshabilitado",
 };
 
-const statusVariants: Record<string, "success" | "warning" | "default"> = {
+const statusTones: Record<string, "success" | "warning" | "neutral"> = {
   active: "success",
   pending: "warning",
-  disabled: "default",
+  disabled: "neutral",
 };
 
 async function load() {
@@ -243,7 +243,7 @@ onMount(() => {
 			</div>
 			<div class="flex shrink-0 gap-1.5">
 				<Badge>{channelLabels[account.channel_type] ?? account.channel_type}</Badge>
-				<Badge variant={statusVariants[account.status] ?? "default"}>
+				<Badge tone={statusTones[account.status] ?? "neutral"}>
 					{statusLabels[account.status] ?? account.status}
 				</Badge>
 			</div>

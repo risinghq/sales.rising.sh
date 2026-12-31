@@ -5,7 +5,7 @@ import type {
   ReportDay,
   ReportSummary,
 } from "@vendeya/types";
-import Badge from "#lib/components/ui/badge.svelte";
+import { Badge } from "@risinghq/ui/svelte/elements";
 import Button from "#lib/components/ui/button.svelte";
 import DataTable from "#lib/components/ui/data-table.svelte";
 import SectionShell from "#lib/components/ui/section-shell.svelte";
@@ -208,7 +208,7 @@ const dayTitle = (day: ReportDay) =>
 	<span class="flex flex-wrap items-center gap-x-2 gap-y-1">
 		<span class="text-fg">{b.name}</span>
 		{#if !b.hasOpenAiKey}
-			<Badge variant="warning">Sin clave de OpenAI</Badge>
+			<Badge tone="warning">Sin clave de OpenAI</Badge>
 		{/if}
 	</span>
 {/snippet}

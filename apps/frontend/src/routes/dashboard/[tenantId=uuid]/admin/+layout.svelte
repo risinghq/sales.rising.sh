@@ -1,9 +1,7 @@
 <script lang="ts">
 import { businessPath } from "#lib/state/business.svelte.js";
 import { page } from "$app/state";
-import PageHeader from "#lib/components/shared/page-header.svelte";
 import Page from "#lib/components/shared/page.svelte";
-import PageTitle from "#lib/components/shared/page-title.svelte";
 
 let { children } = $props();
 
@@ -20,10 +18,7 @@ function isActive(path: string) {
 }
 </script>
 
-<PageTitle title="Administración" />
-
-<Page>
-	<PageHeader title="Administración" subtitle="Equipo, números, entregas y claves del negocio." />
+<Page title="Administración">
 
 	<nav class="-mx-4 mb-6 flex gap-1 overflow-x-auto border-b border-border-subtle px-4 md:mx-0 md:px-0" aria-label="Secciones">
 		{#each tabs as tab (tab.href)}
