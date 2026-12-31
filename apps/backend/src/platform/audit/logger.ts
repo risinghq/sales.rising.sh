@@ -1,3 +1,4 @@
+import type { HistoryAction } from "@vendeya/types";
 import { newId } from "@vendeya/utils";
 import type { Compilable } from "kysely";
 import { batch, db } from "../../db/index.ts";
@@ -24,7 +25,7 @@ function insert(
   actor: string,
   userId: string | null,
   tenantId: string | null,
-  action: string,
+  action: HistoryAction,
   resourceType: string,
   resourceId: string | null,
   metadata: Record<string, any>,
@@ -44,7 +45,7 @@ function insert(
 /** The audit row for a dashboard action, for a caller that batches it with the change. */
 export function auditStatement(
   actor: AuditActor,
-  action: string,
+  action: HistoryAction,
   resourceType: string,
   resourceId: string | null = null,
   metadata: Record<string, any> = {},
@@ -64,7 +65,7 @@ export function auditStatement(
 export function cliAuditStatement(
   operator: CliOperator,
   tenantId: string | null,
-  action: string,
+  action: HistoryAction,
   resourceType: string,
   resourceId: string | null,
   metadata: Record<string, any> = {},
@@ -82,7 +83,7 @@ export function cliAuditStatement(
 
 export async function logAction(
   actor: AuditActor,
-  action: string,
+  action: HistoryAction,
   resourceType: string,
   resourceId: string | null = null,
   metadata: Record<string, any> = {},

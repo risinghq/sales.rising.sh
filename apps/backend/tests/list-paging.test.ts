@@ -114,8 +114,8 @@ const ROUTES: Route[] = [
       for (let i = 0; i < count; i++) {
         await logAction(
           { userId, tenantId: tenant.tenantId },
-          `test.${i}`,
-          "thing",
+          "create_customer",
+          "customer",
         );
       }
     },

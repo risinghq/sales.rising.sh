@@ -1,13 +1,21 @@
 <script lang="ts">
-import { page } from "$app/state";
 import HistoryFeed from "#lib/components/history/history-feed.svelte";
 import Page from "#lib/components/shared/page.svelte";
+import type { PageProps } from "./$types";
 
-const tenantId = $derived(page.params.tenantId ?? "");
+let { data, params }: PageProps = $props();
 </script>
 
-<Page title="Historial">
-	{#key tenantId}
-		<HistoryFeed endpoint="/api/history" place={{ tenantId }} />
+<Page
+	title="Historial"
+	note="Lo que hizo el equipo, lo más reciente primero."
+	width="narrow"
+>
+	{#key params.tenantId}
+		<HistoryFeed
+			latest={data.entries}
+			endpoint="/api/history"
+			place={{ tenantId: params.tenantId }}
+		/>
 	{/key}
 </Page>

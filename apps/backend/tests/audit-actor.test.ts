@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { Hono } from "hono";
-import type { HistoryEntry } from "@vendeya/types";
+import type { HistoryAction, HistoryEntry } from "@vendeya/types";
 
 import { batch, getAll, run } from "./helpers/db.ts";
 import {
@@ -53,11 +53,11 @@ async function login(
 
 describe("audit actors", () => {
   let tenant: TenantFixture;
-  let action: string;
+  /** No route these tests call records it, so its rows are theirs. */
+  const action = "select_tenant" satisfies HistoryAction;
 
   beforeEach(async () => {
     tenant = await createTenantFixture("actors");
-    action = `test.${crypto.randomUUID()}`;
   });
 
   afterEach(async () => {

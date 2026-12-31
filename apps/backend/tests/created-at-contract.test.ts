@@ -167,8 +167,8 @@ describe("created_at over HTTP", () => {
   it("returns HistoryEntry.at as a number", async () => {
     await logAction(
       { userId, tenantId: tenant.tenantId },
-      "test_action",
-      "test",
+      "create_customer",
+      "customer",
     );
 
     const { entries } = await getJson<{ entries: HistoryEntry[] }>(

@@ -1,7 +1,9 @@
-import type {
-  HistoryActor,
-  HistoryEntry,
-  HistorySubject,
+import {
+  isHistoryAction,
+  type HistoryAction,
+  type HistoryActor,
+  type HistoryEntry,
+  type HistorySubject,
 } from "@vendeya/types";
 import { limaDateString } from "#lib/utils/formatters.js";
 import { formatCents } from "#lib/utils/money.js";
@@ -57,6 +59,8 @@ const UNNAMED: Record<string, string> = {
   api_token: "un token",
   tenant: "un negocio",
   assistant_settings: "asistente",
+  campaign: "una campaña",
+  message_template: "una plantilla",
 };
 
 const SECTION: Record<string, (id: string) => string> = {
@@ -71,6 +75,8 @@ const SECTION: Record<string, (id: string) => string> = {
   stock_location: () => "/inventario",
   invitation: () => "/admin/users",
   assistant_settings: () => "/asistente",
+  campaign: () => "/campanas",
+  message_template: () => "/campanas?vista=plantillas",
 };
 
 export function subjectHref(
@@ -99,6 +105,11 @@ const amount = (value: unknown): string =>
 const count = (value: unknown): number =>
   typeof value === "number" ? Math.abs(value) : 0;
 
+const counted = (value: unknown, one: string, many: string): string => {
+  const n = count(value);
+  return n === 0 ? "" : `${n} ${n === 1 ? one : many}`;
+};
+
 type Words = { verb: string; tail?: string; hide?: boolean };
 
 function stockWords(details: Record<string, unknown>): Words {
@@ -120,10 +131,23 @@ function stockWords(details: Record<string, unknown>): Words {
   }
 }
 
-function words(entry: HistoryEntry): Words {
+/** What an imported sheet did: «4 productos nuevos y 12 precios». */
+function importedWords(details: Record<string, unknown>): string {
+  const parts = [
+    counted(details.new_products, "producto nuevo", "productos nuevos"),
+    counted(details.new_variants, "variante nueva", "variantes nuevas"),
+    counted(details.updated_variants, "precio", "precios"),
+  ].filter(Boolean);
+
+  return parts.length > 0
+    ? `${new Intl.ListFormat("es-PE").format(parts)} desde una hoja`
+    : "una hoja sin cambios";
+}
+
+function words(action: HistoryAction, entry: HistoryEntry): Words {
   const d = entry.details;
   const as = (role: unknown) => `como ${roleLabel(text(role)).toLowerCase()}`;
-  switch (entry.action) {
+  switch (action) {
     case "create_product":
       return { verb: "creó el producto" };
     case "update_product":
@@ -258,13 +282,50 @@ function words(entry: HistoryEntry): Words {
       return entry.subject?.label
         ? { verb: "revocó el token de API" }
         : { verb: "revocó un token de API", hide: true };
-    default:
-      return { verb: `hizo «${entry.action.replaceAll("_", " ")}» en` };
+    case "import_catalog":
+      return { verb: "importó", tail: importedWords(d) };
+    case "connect_shopify":
+      return {
+        verb: "conectó la tienda de Shopify",
+        tail: text(d.shop_domain),
+      };
+    case "disconnect_shopify":
+      return { verb: "desconectó la tienda de Shopify" };
+    case "connect_taypi":
+      return {
+        verb: "conectó Taypi",
+        tail: d.environment === "sandbox" ? "en modo de prueba" : "",
+      };
+    case "disconnect_taypi":
+      return { verb: "desconectó Taypi" };
+    case "update_instagram_comment_replies":
+      return {
+        verb: `${d.enabled ? "activó" : "desactivó"} las respuestas a comentarios de Instagram`,
+        hide: true,
+      };
+    case "create_template":
+      return { verb: "creó la plantilla" };
+    case "create_campaign":
+      return { verb: "creó la campaña" };
+    case "cancel_campaign":
+      return { verb: "canceló la campaña" };
+    case "update_reminders":
+      return { verb: "cambió los recordatorios", hide: true };
+    case "opt_out_customer":
+      return { verb: "dio de baja de las promociones a" };
+    case "opt_in_customer":
+      return { verb: "volvió a incluir en las promociones a" };
+    case "save_push_subscription":
+      return { verb: "activó las notificaciones en su dispositivo" };
+    case "delete_push_subscription":
+      return { verb: "desactivó las notificaciones en su dispositivo" };
   }
 }
 
 export function phrase(entry: HistoryEntry, place: HistoryPlace): Phrase {
-  const w = words(entry);
+  const w = isHistoryAction(entry.action)
+    ? words(entry.action, entry)
+    : { verb: entry.subject ? "hizo un cambio en" : "hizo un cambio" };
   const subject = w.hide ? null : link(entry, place);
   const message =
     entry.action === "send_message" ? text(entry.details.message) : "";

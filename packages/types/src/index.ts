@@ -158,6 +158,11 @@ export type {
   ReportSummary,
 } from "./reports.ts";
 export {
+  HISTORY_ACTIONS,
+  isHistoryAction,
+  type HistoryAction,
+} from "./history.ts";
+export {
   isTenantSecretSettingKey,
   TENANT_SECRET_SETTING_KEYS,
 } from "./settings.ts";
@@ -257,6 +262,7 @@ export type HistoryEntry = {
   id: string;
   at: number;
   actor: HistoryActor;
+  /** A {@link HistoryAction}, or the name of one an older version recorded. */
   action: string;
   subject: HistorySubject | null;
   /** The row's recorded metadata. Secrets are recorded as `<stored>`. */

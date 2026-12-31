@@ -1,10 +1,6 @@
-import { redirect } from "@sveltejs/kit";
+import type { HistoryEntry } from "@vendeya/types";
+import { readApi } from "#lib/server/read-api.js";
 import type { PageServerLoad } from "./$types";
 
-const HISTORY_ROLES = ["admin", "developer", "supervisor"];
-
-export const load: PageServerLoad = ({ locals, params }) => {
-  if (!locals.user?.role || !HISTORY_ROLES.includes(locals.user.role)) {
-    redirect(303, `/dashboard/${params.tenantId}`);
-  }
-};
+export const load: PageServerLoad = ({ fetch }) =>
+  readApi<{ entries: HistoryEntry[] }>(fetch, "/api/history");

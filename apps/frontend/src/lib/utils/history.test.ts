@@ -40,6 +40,18 @@ describe("a history sentence", () => {
     expect(revoke(null)).toBe("Ana revocó un token de API");
   });
 
+  it("says what an imported sheet did to the catalog", () => {
+    const imported = (details: Record<string, unknown>) =>
+      sentence(entry({ action: "import_catalog", details }));
+
+    expect(imported({ new_products: 1, updated_variants: 12 })).toBe(
+      "Ana importó 1 producto nuevo y 12 precios desde una hoja",
+    );
+    expect(imported({ new_products: 0 })).toBe(
+      "Ana importó una hoja sin cambios",
+    );
+  });
+
   it("names a terminal command's operator and a nameless user", () => {
     expect(
       phrase(entry({ actor: { kind: "terminal", name: "dubu" } }), place).actor,
@@ -141,9 +153,9 @@ describe("a history sentence", () => {
     );
   });
 
-  it("never shows an unknown action's code with underscores", () => {
+  it("never shows an unknown action's code", () => {
     expect(phrase(entry({ action: "do_a_thing" }), place).verb).toBe(
-      "hizo «do a thing» en",
+      "hizo un cambio",
     );
   });
 });

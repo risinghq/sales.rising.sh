@@ -180,7 +180,9 @@ async function subjectLabels(
       | "products"
       | "stock_locations"
       | "delivery_zones"
-      | "payment_methods",
+      | "payment_methods"
+      | "campaigns"
+      | "message_templates",
   ) => {
     const ids = idsOf(type);
     if (ids.length === 0) return;
@@ -200,6 +202,8 @@ async function subjectLabels(
     named("stock_location", "stock_locations"),
     named("delivery_zone", "delivery_zones"),
     named("payment_method", "payment_methods"),
+    named("campaign", "campaigns"),
+    named("message_template", "message_templates"),
     (async () => {
       const ids = idsOf("order");
       if (ids.length === 0) return;
