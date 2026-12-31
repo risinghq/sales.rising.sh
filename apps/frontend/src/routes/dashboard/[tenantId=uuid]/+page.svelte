@@ -38,7 +38,7 @@ $effect(() => {
 		{/if}
 
 		<RecordSection title="Por hacer">
-			<ToDo waiting={data.waiting.length} metrics={data.metrics} />
+			<ToDo waiting={data.pending?.chats ?? data.waiting.length} metrics={data.metrics} />
 		</RecordSection>
 
 		{#if data.waiting.length > 0}

@@ -208,6 +208,14 @@ export type ConversationListItem = Conversation & {
   last_message_direction: "inbound" | "outbound" | null;
 };
 
+/** The work that waits for a person, counted for the menu. */
+export type PendingWork = {
+  /** Conversations the assistant left and nobody has taken. */
+  chats: number;
+  /** Orders to confirm. */
+  orders: number;
+};
+
 /** Why the API refused an action on a conversation, beside its English text. */
 export type ConversationRefusal =
   | "taken"

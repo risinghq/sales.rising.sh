@@ -46,15 +46,46 @@ function visibleConversations(scope: AuthScope) {
     );
 }
 
+/**
+ * The assistant stopped and no person has the conversation yet: nobody is
+ * assigned, or the assigned agent has not accepted. The dashboard's
+ * `waitsForPerson` is the same rule for a conversation it already holds.
+ */
+function waitingConversations(scope: AuthScope) {
+  return visibleConversations(scope)
+    .where("cv.is_simulation", "=", 0)
+    .where("cv.status", "=", "human_takeover")
+    .where((eb) =>
+      eb.or([
+        eb("cv.assigned_agent", "is", null),
+        eb("cv.assignment_notified_at", ">", 0),
+      ]),
+    );
+}
+
+/** How many conversations wait for a person, past the list's limit too. */
+export async function countWaiting(scope: AuthScope): Promise<number> {
+  const { total } = await waitingConversations(scope)
+    .clearSelect()
+    .select((eb) => eb.fn.countAll<number>().as("total"))
+    .executeTakeFirstOrThrow();
+  return total;
+}
+
 /** How much of the newest message the inbox gets: one line needs no more. */
 const PREVIEW_LENGTH = 160;
 
 /** Every tenant role may list conversations; `visibleConversations` says which. */
 export async function listConversations(
   scope: AuthScope,
-  status: ConversationStatus | undefined,
+  filter: { status?: ConversationStatus; isWaiting?: boolean } = {},
 ): Promise<ConversationListItem[]> {
-  return (await visibleConversations(scope)
+  const { status, isWaiting } = filter;
+  const listed = isWaiting
+    ? waitingConversations(scope)
+    : visibleConversations(scope);
+
+  return (await listed
     .leftJoin("messages as m", (join) =>
       join
         .onRef("m.tenant_id", "=", "cv.tenant_id")

@@ -5,7 +5,7 @@ import { businessPath } from "#lib/state/business.svelte.js";
 import { formatCents } from "#lib/utils/money.js";
 
 type Props = {
-  /** Conversations the assistant passed to a person. */
+  /** Conversations the assistant left and nobody has taken. */
   waiting: number;
   metrics: OrderMetrics;
 };

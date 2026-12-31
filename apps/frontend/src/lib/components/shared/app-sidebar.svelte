@@ -1,11 +1,15 @@
 <script lang="ts">
 import { Select } from "@risinghq/ui/svelte/select";
+import type { PendingWork } from "@vendeya/types";
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
 import { auth } from "#lib/state/auth.svelte.js";
 import { businessPath, samePageIn } from "#lib/state/business.svelte.js";
 import type { NavItem, NavSection } from "./navigation.js";
 import SidebarFrame from "./sidebar-frame.svelte";
+
+/** `pending` is null when it could not be counted. */
+let { pending }: { pending: PendingWork | null } = $props();
 
 const sections = $derived.by((): NavSection[] => {
   const work: NavItem[] = [
@@ -14,8 +18,14 @@ const sections = $derived.by((): NavSection[] => {
       href: businessPath("/conversations"),
       label: "Conversaciones",
       icon: "chat",
+      count: pending?.chats,
     },
-    { href: businessPath("/orders"), label: "Pedidos", icon: "bag" },
+    {
+      href: businessPath("/orders"),
+      label: "Pedidos",
+      icon: "bag",
+      count: pending?.orders,
+    },
     { href: businessPath("/envios"), label: "Envíos", icon: "truck" },
     { href: businessPath("/clientes"), label: "Clientes", icon: "user" },
     { href: businessPath("/catalog"), label: "Catálogo", icon: "box" },
