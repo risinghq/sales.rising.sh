@@ -72,7 +72,7 @@ const shops = $derived(SHOP_TYPES.filter(({ slug }) => slug !== except));
 			grid-column: 1 / -1;
 
 			& img {
-				aspect-ratio: 16 / 10;
+				aspect-ratio: 1;
 			}
 		}
 	}
