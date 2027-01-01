@@ -31,6 +31,13 @@ export const SAMPLE_OPENING: DemoMessage[] = [
   },
 ];
 
+/** An order from the chat, and whether the visitor paid it. */
+export type DemoSale = DemoOrder & { isPaid: boolean };
+
+/** What the shop writes in the chat when the payment arrives. */
+export const paidMessage = (totalCents: number) =>
+  `¡Gracias! Recibimos tu pago de S/\u00a0${formatCents(totalCents)}. El pedido ${orderLabel(BUYER_ORDER)} está pagado.`;
+
 /** The words of the alert the panel sends for a new order. */
 export const orderAlert = (
   customer: string,
@@ -41,7 +48,7 @@ export const orderAlert = (
 
 const ago = (minutes: number) => Date.now() - minutes * MINUTE;
 
-export function sampleOrders(order: DemoOrder | null): OrderRow[] {
+export function sampleOrders(order: DemoSale | null): OrderRow[] {
   const placed: OrderRow[] = order
     ? [
         {
@@ -49,8 +56,8 @@ export function sampleOrders(order: DemoOrder | null): OrderRow[] {
           number: BUYER_ORDER,
           customer_name: BUYER,
           status: "pending",
-          payment_state: "unpaid",
-          paid_cents: 0,
+          payment_state: order.isPaid ? "paid" : "unpaid",
+          paid_cents: order.isPaid ? order.total_cents : 0,
           total_cents: order.total_cents,
           created_at: Date.now(),
         },

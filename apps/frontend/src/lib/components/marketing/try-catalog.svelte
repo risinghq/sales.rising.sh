@@ -2,17 +2,13 @@
 import { Checkbox } from "@risinghq/ui/svelte/checkbox";
 import { Input } from "@risinghq/ui/svelte/field";
 import { NumberField } from "@risinghq/ui/svelte/number-field";
-import {
-  type DemoMessage,
-  type DemoOrder,
-  describeRule,
-  parseCents,
-} from "@vendeya/types";
+import { type DemoMessage, describeRule, parseCents } from "@vendeya/types";
 import { untrack } from "svelte";
 import {
   type SampleQuestion,
   sampleAnswer,
 } from "#lib/marketing/sample-answer.js";
+import type { DemoSale } from "#lib/marketing/sample-shop.js";
 import type { ShopType } from "#lib/marketing/shop-types.js";
 import { centsInput } from "#lib/utils/money.js";
 import LiveChat from "./live-chat.svelte";
@@ -21,7 +17,7 @@ import ShopAlert from "./shop-alert.svelte";
 let { shop }: { shop: ShopType } = $props();
 
 let hasPromotion = $state(true);
-let order = $state.raw<DemoOrder | null>(null);
+let order = $state.raw<DemoSale | null>(null);
 let edits = $state(
   untrack(() =>
     shop.rows.map(({ priceCents, stock }) => ({

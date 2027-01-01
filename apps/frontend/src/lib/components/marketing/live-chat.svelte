@@ -3,13 +3,14 @@ import { Button, LinkButton } from "@risinghq/ui/svelte/button";
 import {
   DEMO_LIMITS,
   type DemoMessage,
-  type DemoOrder,
   type DemoProduct,
   type DemoPromotion,
 } from "@vendeya/types";
 import { tick } from "svelte";
 import Icon from "#lib/components/ui/icon.svelte";
 import { askDemo } from "#lib/marketing/ask-demo.js";
+import { type DemoSale, paidMessage } from "#lib/marketing/sample-shop.js";
+import { formatCents } from "#lib/utils/money.js";
 import ChatBubble from "./chat-bubble.svelte";
 import ChatScreen from "./chat-screen.svelte";
 
@@ -30,7 +31,7 @@ type Props = {
   /** Null until the visitor writes, so the opening follows the page until then. */
   chat?: DemoMessage[] | null;
   /** What the visitor bought, for the page to show on the shop's side. */
-  order?: DemoOrder | null;
+  order?: DemoSale | null;
 };
 
 let {
@@ -98,8 +99,14 @@ async function ask(text: string) {
   isAway = answer === null;
 
   if (reply) await add({ from: "assistant", text: reply });
-  order = answer?.order ?? order;
+  if (answer?.order) order = { ...answer.order, isPaid: false };
   await scrollToEnd();
+}
+
+/** Stands for the payment page: no money moves. */
+async function pay(sale: DemoSale) {
+  order = { ...sale, isPaid: true };
+  await add({ from: "assistant", text: paidMessage(sale.total_cents) });
 }
 
 /** Back to the opening. An answer still on its way is dropped. */
@@ -137,7 +144,11 @@ export function restart() {
 	<div class="composer">
 		{#if order}
 			<div class="done">
-				<LinkButton href="/registro" variant="primary">Quiero esto en mi tienda</LinkButton>
+				{#if order.isPaid}
+					<LinkButton href="/registro" variant="primary">Quiero esto en mi tienda</LinkButton>
+				{:else}
+					<Button variant="primary" onclick={() => order && pay(order)}>Pagar S/ {formatCents(order.total_cents)} de prueba</Button>
+				{/if}
 				<Button variant="ghost" onclick={restart}>Otra vez</Button>
 			</div>
 		{:else}

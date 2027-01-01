@@ -1,8 +1,8 @@
 <script lang="ts">
-import type { DemoOrder } from "@vendeya/types";
+import type { DemoSale } from "#lib/marketing/sample-shop.js";
 import { formatCents } from "#lib/utils/money.js";
 
-let { order }: { order: DemoOrder } = $props();
+let { order }: { order: DemoSale } = $props();
 
 const soles = (cents: number) => `S/\u00a0${formatCents(cents)}`;
 </script>
@@ -19,6 +19,7 @@ const soles = (cents: number) => `S/\u00a0${formatCents(cents)}`;
 		<div><dt>Envío a {order.address}</dt><dd>{soles(order.delivery_cents)}</dd></div>
 	{/if}
 	<div class="total"><dt>Total</dt><dd>{soles(order.total_cents)}</dd></div>
+	<div><dt>Pago</dt><dd class:paid={order.isPaid}>{order.isPaid ? "Pagado" : "Por cobrar"}</dd></div>
 </dl>
 
 <style>
@@ -44,6 +45,14 @@ const soles = (cents: number) => `S/\u00a0${formatCents(cents)}`;
 	dd {
 		flex: none;
 		margin: 0;
+	}
+
+	.paid {
+		padding-inline: 0.5rem;
+		border-radius: 0.375rem;
+		background: #dcf3e4;
+		color: #14603a;
+		font-weight: 500;
 	}
 
 	.total {

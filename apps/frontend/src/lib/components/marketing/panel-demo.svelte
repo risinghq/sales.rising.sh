@@ -1,6 +1,6 @@
 <script lang="ts">
 import { Tabs } from "@risinghq/ui/svelte/disclosure";
-import type { DemoMessage, DemoOrder } from "@vendeya/types";
+import type { DemoMessage } from "@vendeya/types";
 import type { Snippet } from "svelte";
 import ProductTable from "#lib/components/catalog/product-table.svelte";
 import ConversationItem from "#lib/components/conversations/conversation-item.svelte";
@@ -9,6 +9,7 @@ import OrderTable from "#lib/components/orders/order-table.svelte";
 import NavIcon from "#lib/components/shared/nav-icon.svelte";
 import type { IconName } from "#lib/components/ui/icon.svelte";
 import {
+  type DemoSale,
   SAMPLE_OPENING,
   SAMPLE_PRODUCTS,
   sampleChats,
@@ -18,7 +19,7 @@ import {
 type Props = {
   /** What the visitor said in the chat above, or null before they write. */
   chat: DemoMessage[] | null;
-  order: DemoOrder | null;
+  order: DemoSale | null;
 };
 
 let { chat, order }: Props = $props();

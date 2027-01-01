@@ -15,14 +15,15 @@ import ShopList from "#lib/components/marketing/shop-list.svelte";
 import Site from "#lib/components/marketing/site.svelte";
 import TrialSteps from "#lib/components/marketing/trial-steps.svelte";
 import { DOUBTS } from "#lib/marketing/questions.js";
-import type { DemoMessage, DemoOrder } from "@vendeya/types";
+import type { DemoSale } from "#lib/marketing/sample-shop.js";
+import type { DemoMessage } from "@vendeya/types";
 import type { PageData } from "./$types";
 
 let { data }: { data: PageData } = $props();
 
 /** The sale the visitor makes in the hero. The panel below shows it too. */
 let chat = $state.raw<DemoMessage[] | null>(null);
-let order = $state.raw<DemoOrder | null>(null);
+let order = $state.raw<DemoSale | null>(null);
 </script>
 
 <PageHead
