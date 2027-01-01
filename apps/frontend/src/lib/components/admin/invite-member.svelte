@@ -2,14 +2,11 @@
 import type { UserRole } from "@vendeya/types";
 import { Button } from "@risinghq/ui/svelte/button";
 import { Dialog, DialogClose } from "@risinghq/ui/svelte/dialog";
-import { TextField } from "@risinghq/ui/svelte/field";
-import { Select } from "@risinghq/ui/svelte/select";
 import { toast } from "@risinghq/ui/svelte/toast";
 import { invalidateAll } from "$app/navigation";
 import CopyLine from "#lib/components/shared/copy-line.svelte";
 import { ApiError, fetchApi } from "#lib/utils/api.js";
-import { roleOptions } from "#lib/utils/roles.js";
-import RoleRights from "./role-rights.svelte";
+import InviteFields from "./invite-fields.svelte";
 
 const formId = $props.id();
 
@@ -74,14 +71,7 @@ async function invite(event: SubmitEvent) {
 		<CopyLine text={link} />
 	{:else}
 		<form id={formId} onsubmit={invite} novalidate>
-			<TextField label="Correo" type="email" bind:value={email} autocomplete="off" error={emailError} />
-			<Select
-				label="Rol"
-				options={roleOptions}
-				value={role}
-				onValueChange={(value) => (role = value as UserRole)}
-			/>
-			<RoleRights {role} />
+			<InviteFields bind:email bind:role {emailError} />
 		</form>
 	{/if}
 
@@ -94,10 +84,3 @@ async function invite(event: SubmitEvent) {
 		{/if}
 	{/snippet}
 </Dialog>
-
-<style>
-	form {
-		display: grid;
-		gap: var(--space-4);
-	}
-</style>

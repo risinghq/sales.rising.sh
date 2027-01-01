@@ -1,7 +1,7 @@
-import type pictures from "./pictures.json";
+import type { SceneName } from "./scenes.js";
 
 type Picture = {
-  name: keyof typeof pictures;
+  name: SceneName;
   /** What the picture shows, for someone who cannot see it. */
   alt: string;
 };
@@ -44,7 +44,7 @@ const START: Guide[] = [
         title: "Abre la ventana de Meta",
         text: "Entra a **Administración**, abre **Números** y presiona **Conectar WhatsApp**. Luego presiona **Continuar con Meta** y entra con tu Facebook.",
         picture: {
-          name: "conectar",
+          name: "connect-whatsapp",
           alt: "La página Conecta tu WhatsApp, con los dos tipos de número, los cuatro pasos y el botón Continuar con Meta",
         },
       },
@@ -85,7 +85,7 @@ const START: Guide[] = [
         title: "Trae tus productos desde un Excel",
         text: "En **Catálogo**, presiona **Importar** y descarga la plantilla. Va una fila por variante: el polo rojo en talla M es una fila y el rojo en talla L es otra. Solo son obligatorios el producto y el precio.",
         picture: {
-          name: "importar",
+          name: "import-products",
           alt: "La ventana Importar productos, con el enlace para descargar la plantilla y el espacio para soltar el archivo",
         },
       },
@@ -93,7 +93,7 @@ const START: Guide[] = [
         title: "O crea uno a mano",
         text: "Presiona **Nuevo producto**. En la descripción escribe lo que un cliente preguntaría: material, uso, garantía. El asistente responde con eso.",
         picture: {
-          name: "producto",
+          name: "new-product",
           alt: "La ventana Nuevo producto, con nombre, categoría, descripción, marca, modelo y estado",
         },
       },
@@ -105,7 +105,7 @@ const START: Guide[] = [
         title: "Revisa cómo quedó",
         text: "Un producto **Activo** se ofrece a los clientes. Si uno todavía no está listo, cámbiale el estado.",
         picture: {
-          name: "catalogo",
+          name: "catalog",
           alt: "La lista del catálogo, con categoría, marca, número de variantes y estado de cada producto",
         },
       },
@@ -130,7 +130,7 @@ const START: Guide[] = [
         title: "Escribe cómo atiende tu tienda",
         text: "En **Asistente**, usa **Indicaciones** para el trato y el tono. En **Preguntas frecuentes** van tus horarios y tiendas, y en **Políticas**, los cambios y devoluciones.",
         picture: {
-          name: "asistente",
+          name: "assistant",
           alt: "La página Asistente, con los campos Indicaciones, Preguntas frecuentes y Políticas, y los botones Publicar y Guardar borrador",
         },
       },
@@ -170,15 +170,15 @@ const EVERY_DAY: Guide[] = [
         title: "Mira quién te necesita",
         text: "En **Conversaciones**, abre **Por atender**. Ahí están los clientes que el asistente pasó a una persona, con el motivo en rojo.",
         picture: {
-          name: "chat-persona",
-          alt: "Una conversación que espera a una persona. Arriba dice el motivo: Pide un descuento por volumen",
+          name: "chat-waiting",
+          alt: "Una conversación que espera a una persona. Arriba dice el motivo: Pide precio por mayor",
         },
       },
       {
         title: "Entra a cualquier otro chat",
         text: "Presiona **Responder yo**. El asistente se detiene en esa conversación y sigue con las demás.",
         picture: {
-          name: "chat-asistente",
+          name: "chat-assistant",
           alt: "Una conversación que atiende el asistente, con el botón Responder yo al final",
         },
       },
@@ -203,7 +203,7 @@ const EVERY_DAY: Guide[] = [
         title: "Empieza por los que esperan",
         text: "En **Pedidos**, las colas dicen qué falta: **Por confirmar**, **Por despachar** y **Por cobrar**.",
         picture: {
-          name: "pedidos",
+          name: "orders",
           alt: "La lista de pedidos, con el estado, lo que se debe y el total de cada uno",
         },
       },
@@ -211,7 +211,7 @@ const EVERY_DAY: Guide[] = [
         title: "Avanza el pedido con un botón",
         text: "Arriba a la derecha está siempre el paso que sigue: **Aceptar**, **Marcar empacado**, **Marcar enviado** y **Marcar entregado**.",
         picture: {
-          name: "pedido",
+          name: "order",
           alt: "Un pedido confirmado, con su avance, sus productos, sus pagos, la dirección y el botón Marcar empacado",
         },
       },
@@ -236,15 +236,15 @@ const EVERY_DAY: Guide[] = [
         title: "Di cómo te pagan",
         text: "En **Administración**, abre **Entregas y pagos** y agrega tus métodos: Yape, transferencia, contra entrega. En las indicaciones pon tu número o tu cuenta, que es lo que el cliente lee para pagar.",
         picture: {
-          name: "cobros",
-          alt: "La página Entregas y pagos, con las zonas de entrega, los métodos de pago y los cobros con TAYPI",
+          name: "payment-methods",
+          alt: "La página Entregas y pagos, con las zonas de entrega y los métodos de pago",
         },
       },
       {
         title: "Registra un pago",
         text: "Dentro del pedido, presiona **Registrar pago**. El monto ya trae lo que falta. Cámbialo si es un adelanto.",
         picture: {
-          name: "pago",
+          name: "payment",
           alt: "La ventana Registrar pago, con el monto en soles, el método y el número de operación",
         },
       },
@@ -273,7 +273,7 @@ const EVERY_DAY: Guide[] = [
         title: "Registra lo que llega",
         text: "En **Inventario**, presiona **Registrar movimiento**. Usa **Entrada** para mercadería nueva, y **Sumar** o **Restar** para corregir un conteo.",
         picture: {
-          name: "movimiento",
+          name: "movement",
           alt: "La ventana Registrar movimiento, con el producto, el tipo de movimiento, la cantidad y una nota",
         },
       },
@@ -305,7 +305,7 @@ const GROW: Guide[] = [
         title: "Elige el tipo",
         text: "En **Catálogo**, abre **Promociones** y presiona **Nueva promoción**. Puede ser un porcentaje, un pack (2 por S/ 80) o un 3×2.",
         picture: {
-          name: "promocion",
+          name: "new-promotion",
           alt: "La ventana Nueva promoción, con el tipo, el descuento, los productos y las fechas",
         },
       },
@@ -313,7 +313,7 @@ const GROW: Guide[] = [
         title: "Di en qué productos y hasta cuándo",
         text: "Elige **Algunos productos** o **Todo el catálogo**. Las fechas son opcionales: sin ellas empieza hoy y sigue hasta que la quites.",
         picture: {
-          name: "promociones",
+          name: "promotions",
           alt: "La lista de promociones, con sus productos, sus fechas y si están activas, programadas o terminadas",
         },
       },
@@ -338,7 +338,7 @@ const GROW: Guide[] = [
         title: "Escribe la plantilla",
         text: "En **Campañas**, crea una **Nueva plantilla**. **Promoción** es para ofertas y **Aviso** es para algo que el cliente espera, como su envío. Meta la revisa antes de que puedas usarla.",
         picture: {
-          name: "plantilla",
+          name: "new-template",
           alt: "La ventana Nueva plantilla, con el nombre, el tipo, el mensaje y el idioma",
         },
       },
@@ -367,7 +367,7 @@ const GROW: Guide[] = [
         title: "Invita con un enlace",
         text: "En **Administración**, abre **Equipo** y presiona **Invitar**. Escribe el correo y elige el rol: debajo verás qué puede hacer y qué no.",
         picture: {
-          name: "invitar",
+          name: "invite",
           alt: "La ventana Invitar al equipo, con el correo, el rol y la lista de lo que esa persona puede y no puede hacer",
         },
       },

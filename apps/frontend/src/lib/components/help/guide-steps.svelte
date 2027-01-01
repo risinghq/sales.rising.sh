@@ -1,9 +1,12 @@
 <script lang="ts">
 import type { Guide } from "#lib/help/guides.js";
-import GuidePicture from "./guide-picture.svelte";
+import type { LoadedScenes } from "#lib/help/scenes.js";
+import GuideScene from "./guide-scene.svelte";
 import PanelText from "./panel-text.svelte";
 
-let { steps }: Pick<Guide, "steps"> = $props();
+type Props = Pick<Guide, "steps"> & { scenes: LoadedScenes };
+
+let { steps, scenes }: Props = $props();
 </script>
 
 <ol>
@@ -13,7 +16,10 @@ let { steps }: Pick<Guide, "steps"> = $props();
 			<div>
 				<h2>{title}</h2>
 				<p><PanelText {text} /></p>
-				{#if picture}<GuidePicture {...picture} />{/if}
+				{#if picture}
+					{@const scene = scenes[picture.name]}
+					{#if scene}<GuideScene {scene} alt={picture.alt} />{/if}
+				{/if}
 			</div>
 		</li>
 	{/each}

@@ -1,10 +1,9 @@
 <script lang="ts">
 import type { StockLocation } from "@vendeya/types";
-import { Button, TextButton } from "@risinghq/ui/svelte/button";
+import { Button } from "@risinghq/ui/svelte/button";
 import { type Column, DataTable } from "@risinghq/ui/svelte/data-table";
 import { Dialog, DialogClose } from "@risinghq/ui/svelte/dialog";
 import { Badge, Note } from "@risinghq/ui/svelte/elements";
-import { FileDrop } from "@risinghq/ui/svelte/file-drop";
 import { Select } from "@risinghq/ui/svelte/select";
 import { toast } from "@risinghq/ui/svelte/toast";
 import { untrack } from "svelte";
@@ -15,6 +14,7 @@ import { auth } from "#lib/state/auth.svelte.js";
 import { ApiError, fetchApi } from "#lib/utils/api.js";
 import { pluralize } from "#lib/utils/formatters.js";
 import { formatCents } from "#lib/utils/money.js";
+import ImportFile from "./import-file.svelte";
 
 type Summary = {
   new_products: number;
@@ -193,18 +193,7 @@ function outcomeOf(summary: Summary) {
 	style="width: min(44rem, calc(100% - 2 * var(--page-margin)))"
 >
 	<div class="steps">
-		<p class="template">
-			¿Es tu primera vez? <TextButton onclick={downloadTemplate}>Descargar plantilla</TextButton>
-		</p>
-
-		<FileDrop
-			label="Archivo"
-			value={files}
-			onValueChange={check}
-			accept={[".xlsx", ".xls", ".csv"]}
-			hint="Excel (.xlsx, .xls) o CSV"
-			error={refusal}
-		/>
+		<ImportFile {files} onchoose={check} ondownload={downloadTemplate} problem={refusal} />
 
 		{#if isChecking}<p role="status">Revisando el archivo…</p>{/if}
 

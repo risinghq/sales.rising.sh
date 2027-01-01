@@ -2,9 +2,11 @@
 import type { PaymentMethod } from "@vendeya/types";
 import { Button } from "@risinghq/ui/svelte/button";
 import { Dialog, DialogClose } from "@risinghq/ui/svelte/dialog";
-import { TextField } from "@risinghq/ui/svelte/field";
-import { Select } from "@risinghq/ui/svelte/select";
 import { parseCents } from "#lib/utils/money.js";
+import PaymentFields, {
+  type PaymentForm,
+  type PaymentProblems,
+} from "./payment-fields.svelte";
 
 export type NewPayment = {
   method_id: string;
@@ -23,45 +25,46 @@ type Props = {
 let { owedCents, methods, onsave }: Props = $props();
 
 const formId = $props.id();
-const options = $derived(
-  methods.map((method) => ({ value: method.id, label: method.name })),
-);
 
 let isOpen = $state(false);
 let isSaving = $state(false);
-let amount = $state("");
-let methodId = $state<string | null>(null);
-let reference = $state("");
-let errors = $state<{ amount?: string; method?: string }>({});
+let form = $state(emptyForm());
+let problems = $state<PaymentProblems>({});
 
-/** Opens on what is still owed: most customers pay the rest at once. */
+/** Starts on what is still owed: most customers pay the rest at once. */
+function emptyForm(): PaymentForm {
+  return {
+    amount: owedCents > 0 ? (owedCents / 100).toFixed(2) : "",
+    methodId: methods.length === 1 ? (methods[0]?.id ?? null) : null,
+    reference: "",
+  };
+}
+
 function show(open: boolean) {
   isOpen = open;
   if (!open) return;
 
-  amount = owedCents > 0 ? (owedCents / 100).toFixed(2) : "";
-  methodId = methods.length === 1 ? (methods[0]?.id ?? null) : null;
-  reference = "";
-  errors = {};
+  form = emptyForm();
+  problems = {};
 }
 
 async function save(event: SubmitEvent) {
   event.preventDefault();
   if (isSaving) return;
 
-  const cents = parseCents(amount);
+  const cents = parseCents(form.amount);
   const isAmountValid = cents !== null && cents > 0;
-  errors = {
+  problems = {
     amount: isAmountValid ? undefined : "Ingresa un monto válido",
-    method: methodId ? undefined : "Elige un método de pago",
+    method: form.methodId ? undefined : "Elige un método de pago",
   };
-  if (!isAmountValid || !methodId) return;
+  if (!isAmountValid || !form.methodId) return;
 
   isSaving = true;
   const isSaved = await onsave({
-    method_id: methodId,
+    method_id: form.methodId,
     amount_cents: cents,
-    reference: reference.trim() || null,
+    reference: form.reference.trim() || null,
   });
   isSaving = false;
 
@@ -71,9 +74,7 @@ async function save(event: SubmitEvent) {
 
 <Dialog open={isOpen} onOpenChange={show} trigger="Registrar pago" title="Registrar pago" closeOnOutsidePress={false}>
 	<form id={formId} onsubmit={save} novalidate>
-		<TextField label="Monto en soles" bind:value={amount} inputmode="decimal" autocomplete="off" error={errors.amount} />
-		<Select label="Método" {options} value={methodId} onValueChange={(value) => (methodId = value)} placeholder="Elegir" error={errors.method} />
-		<TextField label="Número de operación (opcional)" bind:value={reference} autocomplete="off" />
+		<PaymentFields bind:form {problems} {methods} />
 	</form>
 
 	{#snippet actions()}
@@ -81,10 +82,3 @@ async function save(event: SubmitEvent) {
 		<Button type="submit" form={formId} variant="primary" pending={isSaving}>Registrar pago</Button>
 	{/snippet}
 </Dialog>
-
-<style>
-	form {
-		display: grid;
-		gap: var(--space-4);
-	}
-</style>
