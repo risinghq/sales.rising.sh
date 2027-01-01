@@ -1,6 +1,5 @@
 <script lang="ts">
 import { SHOP_TYPES, shopLabel, shopPath } from "#lib/marketing/shop-types.js";
-import { formatCents } from "#lib/utils/money.js";
 
 /** The page the reader is on, which needs no link to itself. */
 let { except }: { except?: string } = $props();
@@ -8,15 +7,13 @@ let { except }: { except?: string } = $props();
 const shops = $derived(SHOP_TYPES.filter(({ slug }) => slug !== except));
 </script>
 
-<!-- Each kind of shop, with one of the products its page tries. -->
+<!-- Each kind of shop, by a picture of what it sells. -->
 <ul>
 	{#each shops as shop (shop.slug)}
 		<li>
 			<a href={shopPath(shop)}>
-				<strong>{shopLabel(shop)}</strong>
-				<span class="product">{shop.rows[0]!.name}</span>
-				<span class="price">S/&nbsp;{formatCents(shop.rows[0]!.priceCents)}</span>
-				<span class="arrow" aria-hidden="true">→</span>
+				<img src="/landing/photos/{shop.slug}.webp" alt="" width="640" height="640" loading="lazy" decoding="async" />
+				<strong>{shopLabel(shop)} <span aria-hidden="true">→</span></strong>
 			</a>
 		</li>
 	{/each}
@@ -24,80 +21,59 @@ const shops = $derived(SHOP_TYPES.filter(({ slug }) => slug !== except));
 
 <style>
 	ul {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+		gap: var(--space-6) var(--space-4);
 		margin: 0;
 		padding: 0;
-		border-block-end: 1px solid var(--border);
 		list-style: none;
-	}
-
-	li {
-		border-block-start: 1px solid var(--border);
 	}
 
 	a {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto 1.5rem;
-		align-items: baseline;
-		gap: var(--space-1) var(--space-4);
-		padding-block: var(--space-5);
+		gap: var(--space-3);
 		color: var(--fg);
 
-		&:hover {
-			background: var(--surface-hover);
-		}
-
-		&:hover .arrow {
-			color: var(--accent);
-			transform: translateX(0.25rem);
+		&:hover img {
+			transform: scale(1.02);
 		}
 
 		&:focus-visible {
+			border-radius: var(--radius-lg);
 			outline: 2px solid var(--focus);
-			outline-offset: -2px;
+			outline-offset: 4px;
 		}
+	}
+
+	img {
+		width: 100%;
+		height: auto;
+		aspect-ratio: 4 / 5;
+		border-radius: var(--radius-lg);
+		object-fit: cover;
+		transition: transform 200ms ease-out;
 	}
 
 	strong {
-		font-size: var(--text-xl);
-		hyphens: auto;
+		font-size: var(--text-lg);
 		font-weight: 500;
-		letter-spacing: -0.02em;
+		hyphens: auto;
+		line-height: 1.25;
+		text-wrap: balance;
 	}
 
-	.product,
-	.arrow {
+	span {
 		color: var(--fg-muted);
 	}
 
-	.product {
-		grid-row: 2;
-	}
-
-	.price {
-		font-variant-numeric: tabular-nums;
-	}
-
-	.arrow {
-		text-align: end;
-		transition: transform 150ms ease-out;
-	}
-
-	@media (min-width: 48rem) {
-		a {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 8rem 1.5rem;
-		}
-
-		.product {
-			grid-row: auto;
-		}
-
-		.price {
-			text-align: end;
+	@media (min-width: 64rem) {
+		ul {
+			grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.arrow {
+		img {
 			transition: none;
 		}
 	}

@@ -32,7 +32,11 @@ let { shop, children }: Props = $props();
 		line-height: 1.35;
 	}
 
+	/* Stays in view when the chat is long enough to scroll. */
 	header {
+		position: sticky;
+		z-index: 1;
+		inset-block-start: 0;
 		display: flex;
 		align-items: center;
 		gap: 0.625rem;

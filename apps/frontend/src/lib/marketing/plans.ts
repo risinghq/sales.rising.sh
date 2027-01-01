@@ -11,6 +11,7 @@ export const PLANS = [
   {
     name: "Emprende",
     price: "S/ 99",
+    soles: 99,
     description: "Para empezar a vender por WhatsApp.",
     features: [
       `${monthlyReplies("emprende")} respuestas del asistente al mes`,
@@ -25,6 +26,7 @@ export const PLANS = [
   {
     name: "Crece",
     price: "S/ 249",
+    soles: 249,
     description: "Para una tienda que ya vende todos los días.",
     features: [
       "Todo lo de Emprende",
@@ -42,6 +44,7 @@ export const PLANS = [
   {
     name: "Escala",
     price: "S/ 599",
+    soles: 599,
     description: "Para operar varias tiendas o canales.",
     features: [
       "Todo lo de Crece",
