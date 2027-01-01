@@ -7,6 +7,11 @@ export default defineConfig({
   plugins: [
     sveltekit({
       adapter: adapter(),
+
+      // Pages carry their styles. A linked sheet can answer 404 while a deploy
+      // spreads, and the page then shows unstyled.
+      inlineStyleThreshold: Number.POSITIVE_INFINITY,
+
       inspector: {
         toggleKeyCombo: "control-shift",
         holdMode: true,
