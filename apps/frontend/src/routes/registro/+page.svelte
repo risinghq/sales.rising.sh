@@ -5,6 +5,7 @@ import { TextField } from "@risinghq/ui/svelte/field";
 import { PasswordField } from "@risinghq/ui/svelte/password-field";
 import { MIN_PASSWORD_LENGTH } from "@vendeya/types";
 import { goto } from "$app/navigation";
+import AfterSignup from "#lib/components/marketing/after-signup.svelte";
 import Entrance from "#lib/components/shared/entrance.svelte";
 import PageTitle from "#lib/components/shared/page-title.svelte";
 import { auth } from "#lib/state/auth.svelte.js";
@@ -89,7 +90,7 @@ async function create(event: SubmitEvent) {
 
 <Entrance
 	title="Crea tu negocio en VendeYa"
-	lead="Quedas como administrador. Luego cargas tu catálogo, pruebas el asistente y conectas tu WhatsApp."
+	lead="14 días gratis, sin tarjeta. Quedas como administrador y luego puedes sumar a tu equipo."
 >
 	<form onsubmit={create} novalidate>
 		<TextField
@@ -111,6 +112,8 @@ async function create(event: SubmitEvent) {
 		{#if refusal}<div role="alert"><Note tone="danger">{refusal}</Note></div>{/if}
 		<Button type="submit" variant="primary" size="lg" pending={isCreating}>Crear cuenta</Button>
 	</form>
+
+	{#snippet aside()}<AfterSignup />{/snippet}
 
 	{#snippet footer()}
 		<p>¿Ya tienes cuenta? <a href="/login">Inicia sesión</a></p>

@@ -16,6 +16,7 @@
 
 	li {
 		display: grid;
+		align-content: start;
 		gap: var(--space-1);
 		padding-inline-start: var(--space-4);
 		border-inline-start: 2px solid var(--fg);

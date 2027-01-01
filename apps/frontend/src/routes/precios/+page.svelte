@@ -5,8 +5,10 @@ import { Comparison } from "@risinghq/ui/svelte/comparison";
 import { Copy, Heading, Lead, Section } from "@risinghq/ui/svelte/section";
 import Closing from "#lib/components/marketing/closing.svelte";
 import MessageCosts from "#lib/components/marketing/message-costs.svelte";
+import MissedSales from "#lib/components/marketing/missed-sales.svelte";
 import PageHead from "#lib/components/marketing/page-head.svelte";
 import Site from "#lib/components/marketing/site.svelte";
+import TrialSteps from "#lib/components/marketing/trial-steps.svelte";
 import { monthlyReplies, PLANS } from "#lib/marketing/plans.js";
 import type { PageData } from "./$types";
 
@@ -118,6 +120,10 @@ const questions = [
 	</Section>
 
 	<Pricing {plans} />
+
+	<Section><TrialSteps /></Section>
+
+	<MissedSales />
 
 	<Comparison
 		title="Compara los planes"

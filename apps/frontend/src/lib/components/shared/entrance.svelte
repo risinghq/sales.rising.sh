@@ -9,6 +9,7 @@ let {
   lead,
   corner,
   footer,
+  aside,
   children,
 }: {
   title: string;
@@ -17,25 +18,31 @@ let {
   corner?: Snippet;
   /** Under the sheet: the other ways in, or who to ask. */
   footer?: Snippet;
+  /** Beside the sheet on a wide screen, and under it on a phone. */
+  aside?: Snippet;
   children?: Snippet;
 } = $props();
 </script>
 
 <!-- The frame of a page outside the panel: one sheet with one task. -->
 <WordsProvider words={SPANISH}>
-	<div class="ground">
-		<header>
-			<Brand href="/" />
-			{@render corner?.()}
-		</header>
+	<div class="ground" class:with-aside={aside}>
+		<div class="task">
+			<header>
+				<Brand href="/" />
+				{@render corner?.()}
+			</header>
 
-		<main>
-			<h1>{title}</h1>
-			{#if lead}<p class="lead">{lead}</p>{/if}
-			{@render children?.()}
-		</main>
+			<main>
+				<h1>{title}</h1>
+				{#if lead}<p class="lead">{lead}</p>{/if}
+				{@render children?.()}
+			</main>
 
-		{#if footer}<footer>{@render footer()}</footer>{/if}
+			{#if footer}<footer>{@render footer()}</footer>{/if}
+		</div>
+
+		{#if aside}<aside>{@render aside()}</aside>{/if}
 	</div>
 </WordsProvider>
 
@@ -45,10 +52,25 @@ let {
 		grid-template-columns: minmax(0, 25rem);
 		align-content: start;
 		justify-content: center;
-		gap: var(--space-4);
+		gap: var(--space-10);
 		min-height: 100dvh;
 		padding: max(var(--space-6), 14vh) var(--space-4) var(--space-8);
 		background: var(--shell-ground);
+	}
+
+	.task {
+		display: grid;
+		align-content: start;
+		gap: var(--space-4);
+	}
+
+	@media (min-width: 60rem) {
+		.with-aside {
+			grid-template-columns: 25rem minmax(0, 32rem);
+			align-content: center;
+			gap: var(--space-16);
+			padding-block: var(--space-8);
+		}
 	}
 
 	header {
