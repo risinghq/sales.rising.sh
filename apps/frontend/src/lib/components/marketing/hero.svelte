@@ -2,6 +2,7 @@
 import { Actions, Heading, Lead } from "@risinghq/ui/svelte/section";
 import { sampleAnswer } from "#lib/marketing/sample-answer.js";
 import { SHOP_TYPES } from "#lib/marketing/shop-types.js";
+import { formatCents } from "#lib/utils/money.js";
 import LiveChat from "./live-chat.svelte";
 import StartLinks from "./start-links.svelte";
 
@@ -11,6 +12,9 @@ const products = shop.rows.map(({ name, priceCents, stock }) => ({
   price_cents: priceCents,
   stock,
 }));
+
+const [polo] = shop.rows;
+const [asked, ...others] = shop.questions.map(({ text }) => text);
 
 function fixedAnswer(text: string) {
   const question = shop.questions.find((known) => known.text === text);
@@ -33,13 +37,19 @@ function fixedAnswer(text: string) {
 	<div class="scene">
 		<img src="/landing/photos/hero.webp" alt="" width="1248" height="832" fetchpriority="high" />
 		<div class="chat">
-			<p class="cue">Escríbele. Contesta de verdad.</p>
+			<p class="cue">Sigue tú el chat. Contesta de verdad.</p>
 			<LiveChat
 				shop={shop.shopName}
 				{products}
-				greeting="Hola, gracias por escribir a Tienda Aurora. ¿Qué estás buscando?"
+				opening={[
+					{ from: "customer", text: asked! },
+					{
+						from: "assistant",
+						text: `Sí, me quedan ${polo!.stock} en M, a S/\u00a0${formatCents(polo!.priceCents)}. ¿Te separo uno?`,
+					},
+				]}
 				photo="/landing/photos/ropa.webp"
-				openers={shop.questions.map(({ text }) => text)}
+				openers={others}
 				fallback={fixedAnswer}
 			/>
 		</div>

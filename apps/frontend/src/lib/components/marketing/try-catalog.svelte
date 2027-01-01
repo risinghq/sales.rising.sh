@@ -60,7 +60,12 @@ function fixedAnswer(text: string) {
 		shop={shop.shopName}
 		{products}
 		{promotion}
-		greeting="Hola, gracias por escribir a {shop.shopName}. ¿Qué estás buscando?"
+		opening={[
+			{
+				from: "assistant",
+				text: `Hola, gracias por escribir a ${shop.shopName}. ¿Qué estás buscando?`,
+			},
+		]}
 		photo="/landing/photos/{shop.slug}.webp"
 		openers={shop.questions.map(({ text }) => text)}
 		fallback={fixedAnswer}

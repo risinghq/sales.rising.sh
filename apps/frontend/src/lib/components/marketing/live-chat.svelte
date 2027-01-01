@@ -18,10 +18,11 @@ type Props = {
   shop: string;
   products: DemoProduct[];
   promotion?: DemoPromotion | null;
-  /** The shop's welcome, and a picture of what it sells. */
-  greeting: string;
+  /** What is already said when the visitor arrives. */
+  opening: DemoMessage[];
+  /** A picture of what the shop sells, sent with its first message. */
   photo?: string;
-  /** Ways to open the chat, each one tap. */
+  /** What a customer may ask, each one tap. */
   openers: string[];
   /** What a customer says next, so a sale closes without typing. */
   replies?: string[];
@@ -33,7 +34,7 @@ let {
   shop,
   products,
   promotion = null,
-  greeting,
+  opening,
   photo,
   openers,
   replies = ["Quiero uno, con envío", "A Jirón Unión 1210, Cercado"],
@@ -43,22 +44,35 @@ let {
 /** WhatsApp marks bold with asterisks; every second part was between two. */
 const boldParts = (text: string) => text.split(/\*([^*\n]+)\*/);
 
-let messages = $state.raw<DemoMessage[]>([]);
+/** Null until the visitor writes, so the opening follows the page until then. */
+let chat = $state.raw<DemoMessage[] | null>(null);
 let order = $state.raw<DemoOrder | null>(null);
 let draft = $state("");
 let isWaiting = $state(false);
 let isAway = $state(false);
 let scroller: HTMLDivElement;
 
-const turns = $derived(
-  messages.filter(({ from }) => from === "customer").length,
+const messages = $derived(chat ?? opening);
+const photoAt = $derived(
+  messages.findIndex(({ from }) => from === "assistant"),
 );
-const suggestions = $derived(
-  turns === 0 ? openers : replies.slice(turns - 1, turns),
-);
+const suggestions = $derived(suggest(messages));
+
+function suggest(messages: DemoMessage[]): string[] {
+  const said = messages
+    .filter(({ from }) => from === "customer")
+    .map(({ text }) => text);
+  if (said.length === 0) return openers;
+
+  const unsaid = (texts: string[]) =>
+    texts.filter((text) => !said.includes(text));
+  const next = unsaid(replies).slice(0, 1);
+  const isBuying = replies.some((text) => said.includes(text));
+  return isBuying ? next : [...new Set([...next, ...unsaid(openers)])];
+}
 
 async function add(message: DemoMessage) {
-  messages = [...messages, message];
+  chat = [...messages, message];
   await scrollToEnd();
 }
 
@@ -73,7 +87,10 @@ async function ask(text: string) {
   isWaiting = true;
   await add({ from: "customer", text: text.trim() });
 
+  const asked = chat;
   const answer = await askDemo({ shop, products, promotion }, messages);
+  if (chat !== asked) return;
+
   const reply = answer?.reply ?? fallback(text);
   isWaiting = false;
   isAway = answer === null;
@@ -83,9 +100,11 @@ async function ask(text: string) {
   await scrollToEnd();
 }
 
-function restart() {
-  messages = [];
+/** Back to the opening. An answer still on its way is dropped. */
+export function restart() {
+  chat = null;
   order = null;
+  isWaiting = false;
   isAway = false;
 }
 </script>
@@ -95,12 +114,8 @@ function restart() {
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div class="scroller" bind:this={scroller} tabindex="0" role="region" aria-label="Chat con {shop}">
 		<ChatScreen {shop}>
-			<ChatBubble from="assistant">
-				{#if photo}<img src={photo} alt="" width="640" height="640" />{/if}
-				{greeting}
-			</ChatBubble>
 			{#each messages as { from, text }, i (i)}
-				<ChatBubble {from}><span class="text">{#each boldParts(text) as part, at (at)}{#if at % 2}<b>{part}</b>{:else}{part}{/if}{/each}</span></ChatBubble>
+				<ChatBubble {from} step={i < opening.length ? i : 0}>{#if photo && i === photoAt}<img src={photo} alt="" width="640" height="640" />{/if}<span class="text">{#each boldParts(text) as part, at (at)}{#if at % 2}<b>{part}</b>{:else}{part}{/if}{/each}</span></ChatBubble>
 			{/each}
 			{#if isWaiting}
 				<ChatBubble from="assistant">
