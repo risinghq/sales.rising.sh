@@ -12,7 +12,6 @@ import Icon from "#lib/components/ui/icon.svelte";
 import { askDemo } from "#lib/marketing/ask-demo.js";
 import ChatBubble from "./chat-bubble.svelte";
 import ChatScreen from "./chat-screen.svelte";
-import DemoOrderCard from "./demo-order-card.svelte";
 
 type Props = {
   shop: string;
@@ -28,6 +27,10 @@ type Props = {
   replies?: string[];
   /** A fixed answer to an opener, for when the live assistant is away. */
   fallback?: (text: string) => string | null;
+  /** Null until the visitor writes, so the opening follows the page until then. */
+  chat?: DemoMessage[] | null;
+  /** What the visitor bought, for the page to show on the shop's side. */
+  order?: DemoOrder | null;
 };
 
 let {
@@ -39,14 +42,13 @@ let {
   openers,
   replies = ["Quiero uno, con envío", "A Jirón Unión 1210, Cercado"],
   fallback = () => null,
+  chat = $bindable(null),
+  order = $bindable(null),
 }: Props = $props();
 
 /** WhatsApp marks bold with asterisks; every second part was between two. */
 const boldParts = (text: string) => text.split(/\*([^*\n]+)\*/);
 
-/** Null until the visitor writes, so the opening follows the page until then. */
-let chat = $state.raw<DemoMessage[] | null>(null);
-let order = $state.raw<DemoOrder | null>(null);
 let draft = $state("");
 let isWaiting = $state(false);
 let isAway = $state(false);
@@ -123,7 +125,6 @@ export function restart() {
 					<span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>
 				</ChatBubble>
 			{/if}
-			{#if order}<DemoOrderCard {order} />{/if}
 			{#if isAway && !isWaiting}
 				<li class="away">
 					La prueba en vivo está ocupada. <a href="/registro">Crea tu cuenta</a> y

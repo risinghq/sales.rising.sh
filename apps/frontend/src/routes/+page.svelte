@@ -9,15 +9,20 @@ import MissedSales from "#lib/components/marketing/missed-sales.svelte";
 import NightSale from "#lib/components/marketing/night-sale.svelte";
 import OwnProduct from "#lib/components/marketing/own-product.svelte";
 import PageHead from "#lib/components/marketing/page-head.svelte";
-import PanelTour from "#lib/components/marketing/panel-tour.svelte";
+import PanelDemo from "#lib/components/marketing/panel-demo.svelte";
 import PlanPrices from "#lib/components/marketing/plan-prices.svelte";
 import ShopList from "#lib/components/marketing/shop-list.svelte";
 import Site from "#lib/components/marketing/site.svelte";
 import TrialSteps from "#lib/components/marketing/trial-steps.svelte";
 import { DOUBTS } from "#lib/marketing/questions.js";
+import type { DemoMessage, DemoOrder } from "@vendeya/types";
 import type { PageData } from "./$types";
 
 let { data }: { data: PageData } = $props();
+
+/** The sale the visitor makes in the hero. The panel below shows it too. */
+let chat = $state.raw<DemoMessage[] | null>(null);
+let order = $state.raw<DemoOrder | null>(null);
 </script>
 
 <PageHead
@@ -28,7 +33,7 @@ let { data }: { data: PageData } = $props();
 
 <Site user={data.user}>
 	<div class="ground">
-		<div class="ui-page"><Hero /></div>
+		<div class="ui-page"><Hero bind:chat bind:order /></div>
 	</div>
 
 	<Section>
@@ -54,15 +59,19 @@ let { data }: { data: PageData } = $props();
 
 	<MissedSales />
 
-	<Section>
+	<Section id="panel">
 		<Copy style="margin-block-end: var(--space-10)">
 			<Heading level={2}>Y tú lo ves todo en un panel</Heading>
 			<Lead>
-				Lee cada chat mientras ocurre y entra cuando quieras. En la computadora o
-				en el celular.
+				{#if order}
+					El pedido que acabas de hacer ya está aquí, el primero de la lista.
+				{:else}
+					Este es el de verdad, con una tienda de muestra. Si compras arriba, tu
+					pedido aparece aquí.
+				{/if}
 			</Lead>
 		</Copy>
-		<PanelTour />
+		<PanelDemo {chat} {order} />
 	</Section>
 
 	<Section>

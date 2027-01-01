@@ -1,28 +1,34 @@
 <script lang="ts">
 import { Actions, Heading, Lead } from "@risinghq/ui/svelte/section";
+import type { DemoMessage, DemoOrder } from "@vendeya/types";
 import { sampleAnswer } from "#lib/marketing/sample-answer.js";
-import { SHOP_TYPES } from "#lib/marketing/shop-types.js";
-import { formatCents } from "#lib/utils/money.js";
+import { SAMPLE_OPENING, SAMPLE_SHOP } from "#lib/marketing/sample-shop.js";
 import LiveChat from "./live-chat.svelte";
+import OwnerPhone from "./owner-phone.svelte";
 import StartLinks from "./start-links.svelte";
 
-const shop = SHOP_TYPES[0]!;
-const products = shop.rows.map(({ name, priceCents, stock }) => ({
+type Props = {
+  /** The visitor's chat and order, which the panel further down shows too. */
+  chat: DemoMessage[] | null;
+  order: DemoOrder | null;
+};
+
+let { chat = $bindable(), order = $bindable() }: Props = $props();
+
+const { shopName, rows, questions } = SAMPLE_SHOP;
+const products = rows.map(({ name, priceCents, stock }) => ({
   name,
   price_cents: priceCents,
   stock,
 }));
 
-const [polo] = shop.rows;
-const [asked, ...others] = shop.questions.map(({ text }) => text);
-
 function fixedAnswer(text: string) {
-  const question = shop.questions.find((known) => known.text === text);
-  return question ? sampleAnswer(question, shop.rows, null).text : null;
+  const question = questions.find((known) => known.text === text);
+  return question ? sampleAnswer(question, rows, null).text : null;
 }
 </script>
 
-<!-- The promise, and the product itself to try beside it. -->
+<!-- The promise, and both sides of a sale to try beside it. -->
 <div class="hero">
 	<div class="words">
 		<Heading level={1}>Tu WhatsApp vende aunque tú no contestes</Heading>
@@ -34,24 +40,23 @@ function fixedAnswer(text: string) {
 		<p>14 días gratis, sin tarjeta.</p>
 	</div>
 
-	<div class="scene">
-		<img src="/landing/photos/hero.webp" alt="" width="1248" height="832" fetchpriority="high" />
-		<div class="chat">
-			<p class="cue">Sigue tú el chat. Contesta de verdad.</p>
+	<div class="sides">
+		<div class="customer">
+			<p class="cue"><strong>Haz de cliente.</strong> Contesta de verdad.</p>
 			<LiveChat
-				shop={shop.shopName}
+				bind:chat
+				bind:order
+				shop={shopName}
 				{products}
-				opening={[
-					{ from: "customer", text: asked! },
-					{
-						from: "assistant",
-						text: `Sí, me quedan ${polo!.stock} en M, a S/\u00a0${formatCents(polo!.priceCents)}. ¿Te separo uno?`,
-					},
-				]}
+				opening={SAMPLE_OPENING}
 				photo="/landing/photos/ropa.webp"
-				openers={others}
+				openers={questions.slice(1).map(({ text }) => text)}
 				fallback={fixedAnswer}
 			/>
+		</div>
+		<div class="owner">
+			<p class="cue"><strong>Tu celular.</strong> Aquí te avisa.</p>
+			<div class="phone"><OwnerPhone {order} /></div>
 		</div>
 	</div>
 </div>
@@ -61,7 +66,7 @@ function fixedAnswer(text: string) {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-10);
-		padding-block: var(--space-10) var(--space-12);
+		padding-block-start: var(--space-10);
 	}
 
 	.words {
@@ -76,59 +81,67 @@ function fixedAnswer(text: string) {
 		}
 	}
 
-	.scene {
+	.sides {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-8);
 	}
 
-	img {
-		width: 100%;
-		height: 16rem;
-		border-radius: var(--radius-lg);
-		object-fit: cover;
-		object-position: 80% 30%;
-	}
-
-	.chat {
-		margin: -4rem var(--space-3) 0;
+	.customer {
 		--chat-height: 31rem;
 	}
 
 	.cue {
-		width: fit-content;
-		margin-block-end: var(--space-2);
-		padding: var(--space-1) var(--space-3);
-		border-radius: 1rem;
-		background: #161618;
-		color: #fff;
+		margin-block-end: var(--space-3);
+		color: var(--fg-muted);
 		font-size: var(--text-sm);
+	}
+
+	strong {
+		color: var(--fg);
 		font-weight: 500;
 	}
 
-	@media (min-width: 64rem) {
+	.owner .cue {
+		text-align: center;
+	}
+
+	/* On a phone the owner's one rises from the edge of the section. */
+	.phone {
+		width: 17rem;
+		height: 25rem;
+		margin-inline: auto;
+		overflow: hidden;
+	}
+
+	@media (min-width: 44rem) {
 		.hero {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+			padding-block-end: var(--space-12);
+		}
+
+		.sides {
+			grid-template-columns: 21rem 16rem;
+			justify-content: center;
+			align-items: center;
+			gap: var(--space-8);
+		}
+
+		.owner .cue {
+			text-align: start;
+		}
+
+		.phone {
+			width: auto;
+			height: auto;
+			overflow: visible;
+		}
+	}
+
+	@media (min-width: 75rem) {
+		.hero {
+			grid-template-columns: minmax(0, 1fr) auto;
 			gap: var(--space-12);
 			padding-block: var(--space-12) var(--space-16);
-		}
-
-		.scene {
-			position: relative;
-			align-items: center;
-		}
-
-		img {
-			position: absolute;
-			inset: 0 0 0 auto;
-			width: 84%;
-			height: 100%;
-			object-position: 88% 50%;
-		}
-
-		.chat {
-			position: relative;
-			width: 21rem;
-			margin: var(--space-10) 0;
 		}
 	}
 </style>

@@ -1,18 +1,23 @@
 <script lang="ts">
 import type { Product, ProductStatus } from "@vendeya/types";
+import type { Snippet } from "svelte";
 import { type Column, DataTable } from "@risinghq/ui/svelte/data-table";
 import { Badge, EmptyState } from "@risinghq/ui/svelte/elements";
 import { Select } from "@risinghq/ui/svelte/select";
 import { PRODUCT_STATUS } from "#lib/catalog/product-status.js";
 import Icon from "#lib/components/ui/icon.svelte";
-import CatalogTabs from "./catalog-tabs.svelte";
-import { businessPath } from "#lib/state/business.svelte.js";
 import { pluralize } from "#lib/utils/formatters.js";
 import { searchable } from "#lib/utils/search-text.js";
 
-type Props = { products: Product[] };
+type Props = {
+  products: Product[];
+  /** Links to the lists beside this one. */
+  views?: Snippet;
+  /** The page a product opens. */
+  rowHref?: (product: Product) => string;
+};
 
-let { products }: Props = $props();
+let { products, views, rowHref }: Props = $props();
 
 const ALL = "all";
 
@@ -63,7 +68,7 @@ function matches(product: Product, query: string) {
 	rows={shown}
 	{columns}
 	rowKey={(product) => product.id}
-	rowHref={(product) => businessPath(`/catalog/inventory/${product.id}`)}
+	{rowHref}
 	search={matches}
 	searchPlaceholder="Buscar nombre o categoría"
 	filters={statusFilter}
@@ -71,8 +76,6 @@ function matches(product: Product, query: string) {
 	stack
 	{empty}
 />
-
-{#snippet views()}<CatalogTabs />{/snippet}
 
 {#snippet statusFilter()}
 	<Select

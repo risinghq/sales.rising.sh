@@ -99,7 +99,9 @@ product is their only decoration. They are built from a few parts in
 | Part          | Use                                                                            |
 | ------------- | ------------------------------------------------------------------------------ |
 | `LiveChat`    | A chat with the real assistant over a sample catalog, through `POST /api/demo` |
-| `Hero`        | The promise, beside a `LiveChat` with a sale already begun                     |
+| `Hero`        | The promise, beside a `LiveChat` and the owner's phone                         |
+| `OwnerPhone`  | The alert a new order sends, then the order it opens                           |
+| `ShopAlert`   | The same alert on the page, beside the other chats                             |
 | `OwnProduct`  | The visitor types a product and a `LiveChat` offers it as they type            |
 | `TryCatalog`  | A `LiveChat` with a catalog the visitor edits, for each type of shop           |
 | `ShopPoints`  | What matters in one trade, each with the bit of chat where it happens          |
@@ -107,7 +109,7 @@ product is their only decoration. They are built from a few parts in
 | `MissedSales` | What unanswered chats cost, from the shop's own numbers                        |
 | `ShopList`    | A photo of each type of shop that links to its page                            |
 | `Abilities`   | What the assistant does, each shown with a piece of the product                |
-| `PanelTour`   | Pictures of the dashboard, from `static/landing/`                              |
+| `PanelDemo`   | The dashboard's own parts over a sample shop, with the visitor's sale in them  |
 | `PlanPrices`  | The plans in one line. Names and prices come from `lib/marketing/plans`        |
 | `Closing`     | The last invitation, on ink                                                    |
 
@@ -119,8 +121,9 @@ The photos in `static/landing/photos/` are generated. They show products and a
 shop, and no page presents a person in them as a customer.
 
 Show the product instead of describing it, and never invent a customer, a count
-or a quote. When the dashboard changes, take its pictures again with a sample
-shop.
+or a quote. A page shows the dashboard with its real parts, such as `OrderTable`
+and `MessageThread`, never with a picture. Their data is in
+`lib/marketing/sample-shop`.
 
 ## Shared parts
 

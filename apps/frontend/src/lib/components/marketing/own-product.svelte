@@ -1,15 +1,17 @@
 <script lang="ts">
 import { Input } from "@risinghq/ui/svelte/field";
 import { NumberField } from "@risinghq/ui/svelte/number-field";
-import { DEMO_LIMITS, parseCents } from "@vendeya/types";
+import { DEMO_LIMITS, type DemoOrder, parseCents } from "@vendeya/types";
 import { centsInput, formatCents } from "#lib/utils/money.js";
 import LiveChat from "./live-chat.svelte";
+import ShopAlert from "./shop-alert.svelte";
 
 const SAMPLE = { name: "Torta de chocolate", priceCents: 65_00, stock: 4 };
 
 let name = $state(SAMPLE.name);
 let price = $state(centsInput(SAMPLE.priceCents));
 let stock = $state<number | null>(SAMPLE.stock);
+let order = $state.raw<DemoOrder | null>(null);
 let chat: LiveChat;
 
 const product = $derived({
@@ -50,11 +52,14 @@ const offer = $derived(
 
 	<LiveChat
 		bind:this={chat}
+		bind:order
 		shop="Tu tienda"
 		products={[product]}
 		opening={[{ from: "assistant", text: offer }]}
 		openers={["Quiero uno, con envío", "¿Me haces un descuento?"]}
 	/>
+
+	<ShopAlert {order} />
 </div>
 
 <style>
@@ -106,7 +111,13 @@ const offer = $derived(
 	@media (min-width: 56rem) {
 		.own {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
-			gap: var(--space-16);
+			align-content: center;
+			gap: var(--space-6) var(--space-16);
+
+			& > :global(.chat) {
+				grid-row: 1 / span 2;
+				grid-column: 2;
+			}
 		}
 	}
 </style>

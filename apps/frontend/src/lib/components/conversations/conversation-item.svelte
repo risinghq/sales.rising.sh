@@ -12,9 +12,10 @@ type Props = {
   conversation: Conversation & Partial<ConversationListItem>;
   isSelected?: boolean;
   href: string;
+  onclick?: (event: MouseEvent) => void;
 };
 
-let { conversation, isSelected = false, href }: Props = $props();
+let { conversation, isSelected = false, href, onclick }: Props = $props();
 
 const name = $derived(
   conversation.customer_name || formatPhone(conversation.phone_number),
@@ -23,7 +24,7 @@ const preview = $derived(previewOf(conversation));
 const isWaiting = $derived(waitsForPerson(conversation));
 </script>
 
-<a {href} aria-current={isSelected ? "page" : undefined}>
+<a {href} {onclick} aria-current={isSelected ? "page" : undefined}>
 	<span class="face" aria-hidden="true"><Avatar {name} /></span>
 	<span class="name">{name}</span>
 	<time datetime={new Date(conversation.last_activity_at).toISOString()}>{formatRecent(conversation.last_activity_at)}</time>
