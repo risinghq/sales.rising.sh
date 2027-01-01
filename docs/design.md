@@ -115,7 +115,8 @@ product is their only decoration. They are built from a few parts in
 
 The assistant is the strongest argument, so every page that sells lets the
 visitor buy from it. When the demo is busy, `LiveChat` answers the suggested
-questions from `sample-answer` and says so.
+questions from `sample-answer` and says so. An order ends with a test payment
+that moves no money, and the shop's side then shows it as paid.
 
 The photos in `static/landing/photos/` are generated. They show products and a
 shop, and no page presents a person in them as a customer.

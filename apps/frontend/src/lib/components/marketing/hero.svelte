@@ -1,8 +1,12 @@
 <script lang="ts">
 import { Actions, Heading, Lead } from "@risinghq/ui/svelte/section";
-import type { DemoMessage, DemoOrder } from "@vendeya/types";
+import type { DemoMessage } from "@vendeya/types";
 import { sampleAnswer } from "#lib/marketing/sample-answer.js";
-import { SAMPLE_OPENING, SAMPLE_SHOP } from "#lib/marketing/sample-shop.js";
+import {
+  type DemoSale,
+  SAMPLE_OPENING,
+  SAMPLE_SHOP,
+} from "#lib/marketing/sample-shop.js";
 import LiveChat from "./live-chat.svelte";
 import OwnerPhone from "./owner-phone.svelte";
 import StartLinks from "./start-links.svelte";
@@ -10,7 +14,7 @@ import StartLinks from "./start-links.svelte";
 type Props = {
   /** The visitor's chat and order, which the panel further down shows too. */
   chat: DemoMessage[] | null;
-  order: DemoOrder | null;
+  order: DemoSale | null;
 };
 
 let { chat = $bindable(), order = $bindable() }: Props = $props();

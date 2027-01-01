@@ -1,14 +1,18 @@
 <script lang="ts">
 import { Person } from "@risinghq/ui/svelte/avatar";
 import { Phone } from "@risinghq/ui/svelte/phone";
-import type { DemoOrder } from "@vendeya/types";
 import OrderStatus from "#lib/components/orders/order-status.svelte";
-import { BUYER, BUYER_ORDER, orderAlert } from "#lib/marketing/sample-shop.js";
+import {
+  BUYER,
+  BUYER_ORDER,
+  type DemoSale,
+  orderAlert,
+} from "#lib/marketing/sample-shop.js";
 import { orderLabel } from "#lib/utils/order-status.js";
 import OrderNotice from "./order-notice.svelte";
 import OrderReceipt from "./order-receipt.svelte";
 
-let { order }: { order: DemoOrder | null } = $props();
+let { order }: { order: DemoSale | null } = $props();
 
 /** Long enough to read the alert before the order opens over it. */
 const READING_MS = 2600;
@@ -16,8 +20,11 @@ const READING_MS = 2600;
 let isOpen = $state(false);
 let root: HTMLDivElement;
 
+/** Paying changes the order; only a new one rings. */
+const hasOrder = $derived(order !== null);
+
 $effect(() => {
-  if (!order) return;
+  if (!hasOrder) return;
 
   root.scrollIntoView({ block: "nearest", behavior: "smooth" });
   const opening = setTimeout(() => {

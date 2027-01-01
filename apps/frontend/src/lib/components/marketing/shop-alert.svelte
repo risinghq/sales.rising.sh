@@ -1,10 +1,14 @@
 <script lang="ts">
-import type { DemoOrder } from "@vendeya/types";
-import { BUYER, BUYER_ORDER, orderAlert } from "#lib/marketing/sample-shop.js";
+import {
+  BUYER,
+  BUYER_ORDER,
+  type DemoSale,
+  orderAlert,
+} from "#lib/marketing/sample-shop.js";
 import OrderNotice from "./order-notice.svelte";
 import OrderReceipt from "./order-receipt.svelte";
 
-let { order }: { order: DemoOrder | null } = $props();
+let { order }: { order: DemoSale | null } = $props();
 </script>
 
 <!-- The shop's side of a sale made in the chat beside it. -->
