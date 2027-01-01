@@ -66,14 +66,17 @@ export async function searchActiveProducts(
     brand: string | null;
     category: string;
     description: string | null;
+    has_photos: number;
     matched: number;
   }>`
     WITH t AS MATERIALIZED (
-      SELECT p.id, p.name, p.brand, p.category, p.description, ${searchedText()} AS text
+      SELECT p.id, p.name, p.brand, p.category, p.description, ${searchedText()} AS text,
+        EXISTS (SELECT 1 FROM product_images i
+          WHERE i.product_id = p.id AND i.tenant_id = p.tenant_id) AS has_photos
       FROM products p
       WHERE p.tenant_id = ${tenantId} AND p.status = 'active'
     )
-    SELECT id, name, brand, category, description, ${matched} AS matched
+    SELECT id, name, brand, category, description, has_photos, ${matched} AS matched
     FROM t ORDER BY matched DESC, name LIMIT ${limit}
   `.execute(db);
 

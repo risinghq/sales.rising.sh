@@ -67,7 +67,8 @@ const searchProducts: Tool = {
     "category, description or variants. Accents and plurals do not matter. " +
     "Pass null to list products. Returns at most " +
     `${SEARCH_LIMIT} products for sale, each with its lowest price before ` +
-    "promotions, the promotions it has and whether any unit is available.",
+    "promotions, the promotions it has, whether any unit is available and " +
+    "whether it has photos.",
   parameters: {
     type: "object",
     properties: { query: { type: ["string", "null"] } },
@@ -101,6 +102,7 @@ const searchProducts: Tool = {
           description: p.description?.slice(0, 300) ?? null,
           price_from: soles(Math.min(...variants.map((v) => v.price_cents))),
           available: variants.some((v) => v.available > 0),
+          has_photos: p.has_photos === 1,
           ...promotionsOf(promotions, p.id),
         },
       ];
