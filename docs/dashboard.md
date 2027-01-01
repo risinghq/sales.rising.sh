@@ -190,10 +190,16 @@ All of them are data in
 two asterisks is a label of the panel, written exactly as the panel writes it.
 
 To add a guide, add an entry to its group. The list, the menu, the next and
-previous links and the sitemap follow. A picture is a webp at twice its shown
-size in `static/ayuda/`, with its shown size in `lib/help/pictures.json`.
+previous links and the sitemap follow. A picture is a scene: the panel's own
+components with the sample records of
+[`lib/help/sample-records.ts`](../apps/frontend/src/lib/help/sample-records.ts),
+in a page or a window drawn around them. To add one, write it in
+`lib/components/help/scenes/` and name it in
+[`lib/help/scenes.ts`](../apps/frontend/src/lib/help/scenes.ts). A guide loads
+only its own scenes, and nothing in a scene can be pressed.
 
-When you rename a button or change a screen, update the guide that names it.
+A dialog keeps its fields in their own component, so the panel and the guide
+show the same form. When you rename a button, update the guide that names it.
 
 `/privacidad` says what the platform stores, for what, and who receives it.
 Change it in the same commit as a new service, cookie or kind of personal data.

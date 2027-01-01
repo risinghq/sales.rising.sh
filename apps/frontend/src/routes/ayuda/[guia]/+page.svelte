@@ -37,7 +37,7 @@ const guide = $derived(data.guide);
 				</section>
 			{/if}
 
-			<GuideSteps steps={guide.steps} />
+			<GuideSteps steps={guide.steps} scenes={data.scenes} />
 
 			{#if guide.doubts}<GuideDoubts doubts={guide.doubts} />{/if}
 
