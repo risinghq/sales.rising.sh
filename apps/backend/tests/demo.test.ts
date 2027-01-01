@@ -87,7 +87,11 @@ describe("an order", () => {
     model.calls({ name: "take_order", arguments: args });
 
   it("is priced by the shop, with its promotion and delivery", async () => {
-    orders({ items: [{ product: 1, units: 3 }], address: "Av. Larco 120" });
+    orders({
+      items: [{ product: 1, units: 3 }],
+      handover: "delivery",
+      address: "Av. Larco 120",
+    });
 
     const { reply, order } = await answer(SHOP);
 
@@ -101,6 +105,29 @@ describe("an order", () => {
     expect(reply).toContain("*Total: S/ 189.80*");
   });
 
+  it("charges no delivery for a pickup, whatever address comes with it", async () => {
+    orders({
+      items: [{ product: 1, units: 1 }],
+      handover: "pickup",
+      address: "pickup",
+    });
+
+    expect((await answer(SHOP)).order).toMatchObject({
+      address: null,
+      delivery_cents: 0,
+      total_cents: 8990,
+    });
+  });
+
+  it("waits for the address of a delivery", async () => {
+    orders({ items: [{ product: 1, units: 1 }], handover: "delivery" });
+
+    expect(await answer(SHOP)).toEqual({
+      reply: "¿A qué dirección te lo envío?",
+      order: null,
+    });
+  });
+
   it.each([
     ["more units than there are", { product: 1, units: 4 }, "solo me quedan 3"],
     [
@@ -110,7 +137,7 @@ describe("an order", () => {
     ],
     ["a product it does not sell", { product: 9, units: 1 }, "¿Qué producto"],
   ])("is not taken for %s", async (_, item, says) => {
-    orders({ items: [item], address: "" });
+    orders({ items: [item], handover: "pickup" });
 
     const { reply, order } = await answer(SHOP);
 
