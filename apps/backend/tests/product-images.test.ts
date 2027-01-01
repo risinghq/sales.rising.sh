@@ -16,6 +16,7 @@ import {
   MAX_PRODUCT_IMAGES,
   ProductImageService,
 } from "../src/domains/catalog/images.ts";
+import { searchActiveProducts } from "../src/domains/catalog/search.ts";
 import { VariantService } from "../src/domains/catalog/variants.ts";
 import { requireAuth } from "../src/middleware/auth.ts";
 import { errorHandler } from "../src/middleware/error.ts";
@@ -134,6 +135,18 @@ describe("a product's photos", () => {
     await addImage(tenantId, product.id);
 
     expect((await products())[0]?.cover_url).toBe(first.url);
+  });
+
+  it("tell the assistant's search that the product has them", async () => {
+    const found = async () => {
+      const { products } = await searchActiveProducts(tenantId, "polo", 5);
+      return products.map((item) => item.has_photos);
+    };
+    expect(await found()).toEqual([0]);
+
+    await addImage(tenantId, product.id);
+
+    expect(await found()).toEqual([1]);
   });
 
   it("take a new cover when reordered", async () => {

@@ -59,6 +59,7 @@ const shops = $derived(SHOP_TYPES.filter(({ slug }) => slug !== except));
 
 	strong {
 		font-size: var(--text-xl);
+		hyphens: auto;
 		font-weight: 500;
 		letter-spacing: -0.02em;
 	}

@@ -142,6 +142,7 @@ describe("the assistant's tools", () => {
             name: "Polo algodón",
             price_from: "S/ 49.90",
             available: true,
+            has_photos: false,
           }),
         ],
       });

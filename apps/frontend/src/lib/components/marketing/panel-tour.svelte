@@ -77,6 +77,13 @@ const views = [
 		height: auto;
 	}
 
+	/* A narrow frame starts after the panel's menu, where the content is. */
+	@media (max-width: 45rem) {
+		img {
+			margin-inline-start: -13.5rem;
+		}
+	}
+
 	@media (min-width: 60rem) {
 		figure {
 			grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
