@@ -312,6 +312,13 @@ businesses share the daily allowance in `AI_DAILY_NEURONS`, which is the 10,000
 that Cloudflare gives free. Once the day's total reaches it, the assistant
 pauses for everyone until 00:00 UTC.
 
+The chat on the public pages (`POST /api/demo`) spends the same allowance with
+no business behind it. Each request brings its sample catalog and the whole
+chat, so it stores nothing but the day's count in `demo_usage`. It stops after
+300 answers a day
+([`domains/demo/usage.ts`](../apps/backend/src/domains/demo/usage.ts)), which
+leaves most of the allowance to the businesses.
+
 A paused assistant hands the conversation to a person, with the reason
 `ai_replies_used_up` or `ai_paused_today`. The panel's home page warns from 80%
 of the month's replies.

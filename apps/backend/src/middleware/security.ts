@@ -11,18 +11,22 @@ export async function securityHeaders(c: Context, next: Next) {
 }
 
 /**
- * Login attempts per client address, counted by the LOGIN_LIMITER binding so
- * every isolate shares the count. Cloudflare sets `cf-connecting-ip` on every
- * request that reaches the edge. A request without it, such as one in a test,
- * is counted under one shared key.
+ * Requests per client address, counted by a rate-limit binding so every isolate
+ * shares the count. Cloudflare sets `cf-connecting-ip` on every request that
+ * reaches the edge. A request without it, such as one in a test, is counted
+ * under one shared key.
  */
-export async function loginRateLimiter(c: Context, next: Next) {
-  const client = c.req.header("cf-connecting-ip") || "unknown";
-  const { success } = await env.LOGIN_LIMITER.limit({ key: `login:${client}` });
+const limitedBy = (name: string, limiter: () => RateLimit) =>
+  async function rateLimiter(c: Context, next: Next) {
+    const client = c.req.header("cf-connecting-ip") || "unknown";
+    const { success } = await limiter().limit({ key: `${name}:${client}` });
 
-  if (!success) {
-    return c.json({ error: "Rate limit exceeded" }, 429);
-  }
+    if (!success) {
+      return c.json({ error: "Rate limit exceeded", code: "too_many" }, 429);
+    }
 
-  await next();
-}
+    await next();
+  };
+
+export const loginRateLimiter = limitedBy("login", () => env.LOGIN_LIMITER);
+export const demoRateLimiter = limitedBy("demo", () => env.DEMO_LIMITER);

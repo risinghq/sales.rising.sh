@@ -40,6 +40,11 @@
       "namespace_id": "1001",
       "simple": { "limit": 10, "period": 60 },
     },
+    {
+      "name": "DEMO_LIMITER",
+      "namespace_id": "1002",
+      "simple": { "limit": 12, "period": 60 },
+    },
   ],
   "durable_objects": {
     "bindings": [{ "name": "CONVERSATIONS", "class_name": "ConversationObject" }],

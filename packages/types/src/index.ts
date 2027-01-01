@@ -369,6 +369,7 @@ export type {
   IncomingMessage,
 } from "./whatsapp.ts";
 
+export * from "./demo.ts";
 export * from "./events.ts";
 export * from "./handover.ts";
 export * from "./campaigns.ts";

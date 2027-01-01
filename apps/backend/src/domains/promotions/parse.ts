@@ -8,9 +8,9 @@ const MAX_UNITS = 1000;
 export type PromotionFields = PromotionRule &
   Omit<Promotion, keyof PromotionRule | "id" | "created_at">;
 
-class RefusedField extends Error {}
+export class RefusedField extends Error {}
 
-function whole(
+export function whole(
   body: Record<string, unknown>,
   field: string,
   least: number,
@@ -30,7 +30,7 @@ function whole(
   return value;
 }
 
-function parseRule(body: Record<string, unknown>): PromotionRule {
+export function parseRule(body: Record<string, unknown>): PromotionRule {
   switch (body.kind) {
     case "percent":
       return {

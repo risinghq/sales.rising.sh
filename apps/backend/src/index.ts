@@ -16,6 +16,7 @@ import campaigns from "./routes/campaigns.ts";
 import catalog from "./routes/catalog.ts";
 import conversations from "./routes/conversations.ts";
 import customers from "./routes/customers.ts";
+import demo from "./routes/demo.ts";
 import { deliveryZones, paymentMethods } from "./routes/order-settings.ts";
 import { promotions } from "./routes/promotions.ts";
 import health from "./routes/health.ts";
@@ -71,6 +72,7 @@ app.route("/api/webhook/instagram", instagramWebhook);
 app.route("/api/webhook", webhook);
 app.route("/api/auth", auth);
 app.route("/api/pay", pay);
+app.route("/api/demo", demo);
 
 app.use("/api/*", requireAuth);
 app.route("/api/tenants", tenants);
