@@ -99,8 +99,8 @@ product is their only decoration. They are built from a few parts in
 | Part          | Use                                                                            |
 | ------------- | ------------------------------------------------------------------------------ |
 | `LiveChat`    | A chat with the real assistant over a sample catalog, through `POST /api/demo` |
-| `Hero`        | The promise, beside a `LiveChat`                                               |
-| `OwnProduct`  | The visitor types a product and a `LiveChat` sells it                          |
+| `Hero`        | The promise, beside a `LiveChat` with a sale already begun                     |
+| `OwnProduct`  | The visitor types a product and a `LiveChat` offers it as they type            |
 | `TryCatalog`  | A `LiveChat` with a catalog the visitor edits, for each type of shop           |
 | `NightSale`   | One sale told from the first message to the parcel                             |
 | `MissedSales` | What unanswered chats cost, from the shop's own numbers                        |

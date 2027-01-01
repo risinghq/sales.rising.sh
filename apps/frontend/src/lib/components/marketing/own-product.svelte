@@ -10,6 +10,7 @@ const SAMPLE = { name: "Torta de chocolate", priceCents: 65_00, stock: 4 };
 let name = $state(SAMPLE.name);
 let price = $state(centsInput(SAMPLE.priceCents));
 let stock = $state<number | null>(SAMPLE.stock);
+let chat: LiveChat;
 
 const product = $derived({
   name: name.trim() || SAMPLE.name,
@@ -19,6 +20,11 @@ const product = $derived({
 const inSentence = $derived(
   product.name.charAt(0).toLowerCase() + product.name.slice(1),
 );
+const offer = $derived(
+  product.stock > 0
+    ? `Hola, te atiende Tu tienda. Tengo ${inSentence} a S/\u00a0${formatCents(product.price_cents)}. ¿Te tomo el pedido?`
+    : `Hola, te atiende Tu tienda. Por ahora no me queda ${inSentence}. ¿Buscas algo más?`,
+);
 </script>
 
 <!-- The visitor's own product, sold in front of them. -->
@@ -26,7 +32,7 @@ const inSentence = $derived(
 	<form onsubmit={(event) => event.preventDefault()}>
 		<label class="name">
 			¿Qué vendes?
-			<Input bind:value={name} maxlength={DEMO_LIMITS.nameLength} autocomplete="off" />
+			<Input bind:value={name} oninput={() => chat.restart()} maxlength={DEMO_LIMITS.nameLength} autocomplete="off" />
 		</label>
 		<label>
 			Precio en soles
@@ -42,18 +48,13 @@ const inSentence = $derived(
 		</p>
 	</form>
 
-	{#key product.name}
-		<LiveChat
-			shop="Tu tienda"
-			products={[product]}
-			greeting="Hola, gracias por escribir a Tu tienda. ¿Qué estás buscando?"
-			openers={[`¿Tienes ${inSentence}?`, "¿Me haces un descuento?"]}
-			fallback={() =>
-				product.stock > 0
-					? `Sí, tengo ${inSentence} a S/\u00a0${formatCents(product.price_cents)}. ¿Te tomo el pedido?`
-					: `Por ahora no me queda ${inSentence}.`}
-		/>
-	{/key}
+	<LiveChat
+		bind:this={chat}
+		shop="Tu tienda"
+		products={[product]}
+		opening={[{ from: "assistant", text: offer }]}
+		openers={["Quiero uno, con envío", "¿Me haces un descuento?"]}
+	/>
 </div>
 
 <style>
