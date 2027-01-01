@@ -2,6 +2,7 @@
 import { Button } from "@risinghq/ui/svelte/button";
 import { goto } from "$app/navigation";
 import CatalogImport from "#lib/components/catalog/catalog-import.svelte";
+import CatalogTabs from "#lib/components/catalog/catalog-tabs.svelte";
 import ProductDialog from "#lib/components/catalog/product-dialog.svelte";
 import ProductTable from "#lib/components/catalog/product-table.svelte";
 import ShopifyConnection from "#lib/components/catalog/shopify-connection.svelte";
@@ -27,12 +28,18 @@ const kind = $derived(businessKindProfile(auth.openTenant?.business_kind));
 		{/if}
 	{/snippet}
 
-	<ProductTable products={data.products} />
+	<ProductTable
+		products={data.products}
+		{views}
+		rowHref={(product) => businessPath(`/catalog/inventory/${product.id}`)}
+	/>
 
 	{#if auth.canEditCatalog}
 		<div class="shopify"><ShopifyConnection /></div>
 	{/if}
 </Page>
+
+{#snippet views()}<CatalogTabs />{/snippet}
 
 {#if auth.canEditCatalog}
 	<CatalogImport bind:open={isImporting} />

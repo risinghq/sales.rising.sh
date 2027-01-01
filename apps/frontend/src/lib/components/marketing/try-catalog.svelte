@@ -2,7 +2,12 @@
 import { Checkbox } from "@risinghq/ui/svelte/checkbox";
 import { Input } from "@risinghq/ui/svelte/field";
 import { NumberField } from "@risinghq/ui/svelte/number-field";
-import { type DemoMessage, describeRule, parseCents } from "@vendeya/types";
+import {
+  type DemoMessage,
+  type DemoOrder,
+  describeRule,
+  parseCents,
+} from "@vendeya/types";
 import { untrack } from "svelte";
 import {
   type SampleQuestion,
@@ -11,10 +16,12 @@ import {
 import type { ShopType } from "#lib/marketing/shop-types.js";
 import { centsInput } from "#lib/utils/money.js";
 import LiveChat from "./live-chat.svelte";
+import ShopAlert from "./shop-alert.svelte";
 
 let { shop }: { shop: ShopType } = $props();
 
 let hasPromotion = $state(true);
+let order = $state.raw<DemoOrder | null>(null);
 let edits = $state(
   untrack(() =>
     shop.rows.map(({ priceCents, stock }) => ({
@@ -67,6 +74,7 @@ function fixedAnswer(text: string) {
 <!-- The visitor buys as a customer and edits the catalog as the shop. -->
 <figure data-bare>
 	<LiveChat
+		bind:order
 		shop={shop.shopName}
 		{products}
 		{promotion}
@@ -75,6 +83,8 @@ function fixedAnswer(text: string) {
 		openers={shop.questions.map(({ text }) => text)}
 		fallback={fixedAnswer}
 	/>
+
+	<ShopAlert {order} />
 
 	<section aria-label="Catálogo de {shop.shopName}">
 		<p class="hint"><strong>Este es su catálogo.</strong> Cambia un precio o el stock y mira la respuesta.</p>
