@@ -66,6 +66,17 @@ const shops = $derived(SHOP_TYPES.filter(({ slug }) => slug !== except));
 		color: var(--fg-muted);
 	}
 
+	/* A last picture alone in its row fills it. */
+	@media (max-width: 30rem) {
+		li:last-child:nth-child(odd) {
+			grid-column: 1 / -1;
+
+			& img {
+				aspect-ratio: 1;
+			}
+		}
+	}
+
 	@media (min-width: 64rem) {
 		ul {
 			grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));

@@ -1,5 +1,4 @@
 <script lang="ts">
-import { Features } from "@risinghq/ui/svelte/blocks";
 import {
   Actions,
   Copy,
@@ -9,8 +8,11 @@ import {
   Section,
 } from "@risinghq/ui/svelte/section";
 import Closing from "#lib/components/marketing/closing.svelte";
+import HelpStarting from "#lib/components/marketing/help-starting.svelte";
+import MissedSales from "#lib/components/marketing/missed-sales.svelte";
 import PageHead from "#lib/components/marketing/page-head.svelte";
 import ShopList from "#lib/components/marketing/shop-list.svelte";
+import ShopPoints from "#lib/components/marketing/shop-points.svelte";
 import Site from "#lib/components/marketing/site.svelte";
 import StartLinks from "#lib/components/marketing/start-links.svelte";
 import TryCatalog from "#lib/components/marketing/try-catalog.svelte";
@@ -36,7 +38,12 @@ const shop = $derived(data.shop);
 		</Pair>
 	</Section>
 
-	<Features title="Lo que resuelve en tu tienda" items={shop.points} />
+	<Section>
+		<Copy style="margin-block-end: var(--space-10)">
+			<Heading level={2}>Lo que resuelve en tu tienda</Heading>
+		</Copy>
+		<ShopPoints points={shop.points} />
+	</Section>
 
 	<Section>
 		<Copy>
@@ -48,6 +55,10 @@ const shop = $derived(data.shop);
 			</ul>
 		</Copy>
 	</Section>
+
+	{#key shop.slug}<MissedSales ticketSoles={shop.ticketSoles} />{/key}
+
+	<HelpStarting />
 
 	<Section>
 		<Copy style="margin-block-end: var(--space-10)">

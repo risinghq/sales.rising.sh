@@ -2,9 +2,12 @@
 import { Checkbox } from "@risinghq/ui/svelte/checkbox";
 import { Input } from "@risinghq/ui/svelte/field";
 import { NumberField } from "@risinghq/ui/svelte/number-field";
-import { describeRule, parseCents } from "@vendeya/types";
+import { type DemoMessage, describeRule, parseCents } from "@vendeya/types";
 import { untrack } from "svelte";
-import { sampleAnswer } from "#lib/marketing/sample-answer.js";
+import {
+  type SampleQuestion,
+  sampleAnswer,
+} from "#lib/marketing/sample-answer.js";
 import type { ShopType } from "#lib/marketing/shop-types.js";
 import { centsInput } from "#lib/utils/money.js";
 import LiveChat from "./live-chat.svelte";
@@ -46,11 +49,18 @@ const promotion = $derived(
   hasPromotion ? { rule: shop.promotion.rule, product: promotedIndex } : null,
 );
 
+const answer = (question: SampleQuestion) =>
+  sampleAnswer(question, rows, hasPromotion ? shop.promotion : null).text;
+
+/** The first question, answered from the catalog as it is being edited. */
+const opening: DemoMessage[] = $derived([
+  { from: "customer", text: shop.questions[0]!.text },
+  { from: "assistant", text: answer(shop.questions[0]!) },
+]);
+
 function fixedAnswer(text: string) {
   const question = shop.questions.find((known) => known.text === text);
-  if (!question) return null;
-  return sampleAnswer(question, rows, hasPromotion ? shop.promotion : null)
-    .text;
+  return question ? answer(question) : null;
 }
 </script>
 
@@ -60,19 +70,14 @@ function fixedAnswer(text: string) {
 		shop={shop.shopName}
 		{products}
 		{promotion}
-		opening={[
-			{
-				from: "assistant",
-				text: `Hola, gracias por escribir a ${shop.shopName}. ¿Qué estás buscando?`,
-			},
-		]}
+		{opening}
 		photo="/landing/photos/{shop.slug}.webp"
 		openers={shop.questions.map(({ text }) => text)}
 		fallback={fixedAnswer}
 	/>
 
 	<section aria-label="Catálogo de {shop.shopName}">
-		<p class="hint"><strong>Este es su catálogo.</strong> Cambia un precio o el stock y vuelve a preguntar.</p>
+		<p class="hint"><strong>Este es su catálogo.</strong> Cambia un precio o el stock y mira la respuesta.</p>
 		<ul>
 			{#each shop.rows as row, i (row.id)}
 				<li>

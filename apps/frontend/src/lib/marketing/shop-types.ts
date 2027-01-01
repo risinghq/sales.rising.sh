@@ -1,8 +1,17 @@
+import type { DemoMessage } from "@vendeya/types";
 import type {
   SamplePromotion,
   SampleQuestion,
   SampleRow,
 } from "./sample-answer.js";
+
+/** Something that matters in a trade and the product does today. */
+export type ShopPoint = {
+  title: string;
+  text: string;
+  /** The bit of chat where it happens. */
+  chat: (DemoMessage & { photo?: string })[];
+};
 
 /** A public page for one kind of shop, with the catalog its example uses. */
 export type ShopType = {
@@ -15,8 +24,9 @@ export type ShopType = {
   rows: SampleRow[];
   promotion: SamplePromotion;
   questions: SampleQuestion[];
-  /** What matters in this trade and the product does today. */
-  points: { title: string; text: string }[];
+  points: ShopPoint[];
+  /** A modest guess at what a customer spends, where the calculator starts. */
+  ticketSoles: number;
   /** What it does not do, so nobody finds out after paying. */
   limits: string[];
 };
@@ -28,6 +38,7 @@ export const SHOP_TYPES: ShopType[] = [
     title: "Vende ropa por WhatsApp sin revisar tallas a mano",
     lead: "Te preguntan “¿hay en M?” todo el día. El asistente mira tu catálogo, responde por talla y color, y toma el pedido.",
     shopName: "Tienda Aurora",
+    ticketSoles: 90,
     rows: [
       {
         id: "polo-m",
@@ -76,14 +87,39 @@ export const SHOP_TYPES: ShopType[] = [
       {
         title: "Cada talla y color, con su stock",
         text: "Un polo en cuatro tallas y tres colores son doce variantes. VendeYa las arma por ti, y cada una lleva su precio, su stock y sus fotos.",
+        chat: [
+          { from: "customer", text: "¿El polo rojo lo tienes en L?" },
+          {
+            from: "assistant",
+            text: "Sí, en L me quedan 5, a S/ 89.90. ¿Te separo uno?",
+          },
+        ],
       },
       {
         title: "Te mandan una foto y la reconoce",
         text: "El cliente envía una captura y pregunta si la tienes. El asistente busca algo igual en tu catálogo y avisa cuando no está seguro.",
+        chat: [
+          {
+            from: "customer",
+            text: "¿Tienen este?",
+            photo: "/landing/photos/ropa.webp",
+          },
+          {
+            from: "assistant",
+            text: "Se parece a nuestro polo piqué rojo, a S/ 89.90. ¿Es el que buscas?",
+          },
+        ],
       },
       {
         title: "Sabes qué talla te falta",
         text: "Cuando piden algo agotado, queda en una lista con el chat del cliente. Así sabes qué reponer y a quién escribirle.",
+        chat: [
+          { from: "customer", text: "¿Y la casaca en S?" },
+          {
+            from: "assistant",
+            text: "En S se me agotó. En M me queda una, a S/ 189.90. ¿Te sirve?",
+          },
+        ],
       },
     ],
     limits: [
@@ -97,6 +133,7 @@ export const SHOP_TYPES: ShopType[] = [
     title: "Vende perfumes y maquillaje sin repetir precios todo el día",
     lead: "Cada tamaño y cada tono tiene su precio. El asistente responde con el correcto, ofrece tus promociones y toma el pedido.",
     shopName: "Lila Belleza",
+    ticketSoles: 120,
     rows: [
       {
         id: "perfume-50",
@@ -145,14 +182,35 @@ export const SHOP_TYPES: ShopType[] = [
       {
         title: "Tamaños y tonos sin confusión",
         text: "Los 50 ml y los 100 ml son variantes del mismo perfume, cada una con su precio y su stock. Los tonos de un labial, igual.",
+        chat: [
+          { from: "customer", text: "¿Cuánto el Jazmín grande?" },
+          {
+            from: "assistant",
+            text: "El de 100 ml está a S/ 179.00. También lo tengo de 50 ml, a S/ 119.00.",
+          },
+        ],
       },
       {
         title: "Tus promociones, bien calculadas",
         text: "Crea un 3x2, un pack o un porcentaje con sus fechas. El asistente lo ofrece, el pedido lo descuenta y nadie inventa otro descuento.",
+        chat: [
+          { from: "customer", text: "Quiero 3 labiales Terracota" },
+          {
+            from: "assistant",
+            text: "Con el 3x2 pagas dos: S/ 70.00. ¿Te los envío?",
+          },
+        ],
       },
       {
         title: "Vuelve a escribir a quien dejó de comprar",
         text: "Desde el plan Crece, un recordatorio sale solo cuando un cliente lleva días sin comprar ni escribirte. Tú eliges cuántos.",
+        chat: [
+          {
+            from: "assistant",
+            text: "Hola, Lucía. ¿Ya se te acaba tu perfume Jazmín? Te separo otro.",
+          },
+          { from: "customer", text: "Sí, el de 50 ml porfa" },
+        ],
       },
     ],
     limits: [
@@ -166,6 +224,7 @@ export const SHOP_TYPES: ShopType[] = [
     title: "Vende alimento y accesorios para mascotas por WhatsApp",
     lead: "Te piden “el de 15 kilos, el de siempre”. El asistente responde con el precio y el stock de cada presentación, y suma el envío de su zona.",
     shopName: "Huellitas",
+    ticketSoles: 190,
     rows: [
       {
         id: "perro-3",
@@ -214,14 +273,35 @@ export const SHOP_TYPES: ShopType[] = [
       {
         title: "Cada presentación, con su precio",
         text: "La bolsa de 3 kg y la de 15 kg son variantes del mismo producto. El asistente no las confunde ni ofrece una que se acabó.",
+        chat: [
+          { from: "customer", text: "El de 15 kilos, el de siempre" },
+          {
+            from: "assistant",
+            text: "Tengo el de perro adulto de 15 kg, a S/ 189.00. ¿Te mando uno?",
+          },
+        ],
       },
       {
         title: "El envío según el distrito",
         text: "Defines tus zonas y cuánto cobras en cada una. El asistente suma el envío al total antes de que el cliente confirme.",
+        chat: [
+          { from: "customer", text: "Estoy en Surco, ¿cuánto sale?" },
+          {
+            from: "assistant",
+            text: "El envío a Surco cuesta S/ 10.00. Con la bolsa son S/ 199.00. ¿Lo confirmo?",
+          },
+        ],
       },
       {
         title: "Recuérdales que ya les toca",
         text: "Desde el plan Crece, puedes escribir a los clientes que llevan un mes sin comprar ni escribirte, con un mensaje aprobado por Meta.",
+        chat: [
+          {
+            from: "assistant",
+            text: "Hola, Marco. ¿Ya toca otra bolsa de 15 kg para tu perro?",
+          },
+          { from: "customer", text: "Justo se acabó, mándame una" },
+        ],
       },
     ],
     limits: [
@@ -235,6 +315,7 @@ export const SHOP_TYPES: ShopType[] = [
     title: "Vende celulares y televisores sin cotizar a mano",
     lead: "Modelo, capacidad y color cambian el precio. El asistente da el correcto, dice si hay stock y envía el link de pago.",
     shopName: "Punto Digital",
+    ticketSoles: 250,
     rows: [
       {
         id: "cel-128",
@@ -264,13 +345,13 @@ export const SHOP_TYPES: ShopType[] = [
     },
     questions: [
       {
-        text: "¿Precio del televisor de 55?",
-        wants: { rowId: "tv", units: 1 },
-        insteadId: "cel-128",
+        text: "¿Precio del celular de 128?",
+        wants: { rowId: "cel-128", units: 1 },
+        insteadId: "cel-256",
       },
       {
-        text: "Necesito 2 celulares de 256 GB",
-        wants: { rowId: "cel-256", units: 2 },
+        text: "¿Y el televisor de 55?",
+        wants: { rowId: "tv", units: 1 },
         insteadId: "cel-128",
       },
       {
@@ -283,14 +364,35 @@ export const SHOP_TYPES: ShopType[] = [
       {
         title: "Encuentra el modelo aunque lo escriban mal",
         text: "Busca por nombre, marca, modelo y capacidad, sin fijarse en tildes ni plurales. Si hay varios parecidos, pregunta cuál.",
+        chat: [
+          { from: "customer", text: "presio del selular nova" },
+          {
+            from: "assistant",
+            text: "El Nova 5 de 128 GB está a S/ 899.00 y el de 256 GB, a S/ 1,099.00. ¿Cuál prefieres?",
+          },
+        ],
       },
       {
         title: "Stock por almacén",
         text: "Lleva lo que hay en cada local o depósito y elige de cuál vende el asistente. Cada pedido separa sus unidades.",
+        chat: [
+          { from: "customer", text: "¿Tienen el televisor de 55?" },
+          {
+            from: "assistant",
+            text: "Sí, me quedan 3, a S/ 1,599.00. ¿Te separo uno?",
+          },
+        ],
       },
       {
         title: "Crédito Cálidda en el mismo chat",
         text: "Si ya vendes con Cálidda, el asistente pide el DNI y le dice al cliente si califica y cuál es su línea.",
+        chat: [
+          { from: "customer", text: "¿Puedo pagarlo con Cálidda?" },
+          {
+            from: "assistant",
+            text: "Sí. Mándame tu DNI y veo si calificas y cuál es tu línea.",
+          },
+        ],
       },
     ],
     limits: [

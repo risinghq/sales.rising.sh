@@ -102,6 +102,7 @@ product is their only decoration. They are built from a few parts in
 | `Hero`        | The promise, beside a `LiveChat` with a sale already begun                     |
 | `OwnProduct`  | The visitor types a product and a `LiveChat` offers it as they type            |
 | `TryCatalog`  | A `LiveChat` with a catalog the visitor edits, for each type of shop           |
+| `ShopPoints`  | What matters in one trade, each with the bit of chat where it happens          |
 | `NightSale`   | One sale told from the first message to the parcel                             |
 | `MissedSales` | What unanswered chats cost, from the shop's own numbers                        |
 | `ShopList`    | A photo of each type of shop that links to its page                            |
