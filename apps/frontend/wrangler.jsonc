@@ -5,7 +5,11 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": false,
   "preview_urls": false,
-  "observability": { "enabled": true },
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "issues": { "enabled": true },
+  },
   // The backend's routes on this host, /api/* and /media/*, take precedence
   // over the custom domain, so those paths never reach this Worker in
   // production.
