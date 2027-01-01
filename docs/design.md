@@ -85,6 +85,7 @@ table becomes a list of two-line rows when its container is narrow.
 
 Sign-up, login, invitations and payment links use
 [`Entrance`](../apps/frontend/src/lib/components/shared/entrance.svelte).
+Sign-up fills its `aside` with what happens once the account exists.
 
 ## The public pages
 
