@@ -1,14 +1,22 @@
 <script lang="ts">
+import { untrack } from "svelte";
 import { missedSales, REPLIES_PER_CHAT } from "#lib/marketing/missed-sales.js";
+
+type Props = {
+  /** Where the amount a customer spends starts. */
+  ticketSoles?: number;
+};
+
+let { ticketSoles = 80 }: Props = $props();
 
 const shop = $state({
   chatsPerDay: 20,
   unansweredOfTen: 3,
   buyersOfTen: 2,
-  ticketSoles: 80,
+  ticketSoles: untrack(() => ticketSoles),
 });
 
-const fields = [
+const fields = $derived([
   {
     key: "chatsPerDay",
     label: "Chats que recibes al día",
@@ -34,10 +42,10 @@ const fields = [
     key: "ticketSoles",
     label: "Lo que gasta un cliente, en soles",
     min: 10,
-    max: 500,
+    max: ticketSoles * 8,
     step: 10,
   },
-] as const;
+] as const);
 
 const whole = new Intl.NumberFormat("es-PE", { useGrouping: "always" });
 const missed = $derived(missedSales(shop));

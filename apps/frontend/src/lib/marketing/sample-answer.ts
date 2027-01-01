@@ -10,7 +10,7 @@ import { formatCents } from "#lib/utils/money.js";
 export type SampleRow = {
   id: string;
   productId: string;
-  /** The product and its variant, as they read inside a sentence. */
+  /** The product and its variant. */
   name: string;
   priceCents: number;
   stock: number;
@@ -34,6 +34,10 @@ export type SampleAnswer = {
 
 const MISSED = "Lo anotó en “Te lo piden y no lo tienes”";
 
+/** A row opens its name with a capital, which a sentence does not want. */
+const inSentence = ({ name }: SampleRow) =>
+  name.charAt(0).toLowerCase() + name.slice(1);
+
 const soles = (cents: number) => `S/\u00a0${formatCents(cents)}`;
 
 function asPromotion({ rule, productId }: SamplePromotion): Promotion {
@@ -52,7 +56,7 @@ function asPromotion({ rule, productId }: SamplePromotion): Promotion {
 function refuse(opening: string, instead: SampleRow | undefined): SampleAnswer {
   const offer =
     instead && instead.stock > 0
-      ? ` Sí tengo ${instead.name} a ${soles(instead.priceCents)}. ¿Te sirve?`
+      ? ` Sí tengo ${inSentence(instead)} a ${soles(instead.priceCents)}. ¿Te sirve?`
       : " ¿Buscas algo más?";
   return { text: opening + offer, effect: MISSED };
 }
@@ -74,8 +78,8 @@ function sell(
   const total = row.priceCents * units - discount!.cents;
   const opening =
     units === 1
-      ? `Sí, tengo ${row.name}. Cuesta ${soles(total)}`
-      : `Sí, tengo ${units} de ${row.name}. Son ${soles(total)}`;
+      ? `Sí, tengo ${inSentence(row)}. Cuesta ${soles(total)}`
+      : `Sí, tengo ${units} de ${inSentence(row)}. Son ${soles(total)}`;
 
   if (discount!.promotion)
     return {
@@ -107,10 +111,10 @@ export function sampleAnswer(
 
   const row = rows.find(({ id }) => id === wants.rowId)!;
   if (row.stock === 0)
-    return refuse(`Por ahora no me queda ${row.name}.`, instead);
+    return refuse(`Por ahora no me queda ${inSentence(row)}.`, instead);
   if (row.stock < wants.units)
     return {
-      text: `De ${row.name} solo me ${row.stock === 1 ? "queda 1" : `quedan ${row.stock}`}, a ${soles(row.priceCents)} por unidad. ¿Te sirve?`,
+      text: `De ${inSentence(row)} solo me ${row.stock === 1 ? "queda 1" : `quedan ${row.stock}`}, a ${soles(row.priceCents)} por unidad. ¿Te sirve?`,
       effect: "No ofreció más unidades de las que tienes",
     };
   return sell(row, wants.units, promotion);

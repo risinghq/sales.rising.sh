@@ -41,8 +41,8 @@ describe("the sample answer", () => {
   test("offers the other variant and records the miss at zero stock", () => {
     const { text, effect } = ask(1, { stock: 0 });
 
-    expect(text).toContain("no me queda Polo rojo");
-    expect(text).toContain("Polo azul");
+    expect(text).toContain("no me queda polo rojo");
+    expect(text).toContain("polo azul");
     expect(effect).toContain("Te lo piden");
   });
 });
