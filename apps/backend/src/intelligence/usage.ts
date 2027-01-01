@@ -13,7 +13,7 @@ import { db, withoutTenantScope } from "../db/index.ts";
 export type AnswerKind = "replies" | "trials";
 
 /** The UTC day, which is when Cloudflare renews its free allowance. */
-const today = () => new Date().toISOString().slice(0, 10);
+export const today = () => new Date().toISOString().slice(0, 10);
 
 function nextMonth(day: string): string {
   const [year, month] = day.split("-").map(Number) as [number, number];
@@ -67,16 +67,22 @@ async function planOf(tenantId: string): Promise<Plan> {
   return row.plan;
 }
 
-/** Every business shares one daily allowance, so all of them count. */
-async function dailyAllowanceIsSpent(): Promise<boolean> {
-  const { neurons } = await withoutTenantScope(
-    "the platform's model allowance is shared by every business",
-  )
-    .selectFrom("ai_usage")
-    .select(sql<number>`coalesce(sum(neurons), 0)`.as("neurons"))
-    .where("day", "=", today())
-    .executeTakeFirstOrThrow();
-  return neurons >= Number(env.AI_DAILY_NEURONS);
+/** The businesses and the public demo share one daily allowance. */
+export async function modelAllowanceIsSpent(): Promise<boolean> {
+  const usedIn = (table: "ai_usage" | "demo_usage") =>
+    withoutTenantScope(
+      "the platform's model allowance is shared by every business",
+    )
+      .selectFrom(table)
+      .select(sql<number>`coalesce(sum(neurons), 0)`.as("neurons"))
+      .where("day", "=", today())
+      .executeTakeFirstOrThrow();
+
+  const [businesses, demo] = await Promise.all([
+    usedIn("ai_usage"),
+    usedIn("demo_usage"),
+  ]);
+  return businesses.neurons + demo.neurons >= Number(env.AI_DAILY_NEURONS);
 }
 
 /** Why the assistant may not give this kind of answer now, or null. */
@@ -87,7 +93,7 @@ export async function assistantPause(
   const [plan, used, spent] = await Promise.all([
     planOf(tenantId),
     answersThisMonth(tenantId),
-    dailyAllowanceIsSpent(),
+    modelAllowanceIsSpent(),
   ]);
 
   const limit = kind === "replies" ? MONTHLY_REPLIES[plan] : MONTHLY_TRIALS;

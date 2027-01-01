@@ -58,6 +58,7 @@ The backend's bindings:
 | `FILES`         | R2             | Catalog images, and private files served after a scope check.       |
 | `IMAGES`        | Images         | Resizes an uploaded catalog image to a 1024 px JPEG.                |
 | `LOGIN_LIMITER` | Rate limit     | Login attempts: 10 per minute per client address.                   |
+| `DEMO_LIMITER`  | Rate limit     | Messages to the public demo: 12 per minute per client address.      |
 
 Code reads bindings and secrets from `env` in `cloudflare:workers`. The Worker
 uses no `nodejs_compat` flag.

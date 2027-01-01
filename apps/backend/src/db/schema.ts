@@ -163,6 +163,12 @@ export interface DeliveryZonesTable {
   created_at: Generated<number>;
 }
 
+export interface DemoUsageTable {
+  day: string;
+  answers: Generated<number>;
+  neurons: Generated<number>;
+}
+
 export interface InstagramCommentsTable {
   comment_id: string;
   tenant_id: string;
@@ -629,6 +635,7 @@ export interface Database {
   customer_addresses: CustomerAddressesTable;
   customers: CustomersTable;
   delivery_zones: DeliveryZonesTable;
+  demo_usage: DemoUsageTable;
   instagram_comments: InstagramCommentsTable;
   invitations: InvitationsTable;
   llm_calls: LlmCallsTable;
