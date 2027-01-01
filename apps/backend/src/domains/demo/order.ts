@@ -12,14 +12,18 @@ import { soles } from "../assistant/tools/args.ts";
 type Item = { product: number; units: number };
 
 /** What the model passes to `take_order`, before the shop checks it. */
-type OrderCall = { items: Item[]; address: string | null };
+type OrderCall = {
+  items: Item[];
+  handover: "delivery" | "pickup";
+  address: string;
+};
 
 const positive = (value: unknown): value is number =>
   Number.isSafeInteger(value) && (value as number) > 0;
 
 /** The call's arguments, or null when the model wrote them badly. */
 export function readOrderCall(json: string): OrderCall | null {
-  let call: { items?: unknown; address?: unknown };
+  let call: { items?: unknown; handover?: unknown; address?: unknown };
   try {
     call = JSON.parse(json);
   } catch {
@@ -32,8 +36,11 @@ export function readOrderCall(json: string): OrderCall | null {
     return null;
   }
 
+  const { handover } = call;
+  if (handover !== "delivery" && handover !== "pickup") return null;
+
   const address = typeof call.address === "string" ? call.address.trim() : "";
-  return { items, address: address || null };
+  return { items, handover, address };
 }
 
 /** The sample promotion as a shop's, so an order prices it the same way. */
@@ -132,6 +139,11 @@ export function takeOrder(demo: DemoRequest, call: OrderCall): DemoAnswer {
     }
   }
 
-  const order = priceOrder(demo, units, call.address);
+  const delivered = call.handover === "delivery";
+  if (delivered && !call.address) {
+    return { reply: "¿A qué dirección te lo envío?", order: null };
+  }
+
+  const order = priceOrder(demo, units, delivered ? call.address : null);
   return { reply: confirmation(order), order };
 }

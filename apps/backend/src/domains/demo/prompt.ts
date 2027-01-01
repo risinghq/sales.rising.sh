@@ -25,12 +25,17 @@ export const TAKE_ORDER: ToolSpec = {
           required: ["product", "units"],
         },
       },
+      handover: {
+        type: "string",
+        enum: ["delivery", "pickup"],
+        description: "How the customer gets the order",
+      },
       address: {
         type: "string",
-        description: "Where to deliver, as written. Empty for pickup.",
+        description: "Where to deliver, as the customer wrote it",
       },
     },
-    required: ["items", "address"],
+    required: ["items", "handover"],
   },
 };
 
