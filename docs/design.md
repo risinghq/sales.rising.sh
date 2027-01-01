@@ -95,14 +95,26 @@ The help guides (`/ayuda`) are data in
 product is their only decoration. They are built from a few parts in
 [`lib/components/marketing/`](../apps/frontend/src/lib/components/marketing/):
 
-| Part         | Use                                                                     |
-| ------------ | ----------------------------------------------------------------------- |
-| `SaleDemo`   | A sale as the customer and the shop see it: a phone over the dashboard  |
-| `ShopList`   | A ruled list that links to the page of each type of shop                |
-| `Abilities`  | What the assistant does, each shown with a piece of the product         |
-| `PanelTour`  | Pictures of the dashboard, from `static/landing/`                       |
-| `PlanPrices` | The plans in one line. Names and prices come from `lib/marketing/plans` |
-| `Closing`    | The last invitation, on ink                                             |
+| Part          | Use                                                                            |
+| ------------- | ------------------------------------------------------------------------------ |
+| `LiveChat`    | A chat with the real assistant over a sample catalog, through `POST /api/demo` |
+| `Hero`        | The promise, beside a `LiveChat`                                               |
+| `OwnProduct`  | The visitor types a product and a `LiveChat` sells it                          |
+| `TryCatalog`  | A `LiveChat` with a catalog the visitor edits, for each type of shop           |
+| `NightSale`   | One sale told from the first message to the parcel                             |
+| `MissedSales` | What unanswered chats cost, from the shop's own numbers                        |
+| `ShopList`    | A photo of each type of shop that links to its page                            |
+| `Abilities`   | What the assistant does, each shown with a piece of the product                |
+| `PanelTour`   | Pictures of the dashboard, from `static/landing/`                              |
+| `PlanPrices`  | The plans in one line. Names and prices come from `lib/marketing/plans`        |
+| `Closing`     | The last invitation, on ink                                                    |
+
+The assistant is the strongest argument, so every page that sells lets the
+visitor buy from it. When the demo is busy, `LiveChat` answers the suggested
+questions from `sample-answer` and says so.
+
+The photos in `static/landing/photos/` are generated. They show products and a
+shop, and no page presents a person in them as a customer.
 
 Show the product instead of describing it, and never invent a customer, a count
 or a quote. When the dashboard changes, take its pictures again with a sample

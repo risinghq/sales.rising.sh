@@ -26,7 +26,7 @@ const shop = $derived(data.shop);
 
 <Site user={data.user}>
 	<Section>
-		<Pair style="--pair-start: 5; --pair-end: 6">
+		<Pair style="--pair-start: 5; --pair-end: 6; align-items: start">
 			<Copy>
 				<Heading level={1}>{shop.title}</Heading>
 				<Lead>{shop.lead}</Lead>

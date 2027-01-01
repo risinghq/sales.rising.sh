@@ -1,0 +1,111 @@
+<script lang="ts">
+import { Input } from "@risinghq/ui/svelte/field";
+import { NumberField } from "@risinghq/ui/svelte/number-field";
+import { DEMO_LIMITS, parseCents } from "@vendeya/types";
+import { centsInput, formatCents } from "#lib/utils/money.js";
+import LiveChat from "./live-chat.svelte";
+
+const SAMPLE = { name: "Torta de chocolate", priceCents: 65_00, stock: 4 };
+
+let name = $state(SAMPLE.name);
+let price = $state(centsInput(SAMPLE.priceCents));
+let stock = $state<number | null>(SAMPLE.stock);
+
+const product = $derived({
+  name: name.trim() || SAMPLE.name,
+  price_cents: parseCents(price) || SAMPLE.priceCents,
+  stock: stock ?? 0,
+});
+const inSentence = $derived(
+  product.name.charAt(0).toLowerCase() + product.name.slice(1),
+);
+</script>
+
+<!-- The visitor's own product, sold in front of them. -->
+<div class="own">
+	<form onsubmit={(event) => event.preventDefault()}>
+		<label class="name">
+			¿Qué vendes?
+			<Input bind:value={name} maxlength={DEMO_LIMITS.nameLength} autocomplete="off" />
+		</label>
+		<label>
+			Precio en soles
+			<Input bind:value={price} inputmode="decimal" autocomplete="off" />
+		</label>
+		<div>
+			<span aria-hidden="true">Cuántos te quedan</span>
+			<NumberField aria-label="Cuántos te quedan" bind:value={stock} min={0} max={DEMO_LIMITS.units} />
+		</div>
+		<p>
+			Deja el stock en 0 y pídele uno. También prueba a regatear: el precio lo pones
+			tú.
+		</p>
+	</form>
+
+	{#key product.name}
+		<LiveChat
+			shop="Tu tienda"
+			products={[product]}
+			greeting="Hola, gracias por escribir a Tu tienda. ¿Qué estás buscando?"
+			openers={[`¿Tienes ${inSentence}?`, "¿Me haces un descuento?"]}
+			fallback={() =>
+				product.stock > 0
+					? `Sí, tengo ${inSentence} a S/\u00a0${formatCents(product.price_cents)}. ¿Te tomo el pedido?`
+					: `Por ahora no me queda ${inSentence}.`}
+		/>
+	{/key}
+</div>
+
+<style>
+	.own {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-8);
+		--chat-height: 26rem;
+	}
+
+	form {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-content: center;
+		gap: var(--space-6) var(--space-4);
+	}
+
+	label,
+	form div {
+		display: grid;
+		align-content: start;
+		gap: var(--space-2);
+		font-weight: 500;
+	}
+
+	.name,
+	p {
+		grid-column: 1 / -1;
+	}
+
+	.name :global(input) {
+		height: 3.5rem;
+		font-size: var(--text-xl);
+	}
+
+	p {
+		max-width: 44ch;
+		color: var(--fg-muted);
+		text-wrap: pretty;
+	}
+
+	/* A price and a stepper do not fit side by side on the narrowest phones. */
+	@media (max-width: 22rem) {
+		form {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	@media (min-width: 56rem) {
+		.own {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+			gap: var(--space-16);
+		}
+	}
+</style>

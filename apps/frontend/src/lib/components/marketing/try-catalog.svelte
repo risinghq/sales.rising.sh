@@ -1,24 +1,16 @@
 <script lang="ts">
-import { describeRule, parseCents } from "@vendeya/types";
-import { Button } from "@risinghq/ui/svelte/button";
 import { Checkbox } from "@risinghq/ui/svelte/checkbox";
 import { Input } from "@risinghq/ui/svelte/field";
 import { NumberField } from "@risinghq/ui/svelte/number-field";
+import { describeRule, parseCents } from "@vendeya/types";
 import { untrack } from "svelte";
-import Icon from "#lib/components/ui/icon.svelte";
-import {
-  sampleAnswer,
-  type SampleQuestion,
-  type SampleRow,
-} from "#lib/marketing/sample-answer.js";
+import { sampleAnswer } from "#lib/marketing/sample-answer.js";
 import type { ShopType } from "#lib/marketing/shop-types.js";
 import { centsInput } from "#lib/utils/money.js";
-import ChatBubble from "./chat-bubble.svelte";
-import ChatScreen from "./chat-screen.svelte";
+import LiveChat from "./live-chat.svelte";
 
 let { shop }: { shop: ShopType } = $props();
 
-let asked = $state.raw<SampleQuestion>(untrack(() => shop.questions[0]!));
 let hasPromotion = $state(true);
 let edits = $state(
   untrack(() =>
@@ -37,70 +29,64 @@ const rows = $derived(
     stock: edits[i]!.stock ?? 0,
   })),
 );
-const answer = $derived(
-  sampleAnswer(asked, rows, hasPromotion ? shop.promotion : null),
+const products = $derived(
+  rows.map(({ name, priceCents, stock }) => ({
+    name,
+    price_cents: priceCents,
+    stock,
+  })),
 );
-/** Brings the chat to the product being edited, so every change shows. */
-function askAbout(row: SampleRow) {
-  if (answer.text.includes(row.name)) return;
-  asked = shop.questions.find(
-    ({ wants }) => "rowId" in wants && wants.rowId === row.id,
-  ) ?? {
-    text: `¿Tienen ${row.name.charAt(0).toLowerCase()}${row.name.slice(1)}?`,
-    wants: { rowId: row.id, units: 1 },
-    insteadId: shop.rows.find(({ id }) => id !== row.id)!.id,
-  };
-}
 
-const promoted = $derived(
-  shop.rows.find(({ productId }) => productId === shop.promotion.productId)!,
+const promotedIndex = $derived(
+  shop.rows.findIndex(
+    ({ productId }) => productId === shop.promotion.productId,
+  ),
 );
+const promotion = $derived(
+  hasPromotion ? { rule: shop.promotion.rule, product: promotedIndex } : null,
+);
+
+function fixedAnswer(text: string) {
+  const question = shop.questions.find((known) => known.text === text);
+  if (!question) return null;
+  return sampleAnswer(question, rows, hasPromotion ? shop.promotion : null)
+    .text;
+}
 </script>
 
-<!-- The visitor asks as a customer and edits the catalog as the shop. -->
+<!-- The visitor buys as a customer and edits the catalog as the shop. -->
 <figure data-bare>
-	<section aria-label="Lo que ve tu cliente">
-		<div class="questions">
-			{#each shop.questions as question (question.text)}
-				<Button size="sm" aria-pressed={question === asked} variant={question === asked ? "primary" : "secondary"} onclick={() => { asked = question; }}>
-					{question.text}
-				</Button>
-			{/each}
-		</div>
-		<div class="screen">
-			<ChatScreen shop={shop.shopName}>
-				{#key asked}
-					<ChatBubble from="customer">{asked.text}</ChatBubble>
-				{/key}
-				{#key answer.text}
-					<ChatBubble from="assistant">{answer.text}</ChatBubble>
-				{/key}
-			</ChatScreen>
-		</div>
-		<p class="effect"><Icon name="check" />{answer.effect}</p>
-	</section>
+	<LiveChat
+		shop={shop.shopName}
+		{products}
+		{promotion}
+		greeting="Hola, gracias por escribir a {shop.shopName}. ¿Qué estás buscando?"
+		photo="/landing/photos/{shop.slug}.webp"
+		openers={shop.questions.map(({ text }) => text)}
+		fallback={fixedAnswer}
+	/>
 
-	<section aria-label="Tu catálogo" class="catalog">
-		<p class="hint"><strong>Cambia tu catálogo</strong> y mira cómo cambia la respuesta.</p>
+	<section aria-label="Catálogo de {shop.shopName}">
+		<p class="hint"><strong>Este es su catálogo.</strong> Cambia un precio o el stock y vuelve a preguntar.</p>
 		<ul>
 			{#each shop.rows as row, i (row.id)}
 				<li>
 					<span class="name">{row.name}</span>
 					<label>
-						S/ <Input aria-label="Precio de {row.name} en soles" inputmode="decimal" autocomplete="off" bind:value={() => edits[i]!.price, (price) => { edits[i]!.price = price; askAbout(row); }} />
+						S/ <Input aria-label="Precio de {row.name} en soles" inputmode="decimal" autocomplete="off" bind:value={edits[i]!.price} />
 					</label>
-					<NumberField aria-label="Stock de {row.name}" bind:value={() => edits[i]!.stock, (stock) => { edits[i]!.stock = stock; askAbout(row); }} min={0} max={99} />
+					<NumberField aria-label="Stock de {row.name}" bind:value={edits[i]!.stock} min={0} max={99} />
 				</li>
 			{/each}
 		</ul>
 		<Checkbox bind:checked={hasPromotion}>
-			Promoción {describeRule(shop.promotion.rule)} en {promoted.name.split(" ")[0]!.toLowerCase()}
+			Promoción {describeRule(shop.promotion.rule)} en {shop.rows[promotedIndex]!.name.split(" ")[0]!.toLowerCase()}
 		</Checkbox>
 	</section>
 
 	<figcaption>
-		Ejemplo con productos de muestra. En tu tienda, el asistente escribe con sus
-		propias palabras y toma los precios, el stock y las promociones de tu catálogo.
+		La tienda es de muestra y el asistente es el de verdad. No se crea ningún
+		pedido ni se cobra nada.
 	</figcaption>
 </figure>
 
@@ -115,36 +101,6 @@ const promoted = $derived(
 		display: grid;
 		gap: var(--space-3);
 		min-width: 0;
-	}
-
-	.questions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-	}
-
-	/* Holds the longest answer, so nothing below moves when it changes. */
-	.screen {
-		min-height: 13rem;
-		overflow: hidden;
-		border-radius: var(--radius-card);
-		background: #efeae2;
-		box-shadow: var(--shadow-1);
-	}
-
-	.effect {
-		display: flex;
-		gap: var(--space-2);
-		font-size: var(--text-sm);
-
-		& :global(svg) {
-			flex: none;
-			margin-block-start: 0.125rem;
-			color: var(--success);
-		}
-	}
-
-	.catalog {
 		padding: var(--space-4);
 		border-radius: var(--radius-card);
 		background: var(--surface-raised);
@@ -199,7 +155,7 @@ const promoted = $derived(
 
 	/* Leaves room for a price in thousands. */
 	@media (max-width: 22rem) {
-		.catalog {
+		section {
 			padding: var(--space-3);
 		}
 
